@@ -17,7 +17,7 @@ What the closed notch shows, what each state means, and how to open it.
 The closed notch is a dark band around the hardware notch, with an ear on each side. The ears tell you what your agents are doing without opening anything.
 
 <figure>
-<img src="/lazynotch/docs/img/notch-working.png" alt="The closed notch with three agents working: a creature in the left ear and a usage ring in the right ear.">
+<img loading="lazy" src="/lazynotch/docs/img/notch-working.png" alt="The closed notch with three agents working: a creature in the left ear and a usage ring in the right ear.">
 <figcaption>Three agents working. Notice the creature on the left and the usage ring on the right. Sample data.</figcaption>
 </figure>
 
@@ -35,7 +35,7 @@ The closed notch is a dark band around the hardware notch, with an ear on each s
 | A creature on the left and a countdown on the right | A Focus session is running or paused. |
 
 <figure>
-<img src="/lazynotch/docs/img/notch-waiting.png" alt="The closed notch with one agent that needs you, shown as an amber creature with an alert badge.">
+<img loading="lazy" src="/lazynotch/docs/img/notch-waiting.png" alt="The closed notch with one agent that needs you, shown as an amber creature with an alert badge.">
 <figcaption>One agent needs you. Notice the amber creature and its alert badge. Sample data.</figcaption>
 </figure>
 
@@ -108,7 +108,7 @@ The **Usage line** is the same figure drawn as a 2 pt coloured line along the no
 If a refresh fails after earlier success, the old figures stay visible dimmed until their window resets.
 
 <figure>
-<img src="/lazynotch/docs/img/usage.png" alt="The usage view on Claude, with the percentage used, the time until reset and daily spend bars.">
+<img loading="lazy" src="/lazynotch/docs/img/usage.png" alt="The usage view on Claude, with the percentage used, the time until reset and daily spend bars.">
 <figcaption>The usage view, opened by clicking the ring. Notice the percentage and the reset time. Sample data.</figcaption>
 </figure>
 
@@ -122,7 +122,7 @@ Music and Focus take over both ears as an island, in place of your ear slots.
 A Focus island stays up while the timer is paused. A music island leaves as soon as playback pauses, and the slots return.
 
 <figure>
-<img src="/lazynotch/docs/img/island.png" alt="The compact music player under the closed notch.">
+<img loading="lazy" src="/lazynotch/docs/img/island.png" alt="The compact music player under the closed notch.">
 <figcaption>The compact player that opens from the music island. Sample data.</figcaption>
 </figure>
 

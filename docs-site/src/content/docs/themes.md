@@ -51,7 +51,7 @@ A theme, also called a pack, is a whole look for the panel and the notch: colour
 3. To add themes, click **More themes in Extensions**. It opens **Settings › Extensions**, where each theme extension has a switch in the **Themes** section. Rows use the pack names joined with &amp;, for example **Velvet &amp; Linen**.
 
 <figure>
-<img src="/lazynotch/docs/img/settings-themes.png" width="808" height="880" alt="The Theme screen with the Match system appearance row, and the first cards of the theme gallery.">
+<img loading="lazy" src="/lazynotch/docs/img/settings-themes.png" width="808" height="880" alt="The Theme screen with the Match system appearance row, and the first cards of the theme gallery.">
 <figcaption>The Theme screen on Night. Notice the check mark on the selected card. The Customize section is below the gallery. Sample data.</figcaption>
 </figure>
 

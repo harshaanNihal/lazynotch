@@ -44,7 +44,7 @@ If you upgraded from a build before extensions existed, your features keep the s
 ## Turn one on or off {#turn-one-on-or-off}
 
 <figure>
-<img src="/lazynotch/docs/img/settings-extensions.png" alt="The Extensions screen in Settings, with Minimal and Everything actions above the Features list, each row with a switch.">
+<img loading="lazy" src="/lazynotch/docs/img/settings-extensions.png" alt="The Extensions screen in Settings, with Minimal and Everything actions above the Features list, each row with a switch.">
 <figcaption>Settings › Extensions. The Themes list is below Features. Notice the settings link under a switched-on feature. Sample data.</figcaption>
 </figure>
 

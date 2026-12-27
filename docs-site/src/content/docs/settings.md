@@ -25,7 +25,7 @@ The root list has three groups.
 The footer shows **lazyNotch &lt;version&gt;** and a quiet **Quit lazyNotch** button. Screens slide in from the right unless Reduce Motion is on or the theme motion is Still, in which case they crossfade or do not animate.
 
 <figure>
-<img src="/lazynotch/docs/img/settings-general.png" width="808" height="880" alt="The General settings screen with keyboard shortcut, panel and system rows.">
+<img loading="lazy" src="/lazynotch/docs/img/settings-general.png" width="808" height="880" alt="The General settings screen with keyboard shortcut, panel and system rows.">
 <figcaption>Settings › General. Sample data.</figcaption>
 </figure>
 

@@ -31,7 +31,7 @@ Claude Code asks before some tool calls. Which ones depends on its permission mo
 4. If you choose **No**, the agent is told that you refused.
 
 <figure>
-<img src="/lazynotch/docs/img/permission.png" width="808" height="880" alt="The Fleet tab with a permission request card showing the command and the Yes and No choices.">
+<img loading="lazy" src="/lazynotch/docs/img/permission.png" width="808" height="880" alt="The Fleet tab with a permission request card showing the command and the Yes and No choices.">
 <figcaption>A permission request. Sample data.</figcaption>
 </figure>
 

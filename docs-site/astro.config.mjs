@@ -25,6 +25,9 @@ export default defineConfig({
       customCss: ['./src/styles/look.css'],
       // Copy gives the block as shown, comment lines included.
       expressiveCode: {
+        // Not Starlight's own pair: its dark one draws strings in amber, which here only means "needs you".
+        themes: ['github-dark', 'github-light'],
+        useStarlightUiThemeColors: true,
         defaultProps: { wrap: true, overridesByLang: { sh: { frame: 'none' } } },
         frames: { removeCommentsWhenCopyingTerminalFrames: false },
         styleOverrides: { borderRadius: '12px', borderColor: 'transparent', codeFontSize: '14px', frames: { frameBoxShadowCssValue: 'none' } },

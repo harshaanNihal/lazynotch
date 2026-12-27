@@ -17,7 +17,7 @@ Rewrite transforms text from your clipboard or answers quick prompts using your 
 Rewrite adds a tab to clean up, shorten, or reformat copied text, ask follow-ups, and save custom prompts as chips. The prompt box also runs `>` commands for reminders, Focus, URLs, and [Dispatch](/lazynotch/docs/extensions/dispatch.html).
 
 <figure>
-<img src="/lazynotch/docs/img/rewrite.png" width="808" height="880" alt="The Rewrite tab with the Text and Agent switch, the prompt box, source text from the clipboard, six rewrite chips, and three recent clipboard items with Command 1 to 3 keycaps.">
+<img loading="lazy" src="/lazynotch/docs/img/rewrite.png" width="808" height="880" alt="The Rewrite tab with the Text and Agent switch, the prompt box, source text from the clipboard, six rewrite chips, and three recent clipboard items with Command 1 to 3 keycaps.">
 <figcaption>The Rewrite tab with source text loaded and Dispatch also turned on. Sample data.</figcaption>
 </figure>
 

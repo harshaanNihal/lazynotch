@@ -34,7 +34,7 @@ A finished turn stays marked as unseen if it was an interactive session and its 
 Fleet lists every agent session lazyNotch knows about and lets you answer them.
 
 <figure>
-<img src="/lazynotch/docs/img/fleet.png" alt="The Fleet tab: a headline, a row of creatures, the session feed for the selected agent and the usage footer.">
+<img loading="lazy" src="/lazynotch/docs/img/fleet.png" alt="The Fleet tab: a headline, a row of creatures, the session feed for the selected agent and the usage footer.">
 <figcaption>The Fleet tab. Notice the headline, the flock of creatures, the feed below and the usage footer. Sample data.</figcaption>
 </figure>
 
@@ -103,7 +103,7 @@ A reply preview on a row is cut at 50 characters. The feed keeps the last 10 rep
 When a Claude Code session needs a decision, a card appears in its feed. There are two kinds: a permission request (allow a tool call) and a question with options.
 
 <figure>
-<img src="/lazynotch/docs/img/permission.png" alt="The Fleet tab with a permission request card showing a risk label, the command and the Yes and No choices.">
+<img loading="lazy" src="/lazynotch/docs/img/permission.png" alt="The Fleet tab with a permission request card showing a risk label, the command and the Yes and No choices.">
 <figcaption>A permission request. Notice the risk badge and the key hints. Sample data.</figcaption>
 </figure>
 
@@ -230,7 +230,7 @@ Hooks need the Command Line Tools for their Python. See [Install and first run](
 The footer at the bottom of the panel shows how much of your limit you have used.
 
 <figure>
-<img src="/lazynotch/docs/img/usage.png" alt="The usage detail view on Claude, with the percent used, the time until reset and daily spend bars.">
+<img loading="lazy" src="/lazynotch/docs/img/usage.png" alt="The usage detail view on Claude, with the percent used, the time until reset and daily spend bars.">
 <figcaption>The usage detail. Notice the percent used and the reset time. Sample data.</figcaption>
 </figure>
 

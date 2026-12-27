@@ -43,7 +43,7 @@ const frame = `<path class="L" d="M400 128H396Q380 128 380 144V240M880 128H884Q9
 
 export const VIEW = '50 80 1230 672';
 /** What the page headers show for each part. */
-export const CROPS = [[400, 112, 480, 277], [330, 240, 370, 214], [440, 195, 400, 262], [420, 400, 440, 254], [250, 316, 350, 202], [30, 445, 430, 248], [905, 172, 370, 252], [910, 555, 360, 208]];
+export const CROPS = [[400, 60, 480, 277], [330, 240, 370, 214], [440, 195, 400, 262], [420, 400, 440, 254], [250, 316, 350, 202], [30, 445, 430, 248], [905, 172, 370, 252], [910, 555, 360, 208]];
 /** What the drawing zooms to for each part. */
 export const VIEWS = [[400, 96, 480, 300], [330, 230, 250, 260], [420, 220, 440, 330], [430, 440, 420, 220], [250, 330, 330, 300], [50, 430, 360, 330], [890, 150, 350, 300], [880, 560, 370, 230]];
 
@@ -52,6 +52,8 @@ export function drawing(lit?: number) {
   const mini = lit !== undefined;
   const parts = PARTS.map((p, i) => {
     const [x, y, lx, ly, end] = AT[i];
+    // The hook would be cut in half beside the creatures.
+    if (mini && lit === 2 && i === 4) return '';
     if (mini) return `<g class="part${lit === i + 1 ? ' on' : ''}">${SHAPES[i]}</g>`;
     return `<a class="part" href="#part-${i + 1}" data-n="${i + 1}" aria-label="${p.title}">${SHAPES[i]}<g class="num"><circle cx="${x}" cy="${y}" r="13"/><text x="${x}" y="${y + 5}">${i + 1}</text></g><text class="lbl" x="${lx}" y="${ly}"${end ? ' text-anchor="end"' : ''}>${p.title}</text></a>`;
   }).join('');

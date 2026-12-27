@@ -25,16 +25,6 @@ const start = pages(sidebar).find((l) => slugOf(l.href) === 'start')!.href;
         <Mac scene="needs" caption="Click Yes or No to try it." />
       </div>
     </div>
-    <nav class="overview" id="start-here" aria-label="All pages" data-pagefind-ignore>
-      {sidebar.map((group) => group.type === 'group' && (
-        <section>
-          <h2>{group.label}</h2>
-          <ul>
-            {group.entries.map((l) => l.type === 'link' && l.href.startsWith('/') && slugOf(l.href) !== 'index' && <li><a href={l.href}>{l.label}</a></li>)}
-          </ul>
-        </section>
-      ))}
-    </nav>
   </>
 ) : slug !== 'start' && (
   <div class="cloth-head cloth">

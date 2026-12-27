@@ -10,13 +10,13 @@ const { sidebar, entry } = Astro.locals.starlightRoute;
 const all = pages(sidebar);
 const current = all.find((l) => l.isCurrent);
 const slug = currentSlug(sidebar);
-const mood = slug === 'index' ? 'working' : slug === 'start' || !current ? 'asleep' : 'idle';
+const mood = slug === 'index' ? 'needs' : slug === 'start' || !current ? 'asleep' : 'idle';
 ---
 
 <!-- Before the first paint: without JavaScript the search buttons and the Mac's controls stay hidden. -->
 <script is:inline>document.documentElement.classList.add('js')</script>
 <header class="band">
-  <a class="home" href={all[0].href}>lazyNotch docs</a>
+  <a class="home" href={all[0].href}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg><span>lazyNotch docs</span></a>
   <Search />
 </header>
 <nav class="drop-nav" aria-label="Docs menu">
@@ -61,10 +61,15 @@ const mood = slug === 'index' ? 'working' : slug === 'start' || !current ? 'asle
   drop.addEventListener('click', (e) => {
     if ((e.target as Element).closest('a')) drop.open = false;
   });
+  // Tabbing out of the menu closes it.
+  drop.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !drop.contains(e.relatedTarget as Node)) drop.open = false;
+  });
   drop.querySelector('.find')!.addEventListener('click', (e) => {
     // Otherwise Starlight reads this same click as "outside the dialog" and closes it again.
     e.stopPropagation();
     drop.open = false;
     document.querySelector<HTMLButtonElement>('button[data-open-modal]')!.click();
+    document.querySelector('site-search dialog')!.addEventListener('close', () => drop.querySelector('summary')!.focus(), { once: true });
   });
 </script>

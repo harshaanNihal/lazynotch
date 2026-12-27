@@ -16,7 +16,7 @@ Edge glow draws a soft animated glow around the notch, top bar, or screen edges 
 Edge glow plays a brief visual burst along the edges of your screen so you spot waiting, finished, or failed agents even when you are not looking at the notch or when sounds are muted.
 
 <figure>
-<img src="/lazynotch/docs/img/edge-glow.png" width="1200" height="200" alt="The closed notch with an amber creature. An amber glow runs along the top of the screen and under the notch.">
+<img loading="lazy" src="/lazynotch/docs/img/edge-glow.png" width="1200" height="200" alt="The closed notch with an amber creature. An amber glow runs along the top of the screen and under the notch.">
 <figcaption>The moment an agent needs you. The glow runs along the screen edges you choose; this shows the top. Sample data.</figcaption>
 </figure>
 
