@@ -102,7 +102,7 @@ h2.big,.steps h2{font:500 var(--t6)/1.1 var(--serif);letter-spacing:-.022em}
 .shell-cmd{width:fit-content;max-width:100%}.stage{background-position:60% 60%}
 @media (min-width:1001px){.shell-cmd code{white-space:nowrap}#looks .two>div:first-child{position:sticky;top:calc(var(--band) + 48px);align-self:start}}
 .doors{list-style:none;margin:0;padding:0}.doors li{border-top:1px solid var(--on-line)}.doors li:last-child{border-bottom:1px solid var(--on-line)}
-.doors a{display:grid;grid-template-columns:1fr 16px;align-items:center;gap:2px 24px;padding:20px 12px;color:inherit;text-decoration:none;transition:background .15s}.doors a:hover{background:#ffffff0d}.doors b{font-weight:600}.doors span{grid-row:2;color:var(--on-2);font-size:var(--t2)}.doors svg{grid-area:1/2/3/3;transition:translate .15s}.doors a:hover svg{translate:4px 0}
+.doors a{display:grid;grid-template-columns:1fr 16px;align-items:center;gap:2px 24px;margin-inline:-12px;padding:20px 12px;color:inherit;text-decoration:none;transition:background .15s}.doors a:hover{background:#ffffff0d}.doors b{font-weight:600}.doors span{grid-row:2;color:var(--on-2);font-size:var(--t2)}.doors svg{grid-area:1/2/3/3;transition:translate .15s}.doors a:hover svg{translate:4px 0}
 #docs .acts{margin-top:28px}
 /* 1001-1110: beside the open panel the column is too narrow to stay on the sky, so it stays shut and the words get the width */
 @media (min-width:1001px) and (max-width:1110px){.hero>*,.hero .lede{max-width:calc(50vw - 80px)}.hero{padding-top:calc(var(--band) + 76px)}}
@@ -118,3 +118,5 @@ h2.big,.steps h2{font:500 var(--t6)/1.1 var(--serif);letter-spacing:-.022em}
 @media (max-width:1000px){.ext .two{row-gap:0}.ext .two>div:first-child{display:contents}.ext .sub{margin-top:16px}.ext h2{margin-bottom:0}.ext .stage{margin-top:32px}.ext .pick{order:1}}
 /* the amber one would be off the side of a narrow screen: bring it onto the near slope of the quilt */
 @media (max-width:1000px){.bed .pet.awake{left:calc(1240*var(--k));top:calc(158*var(--k))}}
+/* a wrapped answer lines up under its words, not under the tick */
+@media (max-width:600px){.who td.y{padding-left:24px;text-indent:-24px}}
