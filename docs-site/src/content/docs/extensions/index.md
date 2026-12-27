@@ -21,25 +21,25 @@ Every feature starts off on a new install.
 | [Day](/lazynotch/docs/extensions/day.html) | Calendar, reminders, notes and a focus timer. | Off |
 | [Music](/lazynotch/docs/extensions/music.html) | Now playing in the panel and the closed notch. | Off |
 | [Screens](/lazynotch/docs/extensions/screens.html) | Your latest screenshots, one tap away. | Off |
-| [Shelf](/lazynotch/docs/extensions/shelf.html) | Keep files at the notch, to AirDrop or give to an agent. | Off |
 | [Rewrite](/lazynotch/docs/extensions/rewrite.html) | Rewrite what you copied, with a shortcut. | Off |
 | [Dispatch](/lazynotch/docs/extensions/dispatch.html) | Start an agent in Herdr or tmux from the panel. Needs Herdr or tmux. | Off |
 | [Spend](/lazynotch/docs/extensions/spend.html) | What your agents cost, by day and by model. | Off |
-| [Local services](/lazynotch/docs/extensions/local-services.html) | Lights for the dev servers you run. | Off |
-| [Agent tools](/lazynotch/docs/extensions/agent-tools.html) | Let agents add reminders and show you a note. | Off |
-| [Edge glow](/lazynotch/docs/extensions/edge-glow.html) | A soft glow at the screen edge when an agent needs you. | Off |
 | [Mascots](/lazynotch/docs/extensions/mascots.html) | Give each agent its own character. | Off |
+| [Edge glow](/lazynotch/docs/extensions/edge-glow.html) | A soft glow at the screen edge when an agent needs you. | Off |
+| [Agent tools](/lazynotch/docs/extensions/agent-tools.html) | Let agents add reminders and show you a note. | Off |
+| [Local services](/lazynotch/docs/extensions/local-services.html) | Lights for the dev servers you run. | Off |
 | [Voice typing](/lazynotch/docs/extensions/voice.html) | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. | Off |
+| [Shelf](/lazynotch/docs/extensions/shelf.html) | Keep files at the notch, to AirDrop or give to an agent. | Off |
 
 ## What an extension is {#what-an-extension-is}
 
-An extension is one feature with one switch. It can add a tab to the panel, a setting, a light in the notch or a background watcher. Each has its own page in this section, and they follow the same outline: what it does, how to turn it on, what you see, how to use it, its settings, permissions, and what stops when it is off.
+An extension is one feature with one switch. It can add a tab to the panel, a setting, a light in the notch or a background watcher. Each has its own page in this section, and most follow the same outline: what it does, how to turn it on, what you see, how to use it, its settings, permissions, and what stops when it is off.
 
 ## Core and extensions {#core-and-extensions}
 
 The core is always there: Fleet, and the two themes Night and Daylight. Everything else is an extension. A new install starts with the core only, so every extension is off until you switch it on.
 
-If you upgraded from a build before extensions existed, your features keep the state they had, and every theme extension is switched on once. An extension added in a later version starts off for everyone.
+For what an upgrade keeps on, see [Minimal and Everything presets](/lazynotch/docs/install.html#presets).
 
 ## Turn one on or off {#turn-one-on-or-off}
 
@@ -60,18 +60,11 @@ Under **Customize**, first-run Setup offers **Day**, **Music**, **Screens**, **S
 
 ## Presets {#presets}
 
-Two actions at the top of **Settings › Extensions**, and under **Customize** in Setup, set every switch at once.
-
-| Preset | What it does |
-| --- | --- |
-| Minimal | Switches every feature and every theme extension off. |
-| Everything | Switches every feature and every theme extension on, except what this Mac can’t run: Dispatch without Herdr or tmux, and Voice typing below macOS 26. The hint says it also turns on 11 theme extensions, and that it may ask for Music and Desktop folder access. |
-
-A preset flips switches only. It never changes a setting inside an extension, such as **Show lyrics**.
+**Minimal** and **Everything** set every switch at once: [Minimal and Everything presets](/lazynotch/docs/install.html#presets).
 
 ## When an extension is off {#when-its-off}
 
-An extension that is off costs nothing. It starts no timers, watchers or helper processes, holds nothing in memory, makes no requests, and has not asked macOS for any permission. Turning it off stops what it was doing. Turning it back on starts it again.
+An extension that is off costs nothing: [Why it works this way](/lazynotch/docs/concepts/core-and-extensions.html#why). Turning it off stops what it was doing. Turning it back on starts it again.
 
 Your settings and saved data for it are kept. Each extension page lists what stops, under **When it’s off**.
 

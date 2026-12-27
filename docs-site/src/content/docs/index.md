@@ -8,7 +8,7 @@ lazyNotch sits in your MacBook notch, shows what your coding agents are doing, a
 <dl class="glance">
 <div><dt>What you get</dt><dd>Fleet, plus the Night and Daylight themes.</dd></div>
 <div><dt>Add more</dt><dd>Settings › Extensions, or the Minimal and Everything presets there and in Setup.</dd></div>
-<div><dt>Off costs nothing</dt><dd>An extension that is off uses no CPU and no memory: it starts nothing and makes no requests.</dd></div>
+<div><dt>Off costs nothing</dt><dd>An extension that is off uses no CPU and no memory. <a href="/lazynotch/docs/concepts/core-and-extensions.html#why">Why</a>.</dd></div>
 <div><dt>Needs</dt><dd>macOS 15 or later on Apple silicon. Building it yourself needs macOS 26.6 and Xcode 27.3.</dd></div>
 </dl>
 
@@ -49,7 +49,7 @@ Do not use it when:
 
 ## Core and extensions {#core-and-extensions}
 
-The core is Fleet, which shows each session’s activity and takes your answers to permission requests, plus the Night and Daylight themes. Everything else is an extension. An extension that is off holds no data in memory and makes no requests.
+The core is Fleet, which shows each session’s activity and takes your answers to permission requests, plus the Night and Daylight themes. Everything else is an extension. [Off costs nothing](/lazynotch/docs/concepts/core-and-extensions.html#why).
 
 A new install starts with the core only, and Setup offers the extensions that add a tab under **Customize**. Pages under Using lazyNotch describe the core, and each extension has its own page.
 

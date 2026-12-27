@@ -37,15 +37,7 @@ Look up where lazyNotch keeps its files, and what it does with each event.
 
 ### Config files it changes {#config}
 
-| Agent | Files |
-| --- | --- |
-| Claude Code | `settings.json` and `hooks/lazynotch-hook.sh` in each connected account folder, such as `~/.claude` |
-| Codex | `~/.codex/hooks.json`, `~/.codex/config.toml`, `~/.codex/hooks/lazynotch-codex-hook.sh` |
-| Devin | `~/.config/devin/config.json`, `~/.config/devin/hooks/lazynotch-devin-hook.sh` |
-| Cursor, only if connected | `~/.cursor/hooks.json`, `~/.cursor/hooks/lazynotch-cursor-hook.sh` |
-| Antigravity, only if connected | `~/.gemini/antigravity-cli/settings.json`, with a copy in `settings.json.notchdeck-backup` |
-
-The first change to an existing file keeps a copy beside it, ending in `.lazynotch-bak`. A Cursor `hooks.json` that lazyNotch made itself is not copied, and disconnecting removes it if nothing else is in it.
+The files lazyNotch changes for each agent are on [Hooks](/lazynotch/docs/concepts/hooks.html#added).
 
 ### Its own files {#own}
 
@@ -63,7 +55,7 @@ The first change to an existing file keeps a copy beside it, ending in `.lazynot
 | `~/Library/Application Support/NotchDeck/CostLedger/` | Cost history for Spend |
 | `~/Library/Caches/CostUsage/` | Cost cache and price lists |
 | `~/Library/Caches/Notchfly/` | A link to the media helper, for Music |
-| `~/.notchdeck/` | The Antigravity relay, only if connected |
+| `~/.notchdeck/` | The Antigravity relay and token log, only if connected |
 
 `NotchDeck` and `Notchfly` are older names of the app. Settings are in the macOS preferences for `com.lazynotch.app`. lazyNotch's own Keychain entries use the same name.
 

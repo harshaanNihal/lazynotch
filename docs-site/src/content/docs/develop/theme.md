@@ -206,7 +206,7 @@ xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch \
   -only-testing:Tests/ThemeContractTests \
   -only-testing:Tests/ThemeExtensionsTests \
   -only-testing:Tests/LocalizationCoverageTests
-scripts/test.sh all
+CI=1 scripts/test.sh all
 ```
 
 Then render the previews twice and compare them. An effect that reads the clock while `animates` is false shows up as a difference.
@@ -251,4 +251,5 @@ A pack added in a later version is off for existing and new users alike, because
 - Catalog strings in five languages; fonts and licences added if needed.
 - `scripts/test.sh all` passes; previews rendered twice and identical.
 - Stills captured with `scripts/shots.sh --only <id>`.
+- Preview images of your theme attached to the pull request.
 - `DESIGN.md` (pack subsection, Signature Moments line, hue in the Provider Hue Rule) and `PRODUCT.md` (Theming pack list) updated; in `README.md`, the theme count and the picture `assets/theme-gallery.png`.
