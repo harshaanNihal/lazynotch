@@ -217,7 +217,9 @@ dl.glance :is(kbd, code) { background: var(--page) !important; }
 .chap a { font-weight: 600; text-decoration: none; }
 .chap a:hover { text-decoration: underline; }
 .chap span { display: block; color: var(--ink-2); font-size: var(--t2); line-height: 1.5; }
-@media (max-width: 800px) { .overview .ways, .chap ul { grid-template-columns: 1fr; gap: 20px; } .chap { grid-template-columns: 1fr; gap: 12px; } }
+/* By the column's width, not the window's: beside the menu a tablet is as narrow as a phone. */
+.overview { container-type: inline-size; }
+@container (max-width: 640px) { .overview .ways, .chap ul { grid-template-columns: 1fr; gap: 20px; } .chap { grid-template-columns: 1fr; gap: 12px; } }
 
 /* The Mac beside the 5-minute start */
 .try { --u: .8px; display: none; padding: 48px var(--gut) 24px 0; }
@@ -297,7 +299,7 @@ a.part:focus-visible .num circle { stroke: #dcec8f; stroke-width: 5; }
 .board article button { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; color: var(--link); font-weight: 600; }
 .board article .turn { display: flex; justify-content: space-between; gap: 16px; margin-top: 20px; }
 .parts ol.plain a { color: var(--link); }
-ol.plain { list-style: none; margin: 1.2rem 0 0; padding: 0; counter-reset: part; }
+ol.plain { max-width: 720px; list-style: none; margin: 1.2rem 0 0; padding: 0; counter-reset: part; }
 ol.plain li { counter-increment: part; padding: 10px 0; border-bottom: 1px solid var(--line); }
 ol.plain li:target { background: var(--page-2); }
 ol.plain li > h3 { margin: 0; font: inherit; font-weight: 600; letter-spacing: normal; }
@@ -307,13 +309,14 @@ ol.plain li > span { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 
 .part-text p { margin: 6px 0 0; }
 /* The same width the drawing's script zooms from: there the text is beside the drawing. */
 @media (min-width: 900px) { html.js .part-text { display: none; } }
-@media (max-width: 800px) {
+/* Up to 920px, because from 800px the menu takes part of the width. */
+@media (max-width: 920px) {
   /* A phone draws the sheet at under a third of its size: shapes and numbers only, the list below says the rest. */
   .sheet text:not(.num text) { display: none; }
   .sheet .num circle { r: 32; }
   .sheet .num text { font-size: 38px; translate: 0 8px; }
   /* The bigger badges reach past the drawing's own box. */
-  .board > svg { overflow: visible; padding: 10px; }
+  .board:not([data-zoom]) > svg { overflow: visible; padding: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
