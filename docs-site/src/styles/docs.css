@@ -308,9 +308,12 @@ ol.plain li > span { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 
 /* The same width the drawing's script zooms from: there the text is beside the drawing. */
 @media (min-width: 900px) { html.js .part-text { display: none; } }
 @media (max-width: 800px) {
-  .sheet .lbl { display: none; }
-  .sheet .num circle { r: 22; }
-  .sheet .num text { font-size: 24px; translate: 0 3px; }
+  /* A phone draws the sheet at under a third of its size: shapes and numbers only, the list below says the rest. */
+  .sheet text:not(.num text) { display: none; }
+  .sheet .num circle { r: 32; }
+  .sheet .num text { font-size: 38px; translate: 0 8px; }
+  /* The bigger badges reach past the drawing's own box. */
+  .board > svg { overflow: visible; padding: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
