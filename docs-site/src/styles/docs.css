@@ -183,7 +183,7 @@ dl.glance :is(kbd, code) { background: var(--page) !important; }
 .law { margin-top: 48px; padding-bottom: 48px; color: var(--ink-2); font-size: var(--t1); }
 
 /* Overview */
-.cover { height: clamp(180px, 20vw, 280px); border-radius: var(--r3); background: url(../../../site/art/hero-0.webp) 50% 38% / cover; }
+.cover { height: clamp(180px, 20vw, 280px); border-radius: var(--r3); background: url(../../../site/art/hero-0.webp) 50% 26% / cover; }
 :root[data-theme='dark'] .cover { background-image: url(../../../site/art/hero-2.webp); }
 .overview .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin: 32px 0 0; padding: 0; list-style: none; }
 .overview .ways h2 { margin: 0; font-size: var(--t4); }
@@ -291,3 +291,10 @@ ol.plain li > span { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* wider than the grid: everything lines up with the band */
+@media (min-width: 1441px) {
+  .band .in { max-width: 1440px; }
+  .sidebar-pane { inset-inline-start: calc((100vw - 1440px) / 2); }
+  .main-frame { padding-inline: calc((100vw - 1440px) / 2 + var(--sl-sidebar-width)) calc((100vw - 1440px) / 2); }
+}

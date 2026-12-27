@@ -95,16 +95,13 @@ $ claude
   });
 
   // Which scene a heading, or a data-at mark in the text, stands for.
-  const scenes: Record<string, string> = { connect: 'setup', check: 'working', 'what-happened': 'wire', answer: 'needs' };
-  if (!document.getElementById('answer')) scenes.next = 'needs';
+  const scenes: Record<string, string> = { connect: 'setup', check: 'working', answer: 'needs', next: 'needs' };
   const marks = [...document.querySelectorAll<HTMLElement>('.sl-markdown-content h2[id], .sl-markdown-content [data-at]')];
   let at = 'term';
   const pick = () => {
     // Someone tabbing through the Mac keeps their scene.
     if (mac.querySelector(':focus-visible')) return;
-    // The last heading may never reach the middle of the screen.
-    const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-    const m = end ? marks.at(-1) : marks.filter((x) => x.getBoundingClientRect().top < innerHeight / 2).at(-1);
+    const m = marks.filter((x) => x.getBoundingClientRect().top < innerHeight * 0.6).at(-1);
     const next = m ? (m.dataset.at ?? scenes[m.id] ?? 'term') : 'term';
     if (next !== at) show((at = next));
   };

@@ -56,7 +56,7 @@ Do this before you click **Done**. The automatic test does not cover Codex.
 
 Nothing there? Open **Settings › Providers** and click [Check my setup](/lazynotch/docs/troubleshooting.html#check-my-setup).
 
-<span id="what-happened">What ran just now:</span> [How it works](/lazynotch/docs/concepts/how-it-works.html).
+<span id="what-happened" data-at="wire">What ran just now:</span> [How it works](/lazynotch/docs/concepts/how-it-works.html).
 
 ## Answer it {#answer}
 
