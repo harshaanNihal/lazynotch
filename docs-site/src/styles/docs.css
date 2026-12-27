@@ -219,6 +219,8 @@ dl.glance :is(kbd, code) { background: var(--page) !important; }
 /* The Mac beside the 5-minute start */
 .try { --u: .8px; display: none; padding: 48px var(--gut) 24px 0; }
 @media (min-width: 72rem) { .try { display: block; } }
+/* Without the script the Mac shows no panel and its buttons do nothing. */
+@media (scripting: none) { .try { display: none; } }
 .try > p { margin-top: 12px; color: var(--ink-2); font-size: var(--t1); text-align: center; }
 .mac { padding: 7px; border-radius: var(--r3); background: #000; }
 .screen { position: relative; height: calc(620 * var(--u)); overflow: hidden; border-radius: 12px; background: url(../../../site/art/hero-2.webp) 72% 100% / auto 100%; }
