@@ -43,8 +43,7 @@ export default defineConfig({
           items: [
             page('Overview', 'index'),
             page('5-minute start', 'start'),
-            page('Install and first run', 'install'),
-            page('Your first session', 'first-session'),
+            page('Install options', 'install'),
             page('Update and uninstall', 'update-uninstall'),
           ],
         },

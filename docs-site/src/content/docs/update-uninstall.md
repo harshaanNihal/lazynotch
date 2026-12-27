@@ -47,7 +47,7 @@ See [Build from source](/lazynotch/docs/install.html#build). The install command
 1. In **Settings › General**, switch off **Launch at login** if it is on.
 2. Open **Settings › What lazyNotch touches** and scroll to the bottom.
 3. Click **Uninstall lazyNotch…**. A card lists what goes.
-4. Click **Uninstall everything**. You see **lazyNotch data removed**, or **Uninstall finished with errors** with the list.
+4. Click **Uninstall everything**, or **Cancel**. You see **lazyNotch data removed**, or **Uninstall finished with errors** with the list.
 5. Click **Quit**, then move `/Applications/lazyNotch.app` to the Trash.
 
 Step 4 removes:
@@ -58,7 +58,9 @@ Step 4 removes:
 - `~/Library/Application Support/lazyNotch/` and `~/Library/Application Support/NotchDeck/`
 - `~/Library/Caches/CostUsage/` and `~/Library/Caches/Notchfly/`
 - `~/.lazynotch/` and `~/.notchdeck/`, if they exist
-- lazyNotch's own Keychain entries and its preferences. Your agents' logins stay.
+- lazyNotch's own Keychain entries and its preferences. It never removes your profiles, Claude Code logins or other agents' logins.
+
+Uninstall also turns both live quota switches off.
 
 ## What stays, and how to remove it {#left}
 

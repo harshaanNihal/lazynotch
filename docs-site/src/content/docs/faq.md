@@ -15,7 +15,7 @@ Agent events go to a local socket and are not sent over the network. A few featu
 
 ## Why does macOS block a download from my browser? {#blocked}
 
-lazyNotch has no paid Apple developer account, so Apple has not checked the app. macOS blocks such an app when a browser downloads it. Use the [install command](/lazynotch/docs/install.html#command), or [build from source](/lazynotch/docs/install.html#build).
+lazyNotch has no paid Apple developer account, so Apple has not checked the app. macOS blocks such an app when a browser downloads it. Use the [install command](/lazynotch/docs/start.html#install), or [build from source](/lazynotch/docs/install.html#build).
 
 ## Does it work on an Intel Mac? {#intel}
 

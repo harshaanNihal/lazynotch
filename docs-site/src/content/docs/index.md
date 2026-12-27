@@ -34,14 +34,14 @@ It also helps when:
 
 Do not use it when:
 
-- You need an app that Apple has notarized, or automatic updates. There is neither: [Install and first run](/lazynotch/docs/install.html#limit) explains. There is no update check unless you switch it on.
+- You need an app that Apple has notarized, or automatic updates. There is neither: [Install options](/lazynotch/docs/install.html#limit) explains. There is no update check unless you switch it on.
 - Your Mac runs a macOS older than 15, or has an Intel processor.
 - You need live activity from an agent other than Claude Code, Codex, Devin or Cursor. lazyNotch only shows that they run. With Herdr, a terminal tool for agents, it also shows working, needs you or idle.
 
 ## Start here {#start-here}
 
 - [5-minute start](/lazynotch/docs/start.html)<br>Install it, connect an agent, see it in the notch.
-- [Install and first run](/lazynotch/docs/install.html)<br>What the install command checks, building from source, Setup.
+- [Install options](/lazynotch/docs/install.html)<br>What the install command checks, Setup, building from source.
 - [The notch](/lazynotch/docs/notch.html)<br>What the closed notch and the panel show.
 - [Extensions overview](/lazynotch/docs/extensions/index.html)<br>Day, Music, Screens, Voice typing, Shelf and the rest, and how to switch them on.
 - [Themes](/lazynotch/docs/themes.html)<br>Seventeen looks (Night, Daylight and fifteen from the eleven theme extensions), and how to pick one.

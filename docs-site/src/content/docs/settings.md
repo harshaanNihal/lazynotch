@@ -148,7 +148,7 @@ The bell button in the panel header mutes and unmutes sounds. With Day on, **Hol
 
 ## Extensions {#extensions}
 
-The screen opens with the **Minimal** and **Everything** presets (see [Install and first run](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. Each feature's settings are on its own page.
+The screen opens with the **Minimal** and **Everything** presets (see [Install options](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. Each feature's settings are on its own page.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -218,7 +218,7 @@ Lists the config files lazyNotch adds hooks to, what it reads, what it runs, wha
 | Agent activity | Off | Shows what agents without hooks are doing, from their last prompt and reply in session files on this Mac. |
 | Terminal tabs | On | Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once. |
 
-The screen also has **Remove all hooks**, which appears only when hooks are installed, and **Uninstall lazyNotch…**. See [Install and first run](/lazynotch/docs/install.html#uninstall).
+The screen also has **Remove all hooks**, which appears only when hooks are installed, and **Uninstall lazyNotch…**. See [Update and uninstall](/lazynotch/docs/update-uninstall.html#remove-all).
 
 ## Panel keys {#panel-keys}
 

@@ -57,7 +57,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** Codex ignores lazyNotch's hooks until you approve them. Codex may also report them disabled, or only some of the three hooks may be installed.
 
-**Fix.** In Codex run `/hooks` and approve the lazyNotch hook under **SessionStart**, **UserPromptSubmit** and **Stop**, using the helper in Providers (**Open in Terminal**, **Copy command**, **Check again**). Then send a message in a new Codex chat, since existing chats may need to be reopened. If Codex says its hooks are disabled and your organization manages them, your administrator may need to enable them. If it cannot find all three hooks, turn the Codex switch off and on to reinstall them.
+**Fix.** Approve them: [Connect Codex](/lazynotch/docs/guides/codex.html#connect). The approval helper is also in **Settings › Providers**. If Codex says its hooks are disabled and your organization manages them, your administrator may need to enable them. If it cannot find all three hooks, turn the Codex switch off and on to reinstall them.
 
 ### A card says it can’t be answered here anymore
 
@@ -187,7 +187,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** You built with ad hoc signing, so macOS sees each build as a different app.
 
-**Fix.** Create the self-signed certificate **lazyNotch** in your login keychain and rebuild. See [Install and first run](/lazynotch/docs/install.html#signing).
+**Fix.** Create the self-signed certificate **lazyNotch** in your login keychain and rebuild. See [Install options](/lazynotch/docs/install.html#signing).
 
 ### Music says “Music needs permission”
 

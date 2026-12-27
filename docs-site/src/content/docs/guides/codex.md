@@ -11,7 +11,7 @@ You connect Codex and see its sessions in the notch. Codex needs one extra step:
 2. The row or Setup shows the approval steps. Click **Open in Terminal**, or **Copy command** and run it yourself. Codex starts.
 3. In the Codex command-line tool, run `/hooks` and approve `lazynotch-codex-hook.sh` under **SessionStart**, **UserPromptSubmit** and **Stop**.
 4. Click **Check again** in lazyNotch.
-5. Send a message in a new Codex chat. A creature appears in the notch.
+5. Send a message in a new Codex chat. A creature appears in the notch. Chats that were already open may need to be reopened.
 
 Codex ignores the hooks until you approve them. There is no test button for Codex: its first real event is the test.
 

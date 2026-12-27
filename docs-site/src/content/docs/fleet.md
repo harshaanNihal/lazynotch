@@ -223,7 +223,7 @@ lazyNotch sees hooked agents through a small script that the agent runs on each 
 
 Each provider row shows a state: **Installed**, **Install**, **Not found**, **Error**, **Off**, **Needs approval** and so on, with a health line (**Last event** and a time, or **No events yet**) and **Reconnect** and **Copy diagnostics** actions. Codex needs a second approval inside Codex. lazyNotch turns on the `hooks` feature in the Codex config and will not write to a `hooks.json` it cannot parse. A Claude account marked **Never touch** is skipped.
 
-Hooks need the Command Line Tools for their Python. See [Install and first run](/lazynotch/docs/install.html) for Setup and [What lazyNotch reads and sends](/lazynotch/docs/privacy.html) for exactly which files are edited. [Troubleshooting](/lazynotch/docs/troubleshooting.html) covers agents that do not show up.
+Hooks need the Command Line Tools for their Python. See [Install options](/lazynotch/docs/install.html) for Setup and [What lazyNotch reads and sends](/lazynotch/docs/privacy.html) for exactly which files are edited. [Troubleshooting](/lazynotch/docs/troubleshooting.html) covers agents that do not show up.
 
 ## The usage footer and quota {#usage-footer}
 

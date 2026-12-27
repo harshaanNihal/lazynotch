@@ -125,4 +125,4 @@ The socket folder is mode `0700` and the socket is mode `0600`, owned by your us
 - [Day](/lazynotch/docs/extensions/day.html), which powers `add_task`, `today`, and `focus_status`
 - [Fleet and agents](/lazynotch/docs/fleet.html)
 - [What lazyNotch reads and sends](/lazynotch/docs/privacy.html)
-- [Install and first run](/lazynotch/docs/install.html)
+- [Install options](/lazynotch/docs/install.html)
