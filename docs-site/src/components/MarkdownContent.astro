@@ -19,13 +19,18 @@ if (slug === 'concepts/how-it-works' && after === undefined) throw new Error(`${
 
 <script>
   // A block or table that really scrolls sideways can be reached and named; one that fits is left alone.
+  const heads = [...document.querySelectorAll<HTMLElement>('.sl-markdown-content :is(h2, h3)')];
+  const about = (el: Element) => {
+    const head = heads.filter((h) => h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1);
+    return head ? `: ${head.textContent!.trim()}` : '';
+  };
   const kinds = [['.expressive-code pre', 'Code'], ['.tablewrap', 'Table']] as const;
   kinds.forEach(([selector, name]) => {
     document.querySelectorAll<HTMLElement>(`.sl-markdown-content ${selector}`).forEach((el, i) => {
       const check = () => {
         const over = el.scrollWidth > el.clientWidth;
         // All three together: the code blocks' own script sets two of them.
-        const attrs = { tabindex: '0', role: 'region', 'aria-label': `${name} ${i + 1}` };
+        const attrs = { tabindex: '0', role: 'region', 'aria-label': `${name} ${i + 1}${about(el)}` };
         for (const [key, value] of Object.entries(attrs)) over ? el.setAttribute(key, value) : el.removeAttribute(key);
         fade();
       };
