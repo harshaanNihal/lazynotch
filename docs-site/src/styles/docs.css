@@ -101,6 +101,15 @@ mobile-starlight-toc { display: none; }
   :root:has(.mac) { --col: calc(364px + var(--gut)); }
   :root:has(.overview, .parts) .right-sidebar-container { display: none; }
 }
+/* The same list where there is no right column: one closed row under the title block. */
+.onpage { border-bottom: 1px solid var(--line); font-size: var(--t2); line-height: 1.4; }
+.onpage summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--ink); font-weight: 600; list-style: none; cursor: pointer; }
+.onpage summary::-webkit-details-marker { display: none; }
+.onpage[open] summary .ic1 { rotate: 90deg; }
+.onpage ul { margin: 0; padding: 0 0 8px; list-style: none; }
+.onpage a { display: flex; align-items: center; min-height: 44px; padding-left: calc(12px * var(--depth)); color: var(--ink-2); text-decoration: none; }
+.onpage a:hover { color: var(--ink); }
+@media (min-width: 72rem) { .onpage { display: none; } }
 .right-sidebar-panel h2 { color: var(--ink); font: 600 var(--t2)/1.4 var(--sans); }
 .right-sidebar-panel a { padding-inline: calc(12px * var(--depth)) 0; padding-block: 6px; color: var(--ink-2); font-size: var(--t2); line-height: 1.4; }
 .right-sidebar-panel a:hover { color: var(--ink); }

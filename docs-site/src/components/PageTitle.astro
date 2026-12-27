@@ -1,7 +1,14 @@
 ---
-const { sidebar, entry } = Astro.locals.starlightRoute;
+import { currentSlug } from '../look/site';
+
+const { sidebar, entry, toc } = Astro.locals.starlightRoute;
 const group = sidebar.find((g) => g.type === 'group' && g.entries.some((e) => e.type === 'link' && e.isCurrent));
 const first = sidebar[0].type === 'group' ? sidebar[0].entries[0] : sidebar[0];
+// Where desktop has a contents list, smaller screens get the same one, closed, under the title.
+type Item = NonNullable<typeof toc>['items'][number];
+const flat = (items: Item[], depth = 0): (Item & { depth: number })[] => items.flatMap((i) => [{ ...i, depth }, ...flat(i.children, depth + 1)]);
+const slug = currentSlug(sidebar);
+const contents = ['index', 'start', 'concepts/how-it-works'].includes(slug) ? [] : flat(toc?.items ?? []).filter((i) => i.slug !== '_top');
 ---
 
 <div class="top">
@@ -12,3 +19,9 @@ const first = sidebar[0].type === 'group' ? sidebar[0].entries[0] : sidebar[0];
   <h1 id="_top">{entry.data.title}</h1>
   {entry.data.description && <p class="lede">{entry.data.description}</p>}
 </div>
+{contents.length > 0 && (
+  <details class="onpage" data-pagefind-ignore>
+    <summary>{Astro.locals.t('tableOfContents.onThisPage')}<svg class="ic1" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg></summary>
+    <ul>{contents.map((i) => <li><a href={`#${i.slug}`} style={`--depth:${i.depth}`}>{i.text}</a></li>)}</ul>
+  </details>
+)}
