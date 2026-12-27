@@ -169,9 +169,11 @@ dl.glance :is(kbd, code) { background: var(--page) !important; }
 .sl-markdown-content .expressive-code .copy button div, .sl-markdown-content .expressive-code .copy button::before { display: none; }
 .sl-markdown-content .expressive-code .copy button::after { content: 'Copy'; position: static; margin: 0; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; }
 .sl-markdown-content .expressive-code .frame:not(.is-terminal, .has-title) pre > code { padding-right: 72px; }
-@media (max-width: 800px) {
-  .sl-markdown-content .expressive-code .frame::after { content: ''; position: absolute; inset: 41px 1px 1px auto; width: 36px; border-radius: 0 0 var(--r2); background: linear-gradient(90deg, transparent, #0b1128); pointer-events: none; }
-}
+/* A clipped line fades at the right edge. Without the script, small screens keep the fade. */
+.sl-markdown-content .expressive-code .frame::after { content: ''; display: none; position: absolute; inset: 1px 1px 1px auto; width: 36px; border-radius: 0 var(--r2) var(--r2) 0; background: linear-gradient(90deg, transparent, #0b1128); pointer-events: none; }
+.sl-markdown-content .expressive-code .frame:is(.is-terminal, .has-title)::after { top: 41px; border-top-right-radius: 0; }
+.sl-markdown-content .expressive-code .frame.more::after { display: block; }
+@media (scripting: none) and (max-width: 800px) { .sl-markdown-content .expressive-code .frame::after { display: block; } }
 
 /* Previous, next and the small print */
 .pagination-links { display: flex; justify-content: space-between; gap: 24px; margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--line); }

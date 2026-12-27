@@ -27,7 +27,11 @@ if (slug === 'concepts/how-it-works' && after === undefined) throw new Error(`${
         // All three together: the code blocks' own script sets two of them.
         const attrs = { tabindex: '0', role: 'region', 'aria-label': `${name} ${i + 1}` };
         for (const [key, value] of Object.entries(attrs)) over ? el.setAttribute(key, value) : el.removeAttribute(key);
+        fade();
       };
+      // The right-edge fade on code, while there is more to scroll to.
+      const fade = () => el.closest('.frame')?.classList.toggle('more', el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+      el.addEventListener('scroll', fade, { passive: true });
       const sizes = new ResizeObserver(check);
       sizes.observe(el);
       if (el.firstElementChild) sizes.observe(el.firstElementChild);
