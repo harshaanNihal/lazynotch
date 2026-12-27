@@ -1,4 +1,4 @@
-/** The one table that says which part of the drawing a page belongs to. */
+/** Which part of the drawing a page belongs to. */
 const PART_OF: Record<string, number> = {
   notch: 1,
   keyboard: 1,
@@ -20,8 +20,6 @@ const PART_OF: Record<string, number> = {
   'develop/extension': 7,
   privacy: 8,
 };
-
-export const partOf = (slug: string): number | undefined => PART_OF[slug] ?? (slug.startsWith('extensions/') ? 7 : undefined);
 
 // Wording from the docs pages; keep the two in step.
 export const PARTS: { title: string; text: string[]; head: string; note: string; more?: string[] }[] = [

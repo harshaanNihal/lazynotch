@@ -17,26 +17,22 @@ export default defineConfig({
       title: 'lazyNotch docs',
       components: {
         Footer: './src/components/Footer.astro',
+        Header: './src/components/Header.astro',
         MarkdownContent: './src/components/MarkdownContent.astro',
-        PageFrame: './src/components/PageFrame.astro',
+        PageSidebar: './src/components/PageSidebar.astro',
         PageTitle: './src/components/PageTitle.astro',
-        TwoColumnContent: './src/components/TwoColumnContent.astro',
       },
-      customCss: ['./src/styles/look.css'],
+      customCss: ['../site/base.css', '../site/notch.css', './src/styles/docs.css'],
+      markdown: { headingLinks: false },
       // Copy gives the block as shown, comment lines included.
       expressiveCode: {
-        // Not Starlight's own pair: its dark one draws strings in amber, which here only means "needs you".
-        themes: ['github-dark', 'github-light'],
-        useStarlightUiThemeColors: true,
-        defaultProps: { wrap: true, overridesByLang: { sh: { frame: 'none' } } },
+        themes: ['github-dark'],
+        useStarlightUiThemeColors: false,
+        defaultProps: { wrap: false },
         frames: { removeCommentsWhenCopyingTerminalFrames: false },
-        styleOverrides: { borderRadius: '12px', borderColor: 'transparent', codeFontSize: '14px', frames: { frameBoxShadowCssValue: 'none' } },
+        styleOverrides: { borderRadius: '12px', borderColor: '#222b4d', codeBackground: '#0b1128', codeFontSize: '14px', frames: { frameBoxShadowCssValue: 'none', terminalBackground: '#0b1128', editorBackground: '#0b1128' } },
       },
-      editLink: { baseUrl: 'https://github.com/harshaanNihal/lazynotch/edit/planner/docs-site/' },
-      social: [
-        { icon: 'laptop', label: 'lazyNotch home', href: '/lazynotch/' },
-        { icon: 'github', label: 'Source on GitHub', href: 'https://github.com/harshaanNihal/lazynotch' },
-      ],
+      // Two sections start open, and the one with the current page.
       sidebar: [
         {
           label: 'Get started',
@@ -120,7 +116,7 @@ export default defineConfig({
             page('What\'s new', 'whats-new'),
           ],
         },
-      ],
+      ].map((group) => ({ ...group, collapsed: !['Get started', 'Using lazyNotch'].includes(group.label) })),
     }),
   ],
 });

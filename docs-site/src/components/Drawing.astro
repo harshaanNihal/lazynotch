@@ -3,19 +3,23 @@
 import { drawing, VIEW } from '../look/drawing';
 import { partLinks, PARTS } from '../look/parts';
 import PartText from './PartText.astro';
+import { getCollection } from 'astro:content';
 import { pages, slugOf } from '../look/site';
 
-const all = pages(Astro.locals.starlightRoute.sidebar);
+const menu = pages(Astro.locals.starlightRoute.sidebar);
+const titles = new Map((await getCollection('docs')).map((e) => [e.id, e.data.title]));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// A page may be out of the menu, so existence is checked against the pages themselves.
 const link = (to: string) => {
   const [slug, hash] = to.split('#');
-  const page = all.find((l) => slugOf(l.href) === slug);
-  if (!page) throw new Error(`no page ${slug}`);
-  return { href: hash ? `${page.href}#${hash}` : page.href, label: hash ? 'How to answer' : page.label };
+  if (!titles.has(slug)) throw new Error(`no page ${slug}`);
+  const label = hash ? 'How to answer' : (menu.find((l) => slugOf(l.href) === slug)?.label ?? titles.get(slug));
+  return { href: `${base}/${slug}.html${hash ? `#${hash}` : ''}`, label };
 };
 ---
 
 <div class="parts not-content">
-  <div class="board cloth">
+  <div class="board">
     <svg class="sheet" viewBox={VIEW} role="group" aria-label="A drawing of lazyNotch in eight parts" set:html={drawing()} />
     {PARTS.map((p, i) => (
       <article data-n={i + 1} hidden data-pagefind-ignore>

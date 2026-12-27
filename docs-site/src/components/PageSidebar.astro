@@ -1,0 +1,8 @@
+---
+// The 5-minute start puts the Mac where other pages have their contents list.
+import Default from '@astrojs/starlight/components/PageSidebar.astro';
+import { currentSlug } from '../look/site';
+import Mac from './Mac.astro';
+---
+
+{currentSlug(Astro.locals.starlightRoute.sidebar) === 'start' ? <Mac /> : <Default><slot /></Default>}
