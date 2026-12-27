@@ -16,7 +16,7 @@
 .ln .bar{position:absolute;top:calc(2*var(--u));left:calc(4*var(--u));right:calc(16*var(--u));display:flex;gap:calc(3*var(--u))}
 .ln .bar button{width:calc(32*var(--u));height:calc(32*var(--u));border-radius:50%;background:color-mix(in srgb,var(--well) 50%,transparent);display:grid;place-items:center;color:color-mix(in srgb,var(--ink) 70%,transparent)}
 .ln .bar button:hover,.ln .bar button.on{background:var(--well)}.ln .bar button.on{color:var(--ink)}
-.ln .bar button:focus-visible{border-radius:50%}
+.ln .bar button:focus-visible{border-radius:50%}.ln .bar button[aria-hidden]{pointer-events:none}
 .ln .bar svg{width:calc(20*var(--u));height:calc(20*var(--u))}
 .ln .bar .gap{flex:1}.ln .bar .gap+button{margin-right:calc(5*var(--u))}
 .ln .ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.ln .ic .f{fill:currentColor}

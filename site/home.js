@@ -6,10 +6,10 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia('(prefers-color-scheme: dark)');
   const night = () => root.dataset.theme ? root.dataset.theme === 'night' : dark.matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t);
-  const notch = $('#notch'), shot = $('.shot'), cast = $('.cast'), grass = $('.grass'), lead = $('.lead'), hint = $('.hint'), steps = $$('.steps li'), ext = $('.ext'), V = window.VALLEY;
+  const notch = $('#notch'), shot = $('.shot'), cast = $('.cast'), grass = $('.grass'), lead = $('.lead'), hint = $('.hint'), steps = $$('.steps li'), V = window.VALLEY;
 
   // ================= what the visitor did: the only memory on the page =================
-  let quietUntil = 0, answered = false, answeredYes = false, held = false, heldAt = 0, chapter = 'hero', pick = null, autoYes = 0, intro = false, prev = notch.dataset.scene;
+  let answered = false, answeredYes = false, held = false, heldAt = 0, chapter = 'hero', autoYes = 0, intro = false, prev = notch.dataset.scene;
   const waiting = () => !answered, shutScene = () => (waiting() && !intro ? 'closed-needs' : 'closed-working');
   const set = (s) => { prev = s; if (notch.dataset.scene !== s) notch.dataset.scene = s; };
   const pet = (el, m) => { const c = ['work', 'needs', 'rest', 'sleep'].find((k) => el.classList.contains(k)); if (c === m) return; el.classList.replace(c, m); el.innerHTML = m === 'needs' ? '<u></u>' : ''; };
@@ -24,13 +24,11 @@
   function want() {
     if (chapter === 's1') return answered ? 'done' : 'fleet';
     if (chapter === 's2') return leadNeeds() ? 'closed-needs' : shutScene();
-    if (chapter === 's3') return leadNeeds() ? 'ask' : answeredYes ? 'done' : 'refused';
-    if (chapter === 'ext') { const e = ext.dataset.ext; return e === 'shelf' || e === 'voice' ? shutScene() : e; }
-    if (chapter === 'hero' && waiting() && !intro && innerWidth > 1000) return 'fleet';   // the product shows itself
+    if (chapter === 's3') return leadNeeds() ? 'ask' : answeredYes ? 'done' : 'refused';    if (chapter === 'hero' && waiting() && !intro && innerWidth > 1110) return 'fleet';   // the product shows itself
     return shutScene();
   }
   function enter(c) {
-    if (c === chapter) return; if (chapter === 'ext' && view.phone && performance.now() < quietUntil) return; chapter = c; held = false; clearTimeout(autoYes);
+    if (c === chapter) return; chapter = c; held = false; clearTimeout(autoYes);
     if (c === 's2' && answered) answeredTwice = false;
     set(want()); mood();
     if (c === 's3' && answered && !answeredTwice) autoYes = setTimeout(() => { if (chapter === 's3' && !held) { answeredTwice = true; set(answeredYes ? 'done' : 'refused'); mood(); runLight(answeredYes); } }, 2600);
@@ -40,18 +38,19 @@
     const early = intro, was = prev; let s = e.detail; held = true; heldAt = scrollY; intro = false;
     if (early && s === 'done') { s = 'fleet'; set(s); }   // opened before anyone needed you: show the one that does now
     prev = s;
-    if (was === 'ask' && (s === 'done' || s === 'refused')) return answer(s === 'done');
-    if (chapter === 'ext' && s in { day: 1, music: 1, screens: 1, rewrite: 1 }) choose(s, true);
-    mood();
+    if (was === 'ask' && (s === 'done' || s === 'refused')) return answer(s === 'done');    mood();
   });
   const open = () => { held = true; heldAt = scrollY; set('ask'); mood(); };
   lead.addEventListener('click', () => { if (leadNeeds()) open(); });
   $('[data-answer]').addEventListener('click', () => { open(); setTimeout(() => $('.acts [data-go=done]', notch)?.focus({ preventScroll: true }), 60); });
   addEventListener('keydown', (e) => {   // the panel prints these keys, so they work
-    if (e.key === 'Escape') { const m = $('.menu'); if (m.open) { m.open = false; $('summary', m).focus(); } else if (!notch.dataset.scene.startsWith('closed') && held) { held = true; set(leadNeeds() ? 'closed-needs' : 'closed-working'); mood(); } }
+    if (e.key === 'Escape') { const m = $('.menu'); if (m.open) { m.open = false; $('summary', m).focus(); } else if (!notch.dataset.scene.startsWith('closed')) {
+      // Focus inside the panel would fall to the top of the page: hand it on first. Off the footer and past the picture the closed notch is hidden, so the bar takes it.
+      if (notch.contains(document.activeElement)) (chapter === 'foot' ? $(answered ? '.last .shut a' : '[data-answer]') : root.classList.contains('docked') ? $$('.band .btn, .menu summary').find((b) => b.offsetParent) : null)?.focus({ preventScroll: true });
+      held = true; heldAt = scrollY; set(leadNeeds() ? 'closed-needs' : 'closed-working'); mood(); } }
     if (notch.dataset.scene === 'ask' && e.metaKey && (e.key === 'Enter' || e.key === 'Backspace')) { e.preventDefault(); $(e.key === 'Enter' ? '[data-go=done]' : '[data-go=refused]', notch).click(); }
   });
-  addEventListener('pointerdown', (e) => { if (held && !notch.contains(e.target) && !e.target.closest('[data-answer],.lead') && !notch.dataset.scene.startsWith('closed') && chapter !== 'ext' && chapter !== 's1' && chapter !== 's3') { held = false; set(want()); mood(); } });
+  addEventListener('pointerdown', (e) => { if (held && !notch.contains(e.target) && !e.target.closest('[data-answer],.lead') && !notch.dataset.scene.startsWith('closed') && chapter !== 's1' && chapter !== 's3') { held = false; set(want()); mood(); } });
   $('.menu').addEventListener('click', (e) => { if (e.target.closest('a')) $('.menu').open = false; });
 
   // ================= the valley =================
@@ -190,19 +189,16 @@ void main(){
     const hour = night() ? [2, 3, 4, 5] : [0, 1, 2, 3], at = hour[t.filter((v) => v > .5).length]; grass.style.setProperty('--gt', ['#2f5a66', '#33406f', '#1b2852', '#151f47', '#0d1534', '#0a1029'][at]);
     steps.forEach((li, n) => li.classList.toggle('on', P >= STEP[n][0] && P < STEP[n][1]));
   }
-  const parts = { agents: $('.agents'), privacy: $('.privacy'), install: $('.install'), foot: $('.foot') }, rail = $$('.rail a');
+  const parts = { agents: $('.agents'), privacy: $('.privacy'), install: $('.install'), foot: $('.foot') };
   function where() {
     P = scrollY / view.h; let c = 'hero';
     const mid = innerHeight * .5;
     if (live) { if (P >= STEP[0][0]) c = P < STEP[0][1] ? 's1' : P < STEP[1][0] ? 'gap1' : P < STEP[1][1] ? 's2' : P < STEP[2][0] ? 'gap2' : 's3'; if (P > 4.62) c = 'gap3'; }
     else steps.forEach((li, n) => { if (li.getBoundingClientRect().top < mid) c = 's' + (n + 1); });
-    for (const n in parts) { const r = parts[n].getBoundingClientRect(); if (r.top < (n === 'ext' ? innerHeight * .14 : mid)) c = n; }
-    if (c === 'ext' && ext.getBoundingClientRect().bottom < innerHeight * .8) c = 'after';
-    if (c === 'ext' && view.phone) { if (chapter === 'ext' && held && Math.abs(scrollY - heldAt) < innerHeight * .3) return; c = 'after'; }
+    for (const n in parts) { const r = parts[n].getBoundingClientRect(); if (r.top < mid) c = n; }
     if (c.startsWith('gap') && held && Math.abs(scrollY - heldAt) < innerHeight * .3) return;
     if (c === 'hero' && held && !notch.dataset.scene.startsWith('closed') && Math.abs(scrollY - heldAt) > innerHeight * .28) { held = false; set(want()); mood(); }
-    enter(c); if (c === 'ext' && !pick && !view.phone) { const r = ext.getBoundingClientRect(), n = r.height - innerHeight; if (n > 200) choose(EXT[clamp(Math.floor(-r.top / n * 6), 0, 5)], false); }
-    let cur = 0; rail.forEach((a, i) => { if ($(a.hash).getBoundingClientRect().top < mid) cur = i; }); rail.forEach((a, i) => a.toggleAttribute('aria-current', i === cur));
+    enter(c);
     onScreen = shot.getBoundingClientRect().bottom > 0;
     root.classList.toggle('docked', !onScreen || shot.getBoundingClientRect().bottom < innerHeight * .5);   // past the picture the notch sits in the bar, off the words
   }
@@ -213,8 +209,6 @@ void main(){
   }
   const kick = () => { if (!ask) ask = requestAnimationFrame(frame); };
   function onScroll() { where(); dirty = true; kick(); }
-
-  const choose = () => {}, sewDown = () => {}, pull = () => {}; let S = [], raf = 0;
   $('.awake').addEventListener('click', () => { if (waiting()) open(); }); $('.awake').style.cursor = 'pointer';
   // ================= extensions: a second panel, inside the page =================
   const stage = $('.stage .ln'), pics = $$('#extensions .stage>img');
@@ -225,13 +219,13 @@ void main(){
 
   // ================= start =================
   size(); L = lamps(); where(); mood(); if (live) place();
-  addEventListener('scroll', () => { onScroll(); if (!raf) raf = requestAnimationFrame(() => { raf = 0; pull(); }); }, { passive: true });
-  let wait; new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { size(); onScroll(); sewDown(); }, S.length ? 140 : 0); }).observe(main);
+  addEventListener('scroll', onScroll, { passive: true });
+  let wait; new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { size(); onScroll(); }); }).observe(main);
   addEventListener('resize', () => { size(); onScroll(); }); document.addEventListener('visibilitychange', () => { dirty = true; kick(); });
   new MutationObserver(() => { dirty = true; kick(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); dark.addEventListener('change', () => { dirty = true; kick(); });
   if (live) {
     // three quiet seconds: everything works, then one of them needs you, in the picture and in the notch at once
     if (scrollY < innerHeight * .15) { intro = true; set('closed-working'); mood(); setTimeout(() => { if (intro) { intro = false; if (!held) set(want()); mood(); } }, 1700); }
-    dyeCloth().then((ok) => { if (ok) { L = lamps(); dirty = true; draw(performance.now()); shot.classList.add('sewn'); kick(); } else { live = false; root.classList.remove('live'); size(); sewDown(); } });
+    dyeCloth().then((ok) => { if (ok) { L = lamps(); dirty = true; draw(performance.now()); shot.classList.add('sewn'); kick(); } else { live = false; root.classList.remove('live'); size(); } });
   }
 })();
