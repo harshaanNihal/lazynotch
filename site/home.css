@@ -119,4 +119,4 @@ h2.big,.steps h2{font:500 var(--t6)/1.1 var(--serif);letter-spacing:-.022em}
 /* the amber one would be off the side of a narrow screen: bring it onto the near slope of the quilt */
 @media (max-width:1000px){.bed .pet.awake{left:calc(1240*var(--k));top:calc(158*var(--k))}}
 /* a wrapped answer lines up under its words, not under the tick */
-@media (max-width:600px){.who td.y{padding-left:24px;text-indent:-24px}.who :is(th,td):nth-child(3){padding-left:12px}}
+@media (max-width:600px){.who td.y:nth-child(2){padding-left:24px;text-indent:-24px}.who :is(th,td):nth-child(3){padding-left:12px}}
