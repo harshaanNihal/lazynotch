@@ -38,15 +38,6 @@ Do not use it when:
 - Your Mac runs a macOS older than 15, or has an Intel processor.
 - You need live activity from an agent other than Claude Code, Codex, Devin or Cursor. lazyNotch only shows that they run. With Herdr, a terminal tool for agents, it also shows working, needs you or idle.
 
-## Start here {#start-here}
-
-- [5-minute start](/lazynotch/docs/start.html)<br>Install it, connect an agent, see it in the notch.
-- [Install and first run](/lazynotch/docs/install.html)<br>What the install command checks, building from source, Setup.
-- [The notch](/lazynotch/docs/notch.html)<br>What the closed notch and the panel show.
-- [Extensions overview](/lazynotch/docs/extensions/index.html)<br>Day, Music, Screens, Voice typing, Shelf and the rest, and how to switch them on.
-- [Themes](/lazynotch/docs/themes.html)<br>Seventeen looks (Night, Daylight and fifteen from the eleven theme extensions), and how to pick one.
-- [Build on lazyNotch](/lazynotch/docs/develop/index.html)<br>How it is put together, and how to add an extension or theme.
-
 ## Core and extensions {#core-and-extensions}
 
 The core is Fleet, which shows each session’s activity and takes your answers to permission requests, plus the Night and Daylight themes. Everything else is an extension. An extension that is off holds no data in memory and makes no requests.

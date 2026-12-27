@@ -42,6 +42,10 @@ const AT = [
 const frame = `<path class="L" d="M400 128H396Q380 128 380 144V240M880 128H884Q900 128 900 144V230"/><path class="F" d="M430 202H850V600q0 20-20 20H450q-20 0-20-20Z"/><text x="450" y="240" style="font-size:19px">Fleet</text><g class="L"><circle cx="792" cy="233" r="6" style="stroke-dasharray:none"/><circle cx="792" cy="233" r="9.5" style="stroke-dasharray:3.5 3.96;stroke-width:4;stroke-linecap:butt"/><path d="M820 227l12 12M832 227l-12 12"/></g>`;
 
 export const VIEW = '50 80 1230 672';
+/** What the page headers show for each part. */
+export const CROPS = [[400, 112, 480, 277], [330, 240, 370, 214], [440, 195, 400, 262], [420, 400, 440, 254], [250, 316, 350, 202], [30, 445, 430, 248], [905, 172, 370, 252], [910, 555, 360, 208]];
+/** What the drawing zooms to for each part. */
+export const VIEWS = [[400, 96, 480, 300], [330, 230, 250, 260], [420, 220, 440, 330], [430, 440, 420, 220], [250, 330, 330, 300], [50, 430, 360, 330], [890, 150, 350, 300], [880, 560, 370, 230]];
 
 /** Full: each part is a link to its own address. Mini: a picture with one part lit. */
 export function drawing(lit?: number) {

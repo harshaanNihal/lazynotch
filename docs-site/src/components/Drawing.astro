@@ -42,12 +42,12 @@ const link = (to: string) => {
 </div>
 
 <script>
+  import { VIEWS as views } from '../look/drawing';
+
   const board = document.querySelector<HTMLElement>('.board')!;
   const sheet = board.querySelector('svg')!;
   const links = [...sheet.querySelectorAll<SVGAElement>('.part')];
   const full = sheet.getAttribute('viewBox')!.split(' ').map(Number);
-  // What the drawing zooms to for each part.
-  const views = [[400, 96, 480, 300], [330, 230, 250, 260], [420, 220, 440, 330], [430, 440, 420, 220], [250, 330, 330, 300], [50, 430, 360, 330], [890, 150, 350, 300], [880, 560, 370, 230]];
   const wide = matchMedia('(min-width: 900px)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let view = full.slice(), frame = 0, open = 0;

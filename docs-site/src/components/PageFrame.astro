@@ -9,7 +9,8 @@ import { currentSlug, pages } from '../look/site';
 const { sidebar, entry } = Astro.locals.starlightRoute;
 const all = pages(sidebar);
 const current = all.find((l) => l.isCurrent);
-const mood = currentSlug(sidebar) === 'index' ? 'working' : currentSlug(sidebar) === 'start' ? 'asleep' : 'idle';
+const slug = currentSlug(sidebar);
+const mood = slug === 'index' ? 'working' : slug === 'start' || !current ? 'asleep' : 'idle';
 ---
 
 <!-- Before the first paint: without JavaScript the search buttons and the Mac's controls stay hidden. -->
@@ -25,7 +26,7 @@ const mood = currentSlug(sidebar) === 'index' ? 'working' : currentSlug(sidebar)
         {(['asleep', 'idle', 'working', 'needs'] as const).map((m) => <span class={m} set:html={creature(m)} />)}
       </span>
       <span class="name">{current?.label ?? entry.data.title}</span>
-      <span class="hint">Menu</span>
+      <span class="hint">Menu<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
     </summary>
     <div class="drop-in">
       <button type="button" class="find">Search the docs</button>

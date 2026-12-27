@@ -11,6 +11,8 @@ export default () => (tree, file) => {
       const last = n.children.at(-1), m = last?.type === 'text' && last.value.match(/\s*\{#([\w-]+)\}\s*$/);
       if (m) { last.value = last.value.slice(0, m.index); (n.properties ??= {}).id = m[1]; }
     }
+    // A short command stays on one line.
+    if (n.tagName === 'code' && text(n).length <= 26) (n.properties ??= {}).className = [...(n.properties.className ?? []), 'short'];
     (n.children ?? []).forEach(walk);
   };
   walk(tree);

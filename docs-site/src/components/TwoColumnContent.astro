@@ -17,6 +17,6 @@ const group = sidebar.find((g) => g.type === 'group' && g.entries.some((e) => e.
       </div>
     </nav>
   )}
-  {kind === 'doc' && toc && <aside class="on-this-page"><div><slot name="right-sidebar" /></div></aside>}
   <slot />
+  {kind === 'doc' && toc && <aside class="on-this-page"><div><slot name="right-sidebar" /></div></aside>}
 </div>

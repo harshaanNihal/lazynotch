@@ -1,6 +1,6 @@
 ---
 // The top of a page: a cloth header, or on the front page the opening and the overview of all pages.
-import { drawing, VIEW } from '../look/drawing';
+import { drawing, CROPS } from '../look/drawing';
 import { PARTS, partOf } from '../look/parts';
 import { currentSlug, pages, slugOf } from '../look/site';
 import Mac from './Mac.astro';
@@ -25,7 +25,7 @@ const start = pages(sidebar).find((l) => slugOf(l.href) === 'start')!.href;
         <Mac scene="needs" caption="Click Yes or No to try it." />
       </div>
     </div>
-    <div class="overview" data-pagefind-ignore>
+    <nav class="overview" id="start-here" aria-label="All pages" data-pagefind-ignore>
       {sidebar.map((group) => group.type === 'group' && (
         <section>
           <h2>{group.label}</h2>
@@ -34,7 +34,7 @@ const start = pages(sidebar).find((l) => slugOf(l.href) === 'start')!.href;
           </ul>
         </section>
       ))}
-    </div>
+    </nav>
   </>
 ) : slug !== 'start' && (
   <div class="cloth-head cloth">
@@ -45,7 +45,7 @@ const start = pages(sidebar).find((l) => slugOf(l.href) === 'start')!.href;
       </div>
       {part && (
         <a class="mini" href={`${how}#part-${part}`} aria-label={`${PARTS[part - 1].title} in the drawing of lazyNotch`}>
-          <svg class="sheet" viewBox={VIEW} aria-hidden="true" set:html={drawing(part)} />
+          <svg class="sheet" viewBox={CROPS[part - 1].join(' ')} aria-hidden="true" set:html={drawing(part)} />
         </a>
       )}
     </div>

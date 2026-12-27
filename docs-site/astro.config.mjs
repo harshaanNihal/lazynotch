@@ -24,7 +24,11 @@ export default defineConfig({
       },
       customCss: ['./src/styles/look.css'],
       // Copy gives the block as shown, comment lines included.
-      expressiveCode: { defaultProps: { wrap: true }, frames: { removeCommentsWhenCopyingTerminalFrames: false } },
+      expressiveCode: {
+        defaultProps: { wrap: true, overridesByLang: { sh: { frame: 'none' } } },
+        frames: { removeCommentsWhenCopyingTerminalFrames: false },
+        styleOverrides: { borderRadius: '12px', borderColor: 'transparent', codeFontSize: '14px', frames: { frameBoxShadowCssValue: 'none' } },
+      },
       editLink: { baseUrl: 'https://github.com/harshaanNihal/lazynotch/edit/planner/docs-site/' },
       social: [
         { icon: 'laptop', label: 'lazyNotch home', href: '/lazynotch/' },
