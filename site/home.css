@@ -108,3 +108,5 @@ h2.big,.steps h2{font:500 var(--t6)/1.1 var(--serif);letter-spacing:-.022em}
 @media (min-width:1001px) and (max-width:1110px){.hero>*,.hero .lede{max-width:calc(50vw - 80px)}.hero{padding-top:calc(var(--band) + 76px)}}
 @media (min-width:1111px) and (max-width:1220px) and (max-height:760px){.hero h1{font-size:var(--t6)}}
 @media (min-width:1111px) and (max-width:1220px) and (min-height:801px){.hero{padding-top:calc(var(--band) + 56px)}}
+/* these sections keep their colour in both themes, so the focus ring has to follow them, not the theme */
+.sec,.foot{color-scheme:dark}.sec.paper{color-scheme:light}

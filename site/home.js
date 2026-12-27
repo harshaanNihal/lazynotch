@@ -48,7 +48,10 @@
   lead.addEventListener('click', () => { if (leadNeeds()) open(); });
   $('[data-answer]').addEventListener('click', () => { open(); setTimeout(() => $('.acts [data-go=done]', notch)?.focus({ preventScroll: true }), 60); });
   addEventListener('keydown', (e) => {   // the panel prints these keys, so they work
-    if (e.key === 'Escape') { const m = $('.menu'); if (m.open) { m.open = false; $('summary', m).focus(); } else if (!notch.dataset.scene.startsWith('closed') && held) { held = true; set(leadNeeds() ? 'closed-needs' : 'closed-working'); mood(); } }
+    if (e.key === 'Escape') { const m = $('.menu'); if (m.open) { m.open = false; $('summary', m).focus(); } else if (!notch.dataset.scene.startsWith('closed')) {
+      // Focus inside the panel would fall to the top of the page: hand it on first. Off the footer and past the picture the closed notch is hidden, so the bar takes it.
+      if (notch.contains(document.activeElement)) (chapter === 'foot' ? $(answered ? '.last .shut a' : '[data-answer]') : root.classList.contains('docked') ? $$('.band .btn, .menu summary').find((b) => b.offsetParent) : null)?.focus({ preventScroll: true });
+      held = true; heldAt = scrollY; set(leadNeeds() ? 'closed-needs' : 'closed-working'); mood(); } }
     if (notch.dataset.scene === 'ask' && e.metaKey && (e.key === 'Enter' || e.key === 'Backspace')) { e.preventDefault(); $(e.key === 'Enter' ? '[data-go=done]' : '[data-go=refused]', notch).click(); }
   });
   addEventListener('pointerdown', (e) => { if (held && !notch.contains(e.target) && !e.target.closest('[data-answer],.lead') && !notch.dataset.scene.startsWith('closed') && chapter !== 'ext' && chapter !== 's1' && chapter !== 's3') { held = false; set(want()); mood(); } });
