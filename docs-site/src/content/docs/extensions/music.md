@@ -17,7 +17,7 @@ Music shows what is playing on your Mac in the panel and beside the notch, and l
 Music shows what is playing on your Mac in a tab, in a one-line strip on Fleet and beside the closed notch, with controls to pause, skip and seek. A compact player opens under the notch, and synced lyrics are available if you opt in.
 
 <figure>
-<img src="/lazynotch/docs/img/music.png" alt="The Music tab with album art over a blurred copy of the cover, the title and artist, a scrubber with elapsed and remaining time, Previous, Pause and Next buttons, and two lines of lyrics.">
+<img loading="lazy" src="/lazynotch/docs/img/music.png" alt="The Music tab with album art over a blurred copy of the cover, the title and artist, a scrubber with elapsed and remaining time, Previous, Pause and Next buttons, and two lines of lyrics.">
 <figcaption>The Music tab with lyrics on. Notice the current lyric line with the next line dimmed below it. Sample data.</figcaption>
 </figure>
 
@@ -109,7 +109,7 @@ The strip shows only on the Fleet overview, only with Music on, and only while a
 ### Closed notch and compact player
 
 <figure>
-<img src="/lazynotch/docs/img/island.png" alt="The compact music player under the closed notch, with album art, title, artist, a scrubber and Previous, Pause and Next buttons.">
+<img loading="lazy" src="/lazynotch/docs/img/island.png" alt="The compact music player under the closed notch, with album art, title, artist, a scrubber and Previous, Pause and Next buttons.">
 <figcaption>The compact player under the notch. Notice the lyric line that stands in for the artist when Show lyrics is on. Sample data.</figcaption>
 </figure>
 
@@ -125,7 +125,7 @@ The compact player opens under the notch with art, title, artist (or the lyric l
 <details class="more">
 <summary>Details: closing the player and keyboard focus</summary>
 
-A click on a hover-opened player keeps it open, and a second click on the notch closes it. Otherwise it closes when the pointer has been off it for a moment, when you press <kbd>Esc</kbd>, or when an agent starts needing you. Keyboard shortcuts and automatic opens never open it. Without music, a click or hover opens the full panel.
+A click on a hover-opened player keeps it open, and a second click on the notch closes it. Otherwise it closes when the pointer has been off it for a moment (unless the panel is pinned), when you click outside it or press <kbd>Esc</kbd>, or when an agent starts needing you. Keyboard shortcuts and automatic opens never open it. Without music, a click or hover opens the full panel. <kbd>Space</kbd> plays or pauses while the player has the keyboard.
 
 A click-opened player takes the keyboard under the default **Keyboard focus when the panel opens** setting, **When I open it**. A hover-opened one takes it only with **Always**.
 

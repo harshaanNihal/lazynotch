@@ -16,7 +16,7 @@ Mascots replaces the theme’s creature with a character sprite or icon for each
 Mascots assigns a character — pixel mascots, Go gophers, Ferris the crab, Bot, Owl, or a theme avatar — to each agent provider across **Fleet** and optionally the closed notch.
 
 <figure>
-<img src="/lazynotch/docs/img/mascots.png" width="780" height="290" alt="Three agents drawn as the Claude pixel mascot. The one that needs you is larger and raises an alert, one is busy and one is resting.">
+<img loading="lazy" src="/lazynotch/docs/img/mascots.png" width="780" height="290" alt="Three agents drawn as the Claude pixel mascot. The one that needs you is larger and raises an alert, one is busy and one is resting.">
 <figcaption>Three Claude Code sessions with Mascots on. Notice that the one that needs you is larger and raises an alert. Sample data.</figcaption>
 </figure>
 

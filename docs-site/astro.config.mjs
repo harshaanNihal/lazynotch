@@ -2,6 +2,7 @@ import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import ids from './ids.mjs';
+import tables from './src/look/tables.mjs';
 
 const page = (label, slug) => ({ label, slug });
 
@@ -11,40 +12,43 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file' },
   // Smartypants off: the pages' quotes and apostrophes are published as written.
-  markdown: { processor: unified({ rehypePlugins: [ids], smartypants: false }) },
+  markdown: { processor: unified({ rehypePlugins: [ids, tables], smartypants: false }) },
   integrations: [
     starlight({
       title: 'lazyNotch docs',
       components: {
         Footer: './src/components/Footer.astro',
+        Header: './src/components/Header.astro',
         MarkdownContent: './src/components/MarkdownContent.astro',
-        PageFrame: './src/components/PageFrame.astro',
+        MobileMenuFooter: './src/components/MobileMenuFooter.astro',
+        PageSidebar: './src/components/PageSidebar.astro',
         PageTitle: './src/components/PageTitle.astro',
-        TwoColumnContent: './src/components/TwoColumnContent.astro',
       },
-      customCss: ['./src/styles/look.css'],
+      customCss: ['../site/base.css', '../site/notch.css', './src/styles/docs.css'],
+      markdown: { headingLinks: false },
       // Copy gives the block as shown, comment lines included.
-      expressiveCode: { defaultProps: { wrap: true }, frames: { removeCommentsWhenCopyingTerminalFrames: false } },
-      editLink: { baseUrl: 'https://github.com/harshaanNihal/lazynotch/edit/planner/docs-site/' },
-      social: [
-        { icon: 'laptop', label: 'lazyNotch home', href: '/lazynotch/' },
-        { icon: 'github', label: 'Source on GitHub', href: 'https://github.com/harshaanNihal/lazynotch' },
-      ],
+      expressiveCode: {
+        themes: ['github-dark'],
+        useStarlightUiThemeColors: false,
+        defaultProps: { wrap: false },
+        frames: { removeCommentsWhenCopyingTerminalFrames: false },
+        styleOverrides: { borderRadius: '12px', borderColor: '#222b4d', codeBackground: '#0b1128', codeFontSize: '14px', frames: { frameBoxShadowCssValue: 'none', terminalBackground: '#0b1128', editorBackground: '#0b1128' } },
+      },
+      // Two sections start open, and the one with the current page.
       sidebar: [
         {
           label: 'Get started',
           items: [
             page('Overview', 'index'),
             page('5-minute start', 'start'),
-            page('Install and first run', 'install'),
-            page('Your first session', 'first-session'),
+            page('How it works', 'concepts/how-it-works'),
+            page('Install options', 'install'),
             page('Update and uninstall', 'update-uninstall'),
           ],
         },
         {
           label: 'Concepts',
           items: [
-            page('How it works', 'concepts/how-it-works'),
             page('Agents and sessions', 'concepts/agents-and-sessions'),
             page('Hooks', 'concepts/hooks'),
             page('Core and extensions', 'concepts/core-and-extensions'),
@@ -55,6 +59,7 @@ export default defineConfig({
           items: [
             page('The notch', 'notch'),
             page('Fleet and agents', 'fleet'),
+            page('Alerts and sounds', 'alerts'),
             page('Keyboard and mouse', 'keyboard'),
             page('Settings reference', 'settings'),
             page('Themes', 'themes'),
@@ -82,15 +87,15 @@ export default defineConfig({
             page('Day', 'extensions/day'),
             page('Music', 'extensions/music'),
             page('Screens', 'extensions/screens'),
-            page('Shelf', 'extensions/shelf'),
             page('Rewrite', 'extensions/rewrite'),
             page('Dispatch', 'extensions/dispatch'),
             page('Spend', 'extensions/spend'),
-            page('Local services', 'extensions/local-services'),
-            page('Agent tools', 'extensions/agent-tools'),
-            page('Edge glow', 'extensions/edge-glow'),
             page('Mascots', 'extensions/mascots'),
+            page('Edge glow', 'extensions/edge-glow'),
+            page('Agent tools', 'extensions/agent-tools'),
+            page('Local services', 'extensions/local-services'),
             page('Voice typing', 'extensions/voice'),
+            page('Shelf', 'extensions/shelf'),
           ],
         },
         {
@@ -113,7 +118,7 @@ export default defineConfig({
             page('What\'s new', 'whats-new'),
           ],
         },
-      ],
+      ].map((group) => ({ ...group, collapsed: !['Get started', 'Using lazyNotch'].includes(group.label) })),
     }),
   ],
 });

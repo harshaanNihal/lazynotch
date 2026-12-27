@@ -15,7 +15,7 @@ Agent events go to a local socket and are not sent over the network. A few featu
 
 ## Why does macOS block a download from my browser? {#blocked}
 
-lazyNotch has no paid Apple developer account, so Apple has not checked the app. macOS blocks such an app when a browser downloads it. Use the [install command](/lazynotch/docs/install.html#command), or [build from source](/lazynotch/docs/install.html#build).
+Because Apple has not checked the app. Use the [install command](/lazynotch/docs/start.html#install), or [build from source](/lazynotch/docs/install.html#build). The details are under [What this does not protect you from](/lazynotch/docs/install.html#limit).
 
 ## Does it work on an Intel Mac? {#intel}
 
@@ -27,7 +27,7 @@ No. See [No notch, or several screens](/lazynotch/docs/guides/no-notch-or-severa
 
 ## Which agents work? {#agents}
 
-Claude Code, Codex and Devin report activity through hooks. [Cursor](/lazynotch/docs/guides/cursor.html) does too, once you switch it on. Other agents, such as `gemini`, `opencode` or `aider`, show as present. See [Agents lazyNotch sees](/lazynotch/docs/fleet.html#agents).
+Claude Code, Codex and Devin report activity through hooks. [Cursor](/lazynotch/docs/guides/cursor.html) does too, once you switch it on. Other agents, such as `gemini`, `opencode` or `aider`, show as present. See [Agents lazyNotch sees](/lazynotch/docs/concepts/agents-and-sessions.html#agents).
 
 ## Why can't I answer Codex or Devin from the notch? {#answer}
 

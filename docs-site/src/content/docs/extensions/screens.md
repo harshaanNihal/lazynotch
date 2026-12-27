@@ -17,7 +17,7 @@ Screens lists your latest screenshots so you can copy one, drag it out, or hand 
 Screens lists your latest screenshots in the panel so you can copy one, drag it into an app, or hand it to an agent without opening Finder.
 
 <figure>
-<img src="/lazynotch/docs/img/screens.png" alt="The Screens tab in list view, with a headline counting today&#x27;s screens and rows that each show a thumbnail, a time, a file name and a Copy action.">
+<img loading="lazy" src="/lazynotch/docs/img/screens.png" alt="The Screens tab in list view, with a headline counting today&#x27;s screens and rows that each show a thumbnail, a time, a file name and a Copy action.">
 <figcaption>The Screens tab in list view. Notice the Copy action on each row. Sample data.</figcaption>
 </figure>
 

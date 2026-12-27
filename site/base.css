@@ -1,0 +1,43 @@
+/* lazyNotch: one system for the home page and the docs.
+   The picture is handmade; everything on top of it is exact. */
+@font-face{font-family:News;font-weight:400 600;font-display:swap;src:url(fonts/Newsreader.woff2) format("woff2")}
+@font-face{font-family:Hanken;font-weight:400 700;font-display:swap;src:url(fonts/Hanken.woff2) format("woff2")}
+@font-face{font-family:JB;font-weight:400 600;font-display:swap;src:url(fonts/JetBrainsMono.woff2) format("woff2")}
+:root{color-scheme:light dark;
+ --serif:News,"New York",Georgia,serif;--sans:Hanken,-apple-system,system-ui,sans-serif;--mono:JB,ui-monospace,Menlo,monospace;
+ /* seven sizes */ --t1:13px;--t2:14px;--t3:16px;--t4:18px;--t5:24px;--t6:clamp(32px,2.9vw,44px);--t7:clamp(40px,3.35vw,60px);
+ /* three corners */ --r1:6px;--r2:12px;--r3:20px;
+ --band:52px;--gut:clamp(20px,3.35vw,48px);--wide:1440px;--ease:cubic-bezier(.2,.8,.2,1);
+ --night:#0b1130;--night-2:#121a42;--on:#f1eee6;--on-2:#aab3d0;--on-line:#ffffff1f;
+ --page:light-dark(#fcfbf8,#0b1022);--page-2:light-dark(#f3f0e9,#131a35);--ink:light-dark(#151d36,#e8eaf3);--ink-2:light-dark(#555e76,#a2abc8);--line:light-dark(#e3dfd5,#222b4d);--link:light-dark(#27489c,#b4c5ff);
+ --lime:#e9f7a1;--amber:#ffb454}
+/* day/night on the home page, light/dark on the docs */
+:root:is([data-theme=day],[data-theme=light]){color-scheme:light}:root:is([data-theme=night],[data-theme=dark]){color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--band) + 28px);overflow-x:clip}
+body{margin:0;font:400 var(--t3)/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+:where(h1,h2,h3,h4,p,ul,ol,dl,dd,figure,fieldset,table):where(:not(.ln *)){margin:0;padding:0;border:0}
+:where(h1,h2,h3,h4):where(:not(.ln *)){font-weight:600;text-wrap:balance}
+:where(p,li):where(:not(.ln *)){text-wrap:pretty}:where(img){max-width:100%;height:auto;display:block}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+button{font:inherit;color:inherit}
+::selection{background:#c9d5ff;color:#101736}
+:focus-visible{outline:2px solid light-dark(#27489c,#b4c5ff);outline-offset:3px;border-radius:var(--r1)}
+.skip{position:fixed;left:16px;top:-80px;z-index:40;padding:10px 16px;border-radius:var(--r1);background:#fff;color:#111}.skip:focus{top:8px}
+[hidden]{display:none!important}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.band{position:fixed;inset:0 0 auto;z-index:20;height:var(--band);background:#000;color:#c4cadd;font:500 var(--t2)/1 var(--sans)}
+.band .in{display:flex;align-items:center;height:100%;max-width:var(--wide);margin:auto;padding:0 var(--gut)}
+.band a:not(.btn),.band summary{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:inherit;text-decoration:none;transition:color .15s;cursor:pointer}
+.band a:hover,.band summary:hover{color:#fff}
+.brand.brand{gap:10px;padding:0 14px 0 0;color:#fff;font-weight:600;font-size:var(--t3);letter-spacing:-.01em}.brand .pet{--s:20}.brand small{font:inherit;font-weight:400;color:#949dbb}
+.band .right{margin-left:auto}.band :focus-visible{outline-color:#fff;outline-offset:-4px}
+.notch{position:fixed;left:50%;top:calc(var(--band) - 1px);z-index:21;translate:-50% 0;pointer-events:none}.notch .ln{--u:1.08px}.notch .shell{pointer-events:auto}
+@media (max-width:440px){.notch .ln{--u:calc((100vw - 20px)/404)}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid transparent;border-radius:var(--r1);background:#151d36;color:#fff;font:600 var(--t3)/1 var(--sans);text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s,border-color .15s}
+.btn:hover{background:#26315a}.btn:active{background:#0c1228}
+.btn.pale{background:var(--on);color:#151d36}.btn.pale:hover{background:#fff}.btn.pale:active{background:#dcd8cd}
+.btn.line{background:none;border-color:currentColor;color:inherit}.btn.line:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.band .btn{min-height:34px;padding:0 14px;margin-left:12px;font-size:var(--t2);color:#101736;background:#f1eee6}.band .btn:hover{background:#fff;color:#000}
+.ic1{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}

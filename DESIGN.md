@@ -476,3 +476,20 @@ An optical indigo-obsidian prism cut by laser ultraviolet, inspired by Liquid Pr
 
 ### Quartz
 Light twin of Prism: frosted lilac-quartz ground (#F1EEFA), recessed quartz wells (#E2DCF2), obsidian-indigo ink (#18112E, secondary #443967, dim text #574B80), laser ultraviolet fill (#C46BFF, 276.1°) with deeper ultraviolet text (#6A12B0, 7.89:1 on ground), needs-you text #6E4400, fault #9E181E. Shares Prism's typography, Facet creature, caustic facets backdrop, round corners, and `ThemeFraming` (with glow off).
+
+## Website (home page and docs)
+
+The rules above are for the app. The website (`site/` and `docs-site/`) has its own system, in `site/base.css`, shared by the home page and all docs pages. The panel drawn on the site (`site/notch.css`) follows the app's rules, not these.
+
+**The idea.** A quilt landscape sewn towards evening, with the notch hanging from a black band at the top. The picture is handmade; everything on top of it is exact. The docs are the quiet half: plain pages, the same band, type and creature.
+
+- **Type.** Newsreader for page and section titles on the home page and for page titles in the docs; Hanken Grotesk for everything else; JetBrains Mono for commands. All are in `site/fonts/`. Seven sizes, `--t1` to `--t7`; add no others.
+- **Colour.** Tokens only: `--page`, `--page-2`, `--ink`, `--ink-2`, `--line`, `--link` follow day and night; `--night`, `--on`, `--on-2`, `--on-line` are for the sections that are always dark. A section with a fixed ground sets `color-scheme` itself, so links and focus rings suit it.
+- **Always dark, always cream.** On the home page evening has fallen below the picture, by day too. The privacy section is cream, at night too (part of the design approved on 2026-12-27).
+- **Amber** means an agent needs you, here as well. **Lime** is for the creature and for things that are alive or done.
+- **Glow** belongs to the creatures, never to a box or a button.
+- **Corners.** `--r1` controls, `--r2` boxes, `--r3` pictures and the Mac.
+- **Width.** `--gut` at the sides. Docs text is 720px wide, and past 1440px the docs stay centred under the band.
+- **Theme.** One stored choice for both halves, Starlight's `starlight-theme`. Nothing stored follows the system.
+- **Without JavaScript** both halves can be read in full, and controls that would do nothing are not shown.
+- **Never:** text over stitches, stars or grass; an eyebrow above a heading; a coloured bar on one side of a box; Unicode symbols as icons; a second mascot.

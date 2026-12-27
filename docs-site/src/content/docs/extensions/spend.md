@@ -17,7 +17,7 @@ Spend estimates what your agents cost by day, provider, and model from local ses
 Spend adds the cost dashboard, multi-provider and multi-account breakdowns, and the 7-day **Agent hours** heatmap to Usage detail. Open Usage detail from the panel footer usage bar or the closed-notch usage ring.
 
 <figure>
-<img src="/lazynotch/docs/img/usage.png" width="808" height="880" alt="The Usage detail view with Claude, Codex, and Combined tabs, All and account dots, a 30d stacked bar chart of daily estimated spend, and summary columns for Today, Last 30d, and Top model.">
+<img loading="lazy" src="/lazynotch/docs/img/usage.png" width="808" height="880" alt="The Usage detail view with Claude, Codex, and Combined tabs, All and account dots, a 30d stacked bar chart of daily estimated spend, and summary columns for Today, Last 30d, and Top model.">
 <figcaption>The Usage detail view with Spend on. Sample data.</figcaption>
 </figure>
 

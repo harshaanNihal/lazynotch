@@ -10,7 +10,7 @@ lazyNotch works on a screen with no notch, such as an external monitor. You choo
 On a screen without a notch, lazyNotch draws its own.
 
 1. Open **Settings › Appearance**.
-2. Under **On screens without a notch**, choose **Notch** or **Pill**. **Notch** is a band on the top edge. **Pill** is a capsule just below the menu bar.
+2. Under **On screens without a notch**, choose **Notch** or **Pill**. **Notch** is a band on the top edge. **Pill** is a capsule just below the menu bar. The band is as tall as the menu bar and about 224 pt wide.
 
 Clicks, states and cards work the same on both.
 
@@ -22,7 +22,9 @@ The notch is on one display at a time.
 2. Under **Screen**, choose one:
    - **Automatic**: the built-in display, or the main display if there is none.
    - **Follow active display**: the display under the pointer. It does not move while the panel is open or pinned.
-   - A display by name.
+   - A display by name, tagged **Built-in** or **Main** where that applies.
+
+   **Follow active display** waits 1.5 seconds before it moves.
 
 ## Move the panel {#float}
 

@@ -50,7 +50,7 @@ It adds no tab. The test run fails on `LocalizationCoverageTests` until you tran
 
    ```swift title="Extensions/Host/ExtensionID.swift"
    case day, music, screens, rewrite, dispatch, spend,
-        mascots, edgeGlow, agentTools, localServices,
+        mascots, edgeGlow, agentTools, localServices, voice, shelf,
         weather
 
    var key: String {
@@ -161,7 +161,7 @@ It adds no tab. The test run fails on `LocalizationCoverageTests` until you tran
     The **Weather settings** row text is built from a catalog key that already exists. `LocalizationCoverageTests` fails on a name, summary or requirement that is missing or untranslated, and on any catalog key without all five languages. It does not notice a view string that was never added to the catalog, so check those by hand.
 11. <span class="tag">Optional</span> **Wire the hand-written lists.** A new extension usually also needs a look at:
 
-    - `Views/SetupView.swift`: the first-run toggle list (five hard-coded rows: Day, Music, Screens, Rewrite and Dispatch).
+    - `Views/SetupView.swift`: the first-run toggle list (six hard-coded rows: Day, Music, Screens, Shelf, Rewrite and Dispatch).
     - `Views/PrivacySettingsView.swift`: the per-extension read line.
     - `Services/Uninstaller.swift`: the stop calls.
     - `scripts/shots.sh`: the `exts` list, so captures turn your extension on.

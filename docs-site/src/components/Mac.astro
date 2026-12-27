@@ -1,98 +1,111 @@
 ---
-// The working Mac. Every label is one the app shows (SetupScreens, QuestionPromptView).
-import { creature } from '../look/creature';
-
-// The status line and the two controls under the screen belong to the website, not to the app.
-interface Props { scene: 'term' | 'needs'; caption: string }
-const ears = [['working', 'working'], ['wire', 'working'], ['refused', 'working'], ['done', 'idle']] as const;
+// The Mac beside the 5-minute start: the home page's panel (site/notch.js), a terminal, and the two setup screens.
+const rows = [['Claude Code', '~/.claude/settings.json'], ['Codex', '~/.codex/hooks.json', '~/.codex/config.toml']];
 ---
 
-<div class="mac-try" role="group" aria-label="A picture of lazyNotch you can try" data-pagefind-ignore>
-<div class="mac" data-s={Astro.props.scene}>
-  <svg class="hill" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70Q110 10 230 58T440 40T600 66V160H0Z" /><path d="M0 116Q150 66 300 108T600 92V160H0Z" /></svg>
-  <svg class="wire" viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true"><path d="M200 232C190 150 196 90 214 34" /></svg>
-  <div class="term">
-    <b>Terminal</b>
-    <pre data-on="term">$ curl -fsSL …/install.sh | bash
+<div class="try" data-pagefind-ignore>
+  <div class="mac" data-s="term" role="group" aria-label="A picture of lazyNotch you can try">
+    <div class="screen">
+      <div class="tw">
+        <b>Terminal</b>
+        <pre data-on="term">$ curl -fsSL …/install.sh | bash
 Downloading lazyNotch…
 <em>Installed lazyNotch</em></pre>
-    <pre data-on="setup connected">$ </pre>
-    <pre data-on="working wire">$ claude
-&gt; List the files here
-<em>Working…</em></pre>
-    <pre data-on="needs">$ claude
+        <pre data-on="setup connected">$ </pre>
+        <pre data-on="working">$ cd ~/my-project
+$ claude
+&gt; </pre>
+        <pre data-on="wire seen">$ claude
 &gt; Run the tests
-<em>Allow npm test?</em></pre>
-    <pre data-on="done">$ claude
+<em>Working…</em></pre>
+        <pre data-on="needs">$ claude
+&gt; Run the tests
+<em class="am">Allow npm test?</em></pre>
+        <pre data-on="done">$ claude
 &gt; Run the tests
 <em>All tests pass.</em></pre>
-    <pre data-on="refused">$ claude
+        <pre data-on="refused">$ claude
 &gt; Run the tests
 <em>Refused. The agent is told.</em></pre>
-  </div>
-  <div class="nt">
-    {ears.map(([s, m]) => <span class="ear" data-on={s} set:html={creature(m)} />)}
-    <svg class="ring" data-on="working wire refused" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="M10 3a7 7 0 0 1 7 7" /></svg>
-    <span class="who" data-on="done">my-project</span>
-    <span class="word" data-on="done">done</span>
-
-    <div class="pn" data-on="setup">
-      <h3>Watch your agents from the notch</h3>
-      <p class="s">Each one gets a small hook, written to the files below its name.</p>
-      <div class="rw"><span set:html={creature('asleep', 3)} /><span><b>Claude Code</b><code>~/.claude/settings.json</code></span><i class="sw" aria-label="On" role="img" /></div>
-      <div class="rw"><span set:html={creature('asleep', 4)} /><span><b>Codex</b><code>~/.codex/hooks.json<br />~/.codex/config.toml</code></span><i class="sw" aria-label="On" role="img" /></div>
-      <p class="acts foot"><button type="button" class="alive" data-go="connected">Connect</button><span>Customize</span><span class="end">Not now</span></p>
-      <p class="fine">Connect agents later in Settings › Providers.</p>
-    </div>
-
-    <div class="pn" data-on="connected">
-      <h3>Claude Code is connected</h3>
-      <p class="s">One step left for Codex.</p>
-      <p class="flock"><span class="pic" set:html={creature('working', 3)} /><b>Claude</b><span class="pic" set:html={creature('asleep', 4)} /><span>Codex</span></p>
-      <p class="cap">Approve Codex hooks</p>
-      <p class="s">Approve lazyNotch’s hooks to show your Codex agents.</p>
-      <p class="acts"><span class="alive">Open in Terminal</span><span>Check again</span></p>
-      <p class="cap">Check the connection</p>
-      <p class="ok">Event received: Claude’s hook reached lazyNotch.</p>
-      <p class="acts foot"><button type="button" data-go="working">Done</button><span class="end">Check my setup</span></p>
-    </div>
-
-    <div class="pn" data-on="needs">
-      <p class="bar"><b>Fleet</b><span class="amber">1 needs you</span></p>
-      <p class="session"><b>my-project</b><span>Claude · 0m</span></p>
-      <p class="cap amber">Permission Request · Bash</p>
-      <p class="cmd">npm test</p>
-      <p class="acts"><button type="button" class="amber" data-go="done">Yes</button><button type="button" data-go="refused">No</button><span>Open terminal</span></p>
-      <p class="acts"><span>Deny with reason</span></p>
+      </div>
+      <div class="ln kit" data-scene="closed-working"></div>
+      <div class="su">
+        <div class="shell">
+          <div class="in s1">
+            <h3>Watch your agents from the notch</h3>
+            <p class="m">Each one gets a small hook, written to the files below its name.</p>
+            {rows.map(([name, ...files]) => (
+              <div class="rw"><span class="pet sleep" style="--s:26"></span><div><b>{name}</b>{files.map((f) => <code>{f}</code>)}</div><i class="sw" role="img" aria-label="On"></i></div>
+            ))}
+            <p class="ac ft"><button type="button" class="li" data-go="connected">Connect</button><span>Customize</span><span class="e">Not now</span></p>
+            <p class="m">Connect agents later in Settings › Providers.</p>
+          </div>
+          <div class="in s2">
+            <h3>Claude Code is connected</h3>
+            <p class="m">One step left for Codex.</p>
+            <p class="two"><span class="pet work" style="--s:28"></span><b>Claude</b><span class="pet sleep" style="--s:28"></span><span>Codex</span></p>
+            <p class="cap">Approve Codex hooks</p>
+            <p class="m">Approve lazyNotch’s hooks to show your Codex agents.</p>
+            <p class="ac"><span class="li">Open in Terminal</span><span>Check again</span></p>
+            <p class="cap">Check the connection</p>
+            <p class="li m">Event received: Claude’s hook reached lazyNotch.</p>
+            <p class="ac ft"><button type="button" data-go="working">Done</button><span class="e">Check my setup</span></p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
+  <p>Try it: click Connect, Done or the notch. Sample data.</p>
 </div>
-<p class="mac-foot"><span>{Astro.props.caption}</span> <button type="button" class="again" data-go="needs">Try again</button></p>
-<p class="mac-status sr-only" role="status"></p>
-</div>
+<!-- The published copy, not a bundled one: it finds its pictures next to its own address. -->
+<script is:inline src="/lazynotch/notch.js"></script>
 
 <script>
-  import { show } from '../look/mac';
+  const mac = document.querySelector<HTMLElement>('.mac')!;
+  const kit = mac.querySelector<HTMLElement>('.kit')!;
+  const su = mac.querySelector<HTMLElement>('.su')!;
+  // Only now a panel, so notch.js has not drawn over it. Its header is the panel's own, as a picture.
+  su.classList.add('ln');
+  const bar = kit.querySelector('.bar')?.cloneNode(true) as HTMLElement | undefined;
+  if (bar) {
+    bar.querySelectorAll('button').forEach((b) => { b.removeAttribute('data-go'); b.removeAttribute('data-pin'); });
+    bar.inert = true;
+    su.querySelector('.shell')!.prepend(bar);
+  }
 
-  const said: Record<string, string> = {
-    connected: 'Claude Code is connected. One step left for Codex.',
-    working: 'Setup is done. Claude is working.',
-    done: 'Yes. All tests pass.',
-    refused: 'Refused. The agent is told.',
-    needs: 'Claude needs you: allow npm test?',
+  const panel: Record<string, string> = { seen: 'done', working: 'closed-working', wire: 'closed-working', needs: 'ask', done: 'done', refused: 'refused' };
+  const show = (scene: string) => {
+    if (mac.dataset.s === scene) return;
+    mac.dataset.s = scene;
+    if (panel[scene]) kit.dataset.scene = panel[scene];
   };
-  document.querySelectorAll<HTMLElement>('.mac-try').forEach((box) =>
-    box.addEventListener('click', (e) => {
-      const go = (e.target as Element).closest<HTMLElement>('[data-go]');
-      if (!go) return;
-      show(box.querySelector<HTMLElement>('.mac')!, go.dataset.go!);
-      box.querySelector('.mac-status')!.textContent = said[go.dataset.go!];
-      // A mouse click keeps the page scrolling and the scenes following it; only a key press moves focus.
-      if (e.detail) return;
-      // The pressed button is usually gone now: move to the next one that shows, else to the group.
-      const next = [...box.querySelectorAll('button')].find((b) => getComputedStyle(b).visibility === 'visible' && b.getClientRects().length);
-      box.tabIndex = -1;
-      (next ?? box).focus({ preventScroll: true });
-    }),
-  );
+  su.addEventListener('click', (e) => {
+    const go = (e.target as Element).closest<HTMLElement>('[data-go]');
+    if (!go) return;
+    e.stopPropagation();
+    show(go.dataset.go!);
+    // The pressed button is gone now: a key press moves on to the next one.
+    if (!e.detail) mac.querySelector<HTMLElement>('.su [data-go]:not([hidden]), .kit button')?.focus({ preventScroll: true });
+  }, true);
+  kit.addEventListener('ln:scene', (e) => {
+    const to = (e as CustomEvent<string>).detail;
+    if (to === 'ask') mac.dataset.s = 'needs';
+    else if (to === 'done') mac.dataset.s = ['needs', 'done', 'refused'].includes(mac.dataset.s!) ? 'done' : 'seen';
+    else if (to === 'refused') mac.dataset.s = 'refused';
+  });
+
+  // Which scene a heading, or a data-at mark in the text, stands for.
+  const scenes: Record<string, string> = { connect: 'setup', check: 'working', answer: 'needs', next: 'needs' };
+  const marks = [...document.querySelectorAll<HTMLElement>('.sl-markdown-content h2[id], .sl-markdown-content [data-at]')];
+  let at = 'term';
+  const pick = () => {
+    // Someone tabbing through the Mac keeps their scene.
+    if (mac.querySelector(':focus-visible')) return;
+    const m = marks.filter((x) => x.getBoundingClientRect().top < innerHeight * 0.6).at(-1);
+    const next = m ? (m.dataset.at ?? scenes[m.id] ?? 'term') : 'term';
+    if (next !== at) show((at = next));
+  };
+  addEventListener('scroll', pick, { passive: true });
+  addEventListener('resize', pick);
+  pick();
 </script>

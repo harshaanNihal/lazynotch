@@ -1,6 +1,11 @@
 ---
-import Default from '@astrojs/starlight/components/Footer.astro';
+import Pagination from 'virtual:starlight/components/Pagination';
+import { pages } from '../look/site';
+
+const overview = pages(Astro.locals.starlightRoute.sidebar)[0].href;
 ---
 
-<Default><slot /></Default>
-<p>lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</p>
+<footer>
+  <Pagination />
+  <p class="law">These docs describe the version in the repository. <a href={`${overview}#credits`}>Credits and licence</a></p>
+</footer>

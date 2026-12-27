@@ -1,55 +1,45 @@
 ---
-// Puts the working Mac beside the 5-minute start, and the drawing inside How it works.
+// Puts the cover and page list on the Overview, and the drawing inside How it works.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 import { currentSlug } from '../look/site';
 import Drawing from './Drawing.astro';
-import Mac from './Mac.astro';
+import Overview from './Overview.astro';
 
-const { sidebar, entry } = Astro.locals.starlightRoute;
-const slug = currentSlug(sidebar);
+const slug = currentSlug(Astro.locals.starlightRoute.sidebar);
 const marker = /<div data-drawing(?:="")?><\/div>/;
 const [before, after] = slug === 'concepts/how-it-works' ? (await Astro.slots.render('default')).split(marker) : [];
 if (slug === 'concepts/how-it-works' && after === undefined) throw new Error(`${slug} lost its drawing marker`);
 ---
 
-{slug === 'start' ? (
-  <div class="walk">
-    <div class="walk-text">
-      <h1 id="_top">{entry.data.title}</h1>
-      <p class="lede">{entry.data.description}</p>
-      <Default><slot /></Default>
-    </div>
-    <div class="stage cloth">
-      <Mac scene="term" caption="Click Connect, Done, Yes and No to try it." />
-    </div>
-  </div>
-) : after !== undefined ? (
+{after !== undefined ? (
   <Default><Fragment set:html={before} /><Drawing /><Fragment set:html={after} /></Default>
 ) : (
-  <Default><slot /></Default>
+  <Default>{slug === 'index' && <Overview />}<slot /></Default>
 )}
 
 <script>
-  import { show } from '../look/mac';
-
-  const walk = document.querySelector('.walk');
-  if (walk) {
-    // Which scene each heading of the page stands for.
-    const scenes: Record<string, string> = { connect: 'setup', check: 'working', 'what-happened': 'wire', next: 'needs' };
-    const mac = walk.querySelector<HTMLElement>('.mac')!;
-    const heads = [...walk.querySelectorAll<HTMLElement>('.walk-text h2[id]')];
-    let at = '';
-    const pick = () => {
-      // Someone tabbing through the Mac keeps their scene, even when the page scrolls to show the button.
-      if (mac.parentElement!.querySelector(':focus-visible')) return;
-      const line = innerHeight * (innerWidth < 900 ? 0.75 : 0.5);
-      const id = heads.filter((h) => h.getBoundingClientRect().top < line).at(-1)?.id ?? '';
-      if (id === at) return;
-      at = id;
-      show(mac, scenes[id] ?? 'term');
-    };
-    addEventListener('scroll', pick, { passive: true });
-    addEventListener('resize', pick);
-    pick();
-  }
+  // A block or table that really scrolls sideways can be reached and named; one that fits is left alone.
+  const heads = [...document.querySelectorAll<HTMLElement>('.sl-markdown-content :is(h2, h3)')];
+  const about = (el: Element) => {
+    const head = heads.filter((h) => h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1);
+    return head ? `: ${head.textContent!.trim()}` : '';
+  };
+  const kinds = [['.expressive-code pre', 'Code'], ['.tablewrap', 'Table']] as const;
+  kinds.forEach(([selector, name]) => {
+    document.querySelectorAll<HTMLElement>(`.sl-markdown-content ${selector}`).forEach((el, i) => {
+      const check = () => {
+        const over = el.scrollWidth > el.clientWidth;
+        // All three together: the code blocks' own script sets two of them.
+        const attrs = { tabindex: '0', role: 'region', 'aria-label': `${name} ${i + 1}${about(el)}` };
+        for (const [key, value] of Object.entries(attrs)) over ? el.setAttribute(key, value) : el.removeAttribute(key);
+        fade();
+      };
+      // The right-edge fade on code, while there is more to scroll to.
+      const fade = () => el.closest('.frame')?.classList.toggle('more', el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+      el.addEventListener('scroll', fade, { passive: true });
+      const sizes = new ResizeObserver(check);
+      sizes.observe(el);
+      if (el.firstElementChild) sizes.observe(el.firstElementChild);
+    });
+  });
 </script>

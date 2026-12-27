@@ -43,7 +43,7 @@ lazyNotch opens. Then:
 
 There is no Dock icon: click the notch to open the panel.
 
-To update, run the same command again. [Install and first run](https://harshaannihal.github.io/lazynotch/docs/install.html) has the details, and [Troubleshooting](https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html) helps when something is off.
+To update, run the same command again. [Install options](https://harshaannihal.github.io/lazynotch/docs/install.html) has the details, and [Troubleshooting](https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html) helps when something is off.
 
 ## Extensions and themes
 

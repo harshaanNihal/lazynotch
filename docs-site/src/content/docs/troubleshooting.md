@@ -15,7 +15,7 @@ Find the symptom, see the cause, apply the fix.
 
 One screen that shows what works and what needs you.
 
-1. Open **Settings › Providers** and click **Check my setup**. You see a count, such as **3 of 4 work. 1 needs you.**, then one line per check under **Agents**, **This Mac** and **Permissions**.
+1. Open **Settings › Providers** and click **Check my setup**. You see a count (such as **3 of 4 work. 1 needs you.**), then one line per check under **Agents**, **This Mac** and **Permissions**.
 2. Click **Fix** on a line that needs you. It reconnects the hook, opens the Codex steps or Setup, or opens the right page in System Settings. **Open docs** opens this page.
 3. Click **Check again**.
 
@@ -25,7 +25,7 @@ One screen that shows what works and what needs you.
 
 ### “lazyNotch isn't listening”
 
-**Cause.** This copy of lazyNotch does not receive what your hooks send. Often a second copy is open and receives it instead.
+**Cause.** This copy of lazyNotch does not receive what your [hooks](/lazynotch/docs/concepts/hooks.html) (scripts agents run on each event) send. Often a second copy is open and receives it instead.
 
 **Fix.** Quit every copy of lazyNotch, then open one. **Quit lazyNotch** is at the bottom of Settings. A copy you cannot see is listed in Activity Monitor.
 
@@ -37,7 +37,7 @@ One screen that shows what works and what needs you.
 
 ### No creature appears for my agent
 
-**Cause.** lazyNotch installs hooks only when you finish Setup, and only for the agents you chose. **Not now** turns every hook off. The provider may also be switched off, or its CLI not found.
+**Cause.** lazyNotch installs hooks only when you click **Connect** in Setup, and only for the agents you chose. **Not now** turns every hook off. The provider may also be switched off, or its CLI not found.
 
 **Fix.** Open **Settings › Providers** and look at the provider row. A **Not found** badge means the agent’s command-line tool is missing or, for Cursor, that there is no <code>~/.cursor</code> folder. Otherwise switch the row on, or click **Run setup again**. Then start a new agent session, because a creature waits asleep until its first real hook event.
 
@@ -57,11 +57,11 @@ One screen that shows what works and what needs you.
 
 **Cause.** Codex ignores lazyNotch's hooks until you approve them. Codex may also report them disabled, or only some of the three hooks may be installed.
 
-**Fix.** In Codex run `/hooks` and approve the lazyNotch hook under **SessionStart**, **UserPromptSubmit** and **Stop**, using the helper in Providers (**Open in Terminal**, **Copy command**, **Check again**). Then send a message in a new Codex chat, since existing chats may need to be reopened. If Codex says its hooks are disabled and your organization manages them, your administrator may need to enable them. If it cannot find all three hooks, turn the Codex switch off and on to reinstall them.
+**Fix.** Approve them: [Connect Codex](/lazynotch/docs/guides/codex.html#connect). The approval helper is also in **Settings › Providers**. If Codex says its hooks are disabled and your organization manages them, your administrator may need to enable them. If it cannot find all three hooks, turn the Codex switch off and on to reinstall them.
 
 ### A card says it can’t be answered here anymore
 
-**Cause.** The request waited more than 285 seconds, so the panel can only show it.
+**Cause.** The request waited too long. See [When the card can no longer answer](/lazynotch/docs/fleet.html#when-the-card-can-no-longer-answer).
 
 **Fix.** Choose **Open terminal** on the card, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>, and answer there.
 
@@ -129,7 +129,7 @@ One screen that shows what works and what needs you.
 
 ### Float panel is partly hidden behind the camera
 
-**Cause.** The button sits just left of the camera housing. At a display resolution scaled for more space, the housing can cover part of it.
+**Cause.** The **Float panel** button (which detaches a pinned panel from the notch so you can drag it) sits just left of the camera housing. At a display resolution scaled for more space, the housing can cover part of it.
 
 **Fix.** Click the part you can see, or use the default display resolution.
 
@@ -185,9 +185,9 @@ One screen that shows what works and what needs you.
 
 ### macOS asks for Calendar, Reminders or Keychain access after every rebuild
 
-**Cause.** You built with ad hoc signing, so macOS sees each build as a different app.
+**Cause.** You built without a lasting signature, so macOS sees each build as a different app.
 
-**Fix.** Create the self-signed certificate **lazyNotch** in your login keychain and rebuild. See [Install and first run](/lazynotch/docs/install.html#signing).
+**Fix.** Create the certificate described in [Signing and permissions](/lazynotch/docs/install.html#signing), then rebuild.
 
 ### Music says “Music needs permission”
 
@@ -247,7 +247,7 @@ One screen that shows what works and what needs you.
 
 ### lazyNotch stopped using my music or Focus slots on the notch
 
-**Cause.** While music plays or a Focus session runs, the closed notch shows it instead of your left and right slots.
+**Cause.** While music plays or a Focus session runs, the closed notch shows it instead of your left and right slots (what you chose for each side of the notch).
 
 **Fix.** They return when it stops.
 

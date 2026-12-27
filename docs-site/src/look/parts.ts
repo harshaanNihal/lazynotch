@@ -1,4 +1,4 @@
-/** The one table that says which part of the drawing a page belongs to. */
+/** Which part of the drawing a page belongs to. */
 const PART_OF: Record<string, number> = {
   notch: 1,
   keyboard: 1,
@@ -7,7 +7,7 @@ const PART_OF: Record<string, number> = {
   fleet: 3,
   'guides/tmux-and-herdr': 3,
   'guides/several-claude-accounts': 3,
-  'first-session': 4,
+  'start': 4,
   'concepts/hooks': 5,
   'concepts/how-it-works': 5,
   'files-and-events': 5,
@@ -20,8 +20,6 @@ const PART_OF: Record<string, number> = {
   'develop/extension': 7,
   privacy: 8,
 };
-
-export const partOf = (slug: string): number | undefined => PART_OF[slug] ?? (slug.startsWith('extensions/') ? 7 : undefined);
 
 // Wording from the docs pages; keep the two in step.
 export const PARTS: { title: string; text: string[]; head: string; note: string; more?: string[] }[] = [
@@ -42,7 +40,7 @@ export const PARTS: { title: string; text: string[]; head: string; note: string;
     ],
     head: 'Only one state waits for you',
     note: '<b>Needs you</b> is the only state that waits for your answer.',
-    more: ['first-session', 'extensions/mascots'],
+    more: ['start', 'extensions/mascots'],
   },
   {
     title: 'Fleet',

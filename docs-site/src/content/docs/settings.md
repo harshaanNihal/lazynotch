@@ -8,8 +8,8 @@ Every screen in Settings, with each row and its default.
 <dl class="glance">
 <div><dt>What it is</dt><dd>One reference for every Settings screen, with each row and its default</dd></div>
 <div><dt>Where it lives</dt><dd>The gear in the panel header, or <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span></dd></div>
-<div><dt>Defaults</dt><dd>Hooks and extensions off until Setup; sounds and key hints on</dd></div>
-<div><dt>Needs</dt><dd>Accessibility for the double-tap, Keychain for live quota</dd></div>
+<div><dt>Defaults</dt><dd><a href="/lazynotch/docs/concepts/hooks.html">Hooks</a> (scripts agents run on each event) and extensions off until Setup; sounds and key hints on</dd></div>
+<div><dt>Needs</dt><dd>Accessibility for the double-tap, Keychain (macOS password store) for live quota</dd></div>
 </dl>
 
 ## Open Settings {#open}
@@ -22,10 +22,10 @@ The root list has three groups.
 - **Connections**: **Providers** and **Live Claude quota**.
 - **Agents &amp; data**: **Approval history** and **What lazyNotch touches**.
 
-The footer shows **lazyNotch &lt;version&gt;** and a quiet **Quit lazyNotch** button. Screens slide in from the right unless Reduce Motion is on or the theme motion is Still, in which case they crossfade or do not animate.
+The footer shows lazyNotch and its version number, and a quiet **Quit lazyNotch** button. Screens slide in from the right unless Reduce Motion is on or the theme motion is Still, in which case they crossfade or do not animate.
 
 <figure>
-<img src="/lazynotch/docs/img/settings-general.png" width="808" height="880" alt="The General settings screen with keyboard shortcut, panel and system rows.">
+<img loading="lazy" src="/lazynotch/docs/img/settings-general.png" width="808" height="880" alt="The General settings screen with keyboard shortcut, panel and system rows.">
 <figcaption>Settings › General. Sample data.</figcaption>
 </figure>
 
@@ -42,7 +42,7 @@ There is no language setting here. The interface follows your system language, a
 | Toggle panel | Not set | Opens or closes the panel from anywhere. |
 | Next agent waiting | Not set | Opens the next agent that needs you. |
 
-Every global shortcut is off until you record one. Click the button, then press the keys. <kbd>Esc</kbd> cancels, and a bare <kbd>Delete</kbd> clears the shortcut. A shortcut needs at least one of <kbd>Cmd</kbd>, <kbd>Opt</kbd> or <kbd>Ctrl</kbd>. <kbd>Shift</kbd> alone is not enough, and a modifier key alone is rejected. A key already used by another action beeps and shows **That shortcut is already used by another action.** A third shortcut, **Rewrite**, lives with the [Rewrite extension](/lazynotch/docs/extensions/rewrite.html).
+Every global shortcut starts off until you record one: see [Record a shortcut](/lazynotch/docs/keyboard.html#record-a-shortcut).
 
 ### Panel
 
@@ -52,7 +52,7 @@ Every global shortcut is off until you record one. Click the button, then press 
 | Show key hints on permission requests | On | Shows the key caps, such as <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span>, on request cards. |
 | Haptic feedback | On | A light tap on the trackpad when you toggle, select or press things in the panel. |
 | Open with a double-tap | Off | Double-tap a modifier key to open the next waiting agent, or the panel. A chooser sets <kbd>Ctrl</kbd> (default) or <kbd>Opt</kbd>. Turning it on asks macOS for Accessibility access. The row then reads **Accessibility is on.**, or offers **Needs Accessibility — Open System Settings**. |
-| Keyboard focus when the panel opens | When I open it | **When I open it**: a click, shortcut or double-tap open takes your typing, a hover open does not. **Never**: the panel never takes your typing on its own, so click a text field to type. **Always**: takes your typing whenever the panel opens, even on hover. A panel opened automatically, such as by first-run Setup, never takes focus. |
+| Keyboard focus when the panel opens | When I open it | Controls whether opening the panel takes your typing: see [Keyboard focus modes](/lazynotch/docs/keyboard.html#focus-modes). |
 | Screen | Automatic | Which display holds the notch. **Automatic** picks the built-in or main display. **Follow active display** uses the display under the pointer. Each connected display is also listed. |
 | Expand on hover | Off | Resting the pointer on the middle of the notch for 300 ms opens the panel. Leaving the open panel closes it after 500 ms, unless it is pinned. While music plays, hovering the closed band opens the compact player instead. Hover does nothing while the notch is hidden for a fullscreen app. |
 | Show agents without hooks | On | Lists agents lazyNotch finds running that it is not connected to. |
@@ -89,7 +89,7 @@ A live preview of the closed notch sits above **Notch left** and **Notch right**
 
 ### Usage ring {#usage-ring}
 
-Reached from **Appearance › Usage ring**. A preview of the closed notch shows the ring as it reads now, and a line under it says what you are looking at, for example **Claude weekly, 62%**. Choose one row under **Show**.
+Reached from **Appearance › Usage ring**. With one provider chosen, the ring, its tooltip and the usage view it opens follow that provider alone. If it is off, signed out or has no figure, the ring is hidden. A preview of the closed notch shows the ring as it reads now, and a line under it says what you are looking at, for example **Claude weekly, 62%**. Choose one row under **Show**.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -148,22 +148,22 @@ The bell button in the panel header mutes and unmutes sounds. With Day on, **Hol
 
 ## Extensions {#extensions}
 
-The screen opens with the **Minimal** and **Everything** presets (see [Install and first run](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. Each feature's settings are on its own page.
+The screen opens with the **Minimal** and **Everything** presets (see [Install options](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. A feature with settings of its own has a settings screen for them.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Day | Off | Calendar, reminders, notes and a focus timer. See [Day](/lazynotch/docs/extensions/day.html). |
 | Music | Off | Now playing in the panel and the closed notch. See [Music](/lazynotch/docs/extensions/music.html). |
 | Screens | Off | Your latest screenshots, one tap away. See [Screens](/lazynotch/docs/extensions/screens.html). |
-| Shelf | Off | Keep files at the notch, to AirDrop or give to an agent. See [Shelf](/lazynotch/docs/extensions/shelf.html). |
 | Rewrite | Off | Rewrite what you copied, with a shortcut. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
 | Dispatch | Off | Start an agent in Herdr or tmux from the panel. With both installed, Dispatch settings chooses which. The row is disabled and reads **Needs Herdr or tmux** when neither is installed. See [Dispatch](/lazynotch/docs/extensions/dispatch.html). |
 | Spend | Off | What your agents cost, by day and by model. See [Spend](/lazynotch/docs/extensions/spend.html). |
 | Mascots | Off | Give each agent its own character. See [Mascots](/lazynotch/docs/extensions/mascots.html). |
-| Voice typing | Off | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. See [Voice typing](/lazynotch/docs/extensions/voice.html). |
 | Edge glow | Off | A soft glow at the screen edge when an agent needs you. See [Edge glow](/lazynotch/docs/extensions/edge-glow.html). |
 | Agent tools | Off | Let agents add reminders and show you a note. See [Agent tools](/lazynotch/docs/extensions/agent-tools.html). |
 | Local services | Off | Lights for the dev servers you run. See [Local services](/lazynotch/docs/extensions/local-services.html). |
+| Voice typing | Off | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. See [Voice typing](/lazynotch/docs/extensions/voice.html). |
+| Shelf | Off | Keep files at the notch, to AirDrop or give to an agent. See [Shelf](/lazynotch/docs/extensions/shelf.html). |
 | Theme extensions | Off | Eleven switches: Minimal Mono, Neo Mirai, Lab, Fern, Velvet &amp; Linen, Phosphor, Constellation, Sticker, Volt Brutal &amp; Volt Paper, Swiss Signal &amp; Swiss Carbon, Prism &amp; Quartz. See [Themes](/lazynotch/docs/themes.html). Switching off the theme in use moves you to Night, or Daylight for a light theme, and keeps your changes as a saved theme. |
 
 ## Providers {#providers}
@@ -181,7 +181,7 @@ One row per Claude account, then Codex, Devin and Cursor. A **Devin Cloud** row 
 
 A Claude row's chevron opens the account screen with **Name**, **Colour** (Orange, Blue, Green, Purple, Pink or Teal), **Folder** and **Never touch** (default off). With **Never touch** on, lazyNotch adds no hooks to that account and runs no Rewrite with it.
 
-Under each provider, a health row shows **Last event &lt;time&gt;** or **No events yet**, a red reason when broken, and a **Reconnect** button. **Copy diagnostics** copies a report. **Check my setup** shows [what works](/lazynotch/docs/troubleshooting.html#check-my-setup). **Run setup again** reopens Setup. The Codex approval helper appears while Codex hooks are installed but not approved. See [Troubleshooting](/lazynotch/docs/troubleshooting.html).
+Under each provider, a health row shows **Last event &lt;time&gt;** or **No events yet**. When something is broken it shows the reason in red, with **Reconnect** where that can fix it. Devin Cloud and Antigravity have no health row, because they use no hooks. **Copy diagnostics** copies a report. **Check my setup** shows [what works](/lazynotch/docs/troubleshooting.html#check-my-setup). **Run setup again** reopens Setup. The Codex approval helper appears while Codex hooks are installed but not approved. See [Troubleshooting](/lazynotch/docs/troubleshooting.html).
 
 <details class="more">
 <summary>Details: Devin Cloud polling</summary>
@@ -211,39 +211,15 @@ Lists the config files lazyNotch adds hooks to, what it reads, what it runs, wha
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Claude live quota | Off | Reads your Claude Code login from the Keychain and asks Anthropic's usage endpoint. A confirmation card warns that Anthropic restricts third-party use of subscription logins. Cost and token totals from local logs work without it. |
+| Claude live quota | Off | Opt-in live usage from your Claude Code login; Anthropic restricts third-party use of subscription logins, so use it at your own risk. See [What goes over the network](/lazynotch/docs/privacy.html#network). |
 | Show Claude account | Off | Asks Anthropic's profile endpoint who is signed in, only while on. |
-| Codex live quota | Off on a new install, on after an upgrade that already had preferences | Reads your Codex login and asks ChatGPT's usage endpoint. |
+| Codex live quota | Off on a new install, on after an upgrade that already had preferences | Opt-in live usage from your Codex login, used at your own risk. See [What goes over the network](/lazynotch/docs/privacy.html#network). |
 | Show agents without hooks | On | Lists running agent processes on this Mac (names and folders only), with a count. |
 | Agent activity | Off | Shows what agents without hooks are doing, from their last prompt and reply in session files on this Mac. |
-| Terminal tabs | On | Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once. |
+| Terminal tabs | On | Controls iTerm2 and Terminal tabs with AppleScript (macOS app scripting), to jump to the exact tab. Asks for Automation permission once. |
 
-The screen also has **Remove all hooks**, which appears only when hooks are installed, and **Uninstall lazyNotch…**. See [Install and first run](/lazynotch/docs/install.html#uninstall).
+The screen also has **Remove all hooks**, which appears only when hooks are installed, and **Uninstall lazyNotch…**. See [Update and uninstall](/lazynotch/docs/update-uninstall.html#remove-all).
 
 ## Panel keys {#panel-keys}
 
-The **Panel keys** row under **General › System** expands to this list.
-
-| Keys | What they do |
-| --- | --- |
-| <span class="keys"><kbd>Up</kbd> <kbd>Down</kbd></span> | Move between agents |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> | Approve a permission request |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>Delete</kbd></span> | Deny a permission request |
-| <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span> | Approve every read-only request |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> | Jump to the agent's terminal |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> | Reply to the agent |
-| <span class="keys"><kbd>1</kbd> to <kbd>9</kbd></span> | Answer a question with option 1 to 9 |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>1</kbd> to <kbd>9</kbd></span> | Load a clipboard entry in Rewrite |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>1</kbd> to <kbd>3</kbd></span> | Switch between Day sections |
-| <span class="keys"><kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>5</kbd></span> | Jump to Fleet, Day, Music, Screens or Rewrite |
-| <span class="keys"><kbd>Left</kbd> <kbd>Right</kbd></span> | Move along the page tabs while they have focus |
-| <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>C</kbd></span> | Copy the latest Rewrite reply |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> in Notes | Turn the current line into a task |
-| <kbd>Space</kbd> | Play or pause on Music; start or pause on Focus |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>\[</kbd></span> | Go back one screen |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span> | Open Settings |
-| <kbd>Return</kbd> | Open Fleet from the compact player |
-| <kbd>Esc</kbd> | Go back a level in Settings or usage, otherwise close the panel |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>W</kbd></span> | Close the panel |
-
-See [Keyboard and mouse](/lazynotch/docs/keyboard.html) for how these fit together.
+The **Panel keys** row under **General › System** expands to the list of keys that work in the panel: [Panel keys](/lazynotch/docs/keyboard.html#panel-keys).

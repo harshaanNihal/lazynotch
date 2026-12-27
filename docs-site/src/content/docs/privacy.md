@@ -17,7 +17,7 @@ Every read and every network destination, when it happens and where the data goe
 Most of what lazyNotch shows is read on this Mac and stays here. Agent hook events go to a local socket only. A new install, with no setting changed, only asks your `gh` CLI about the branch of any session in a Git repository. Everything else on the network is opt-in or comes from an extension you switch on: **Tell me about new versions** adds `api.github.com`, turning on **Spend** adds `models.dev`, and turning on **Music** can download Spotify artwork while Spotify plays.
 
 :::tip[Privacy]
-lazyNotch makes no update check unless you switch it on. Every host it can contact is listed on this page and on the **What lazyNotch touches** screen.
+lazyNotch has no analytics and no crash reporting. It makes no update check unless you switch it on. Every host it can contact is listed on this page and on the **What lazyNotch touches** screen.
 :::
 
 ## What lazyNotch reads {#reads}
@@ -58,7 +58,7 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | `api.anthropic.com`, usage and Messages | **Claude live quota** is on (default off) | Your Claude Code login asks the usage endpoint. A fallback sends a one-token request to the Messages API. |
 | `api.anthropic.com`, profile | **Show Claude account** is on (default off) | Once per login, to show who is signed in. |
 | `chatgpt.com` | **Codex live quota** is on (default off on a new install, on after an upgrade that already had preferences) | Your Codex login asks the ChatGPT usage endpoint. |
-| `api.devin.ai` | You connect **Devin Cloud** with an API key (default off) | The key, which lazyNotch keeps in your Keychain, and your Devin Cloud sessions' titles, pull requests, messages and spend. |
+| `api.devin.ai` | You connect **Devin Cloud** with an API key (default off) | Your key, which lazyNotch keeps in your Keychain, and which sessions to list. It gets back their titles, pull requests, messages and spend. |
 | Anthropic, through your `claude` CLI | You run a rewrite | The text you rewrite. |
 | `api.anthropic.com`, Messages | **Control the Mac** is on in Voice typing (default off) and you give it a job | What you asked, and the front window’s title and text, with your own Claude API key, which lazyNotch keeps in your Keychain. Opening or closing an app sends nothing. |
 | Apple | You switch Voice typing on or change its language (and at launch, if the model is missing) | A download of the speech model, handled by macOS. No audio or text. |
@@ -67,7 +67,7 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | `api.github.com` | **Tell me about new versions** is on (default off, in **Settings › General**) | A request for this project's latest release, at most once a day. It carries no cookies and nothing that identifies you or your Mac beyond what any web request shows. |
 
 :::caution[Warning]
-The live quota switches use your subscription logins. Anthropic restricts third-party use of subscription logins, so use **Claude live quota** at your own risk. Cost and token totals from local logs work without it.
+The live quota switches use your subscription logins, and a confirmation card in the app warns before you turn either on. Anthropic restricts third-party use of subscription logins, so use **Claude live quota** at your own risk; **Codex live quota** also carries a use-at-your-own-risk notice. Cost and token totals from local logs work without either.
 :::
 
 <details class="more">
@@ -131,22 +131,7 @@ The install command is not part of the app: it downloads the app from GitHub whe
 
 ## What it writes and runs {#writes}
 
-Folders it writes in your home folder, and commands it may run.
-
-- `~/Library/Application Support/lazyNotch/`: notes, the approvals log, the socket, Rewrite chips, your custom sounds and the Shelf list (with a copy named `shelf.json.damaged` if the list ever cannot be read).
-- `~/Library/Application Support/NotchDeck/`: per-provider cost ledgers.
-- `~/Library/Caches/CostUsage/`: the cost cache and price snapshots.
-- `~/.notchdeck/`: the Antigravity relay and token log, only if you connect Antigravity. Connecting also changes the `statusLine` key of `~/.gemini/antigravity-cli/settings.json`, after a backup.
-- `~/Library/Caches/Notchfly/`: a link to the bundled media helper, while Music is on.
-
-NotchDeck and Notchfly are older names of the app, and some folders keep them.
-
-Hooks are added to your agents' config files only after you connect them. These files change:
-
-- Claude Code: `settings.json` and `hooks/lazynotch-hook.sh` in each connected account's folder, such as `~/.claude`, plus the shared script `~/Library/Application Support/lazyNotch/hooks/lazynotch-hook.sh`.
-- Codex: `hooks.json`, `config.toml` and `hooks/lazynotch-codex-hook.sh` in `~/.codex`.
-- Devin: `config.json` and `hooks/lazynotch-devin-hook.sh` in `~/.config/devin`.
-- Cursor, only if you connect it: `hooks.json`, a backup if you already had that file, and `hooks/lazynotch-cursor-hook.sh` in `~/.cursor`. Cursor sends your email address with each event, and lazyNotch’s script does not pass it on.
+lazyNotch writes its own folders under `~/Library/Application Support`, `~/Library/Caches` and your home folder: [each path and what it holds](/lazynotch/docs/files-and-events.html#own). Hooks are added to your agents' config files only after you connect them: [which files change](/lazynotch/docs/concepts/hooks.html#added).
 
 lazyNotch can also run Herdr commands, when Herdr is available, to find and control panes.
 
@@ -157,8 +142,8 @@ Open **Settings › What lazyNotch touches**. It lists, in order:
 - **Adds hooks to**: the config files that hold lazyNotch hooks, or **None**.
 - **Reads**: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots, dragged files, Microphone, Front window and Calendar appear only while Rewrite, Screens, Shelf, Voice typing or Day is on.
 - **Runs**: the commands lazyNotch runs, including how many URLs Local services checks.
-- **Writes and network**: the folders above and every host lazyNotch sends data to. Beside most hosts, a receipt shows when lazyNotch last reached that host since launch. **Rewrite**, **Git PR** and **Spotify artwork** have no receipt.
+- **Writes and network**: the folders it writes and every host lazyNotch sends data to. Beside most hosts, a receipt shows when lazyNotch last reached that host since launch. **Rewrite**, **Git PR** and **Spotify artwork** have no receipt.
 
 ## Turn things off or remove them {#control}
 
-Switch the opt-ins off on the same screen, or switch an extension off in **Settings › Extensions**, which stops what it runs. **Remove all hooks** takes lazyNotch's hooks out of your agents' config files. **Uninstall lazyNotch…** removes the hooks, lazyNotch's Keychain entries, its folders, its cost cache and its preferences, and turns both live quota switches off. [Update and uninstall](/lazynotch/docs/update-uninstall.html#left) lists what stays.
+Switch the opt-ins off on the same screen, or switch an extension off in **Settings › Extensions**, which stops what it runs. **Remove all hooks** takes lazyNotch's hooks out of your agents' config files. **Uninstall lazyNotch…** removes [everything it added](/lazynotch/docs/update-uninstall.html#remove-all). [What stays](/lazynotch/docs/update-uninstall.html#left) is listed there too.

@@ -1,53 +1,27 @@
 ---
-// The top of a page: a cloth header, or on the front page the opening and the overview of all pages.
-import { drawing, VIEW } from '../look/drawing';
-import { PARTS, partOf } from '../look/parts';
-import { currentSlug, pages, slugOf } from '../look/site';
-import Mac from './Mac.astro';
+import { currentSlug } from '../look/site';
 
-const { sidebar, entry } = Astro.locals.starlightRoute;
+const { sidebar, entry, toc } = Astro.locals.starlightRoute;
+const group = sidebar.find((g) => g.type === 'group' && g.entries.some((e) => e.type === 'link' && e.isCurrent));
+const first = sidebar[0].type === 'group' ? sidebar[0].entries[0] : sidebar[0];
+// Where desktop has a contents list, smaller screens get the same one, closed, under the title.
+type Item = NonNullable<typeof toc>['items'][number];
+const flat = (items: Item[], depth = 0): (Item & { depth: number })[] => items.flatMap((i) => [{ ...i, depth }, ...flat(i.children, depth + 1)]);
 const slug = currentSlug(sidebar);
-const { title, description } = entry.data;
-const part = slug === 'concepts/how-it-works' ? undefined : partOf(slug);
-const how = pages(sidebar).find((l) => slugOf(l.href) === 'concepts/how-it-works')!.href;
-const start = pages(sidebar).find((l) => slugOf(l.href) === 'start')!.href;
+const contents = ['index', 'start', 'concepts/how-it-works'].includes(slug) ? [] : flat(toc?.items ?? []).filter((i) => i.slug !== '_top');
 ---
 
-{slug === 'index' ? (
-  <>
-    <div class="opening cloth">
-      <div class="opening-in">
-        <div>
-          <h1 id="_top">lazyNotch</h1>
-          <p>{description}</p>
-          <p class="ways"><a class="go" href={start}>Start in 5 minutes</a><a href={how}>How it works</a></p>
-        </div>
-        <Mac scene="needs" caption="Click Yes or No to try it." />
-      </div>
-    </div>
-    <div class="overview" data-pagefind-ignore>
-      {sidebar.map((group) => group.type === 'group' && (
-        <section>
-          <h2>{group.label}</h2>
-          <ul>
-            {group.entries.map((l) => l.type === 'link' && l.href.startsWith('/') && slugOf(l.href) !== 'index' && <li><a href={l.href}>{l.label}</a></li>)}
-          </ul>
-        </section>
-      ))}
-    </div>
-  </>
-) : slug !== 'start' && (
-  <div class="cloth-head cloth">
-    <div class="head-in">
-      <div>
-        <h1 id="_top">{title}</h1>
-        {description && <p>{description}</p>}
-      </div>
-      {part && (
-        <a class="mini" href={`${how}#part-${part}`} aria-label={`${PARTS[part - 1].title} in the drawing of lazyNotch`}>
-          <svg class="sheet" viewBox={VIEW} aria-hidden="true" set:html={drawing(part)} />
-        </a>
-      )}
-    </div>
-  </div>
+<div class="top">
+  <p class="crumb" data-pagefind-ignore>
+    <a href={first.type === 'link' ? first.href : undefined}>Docs</a>
+    {group && <svg class="ic1" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg><span>{group.label}</span>}
+  </p>
+  <h1 id="_top">{entry.data.title}</h1>
+  {entry.data.description && <p class="lede">{entry.data.description}</p>}
+</div>
+{contents.length > 0 && (
+  <details class="onpage" data-pagefind-ignore>
+    <summary>{Astro.locals.t('tableOfContents.onThisPage')}<svg class="ic1" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg></summary>
+    <ul>{contents.map((i) => <li><a href={`#${i.slug}`} style={`--depth:${i.depth}`}>{i.text}</a></li>)}</ul>
+  </details>
 )}
