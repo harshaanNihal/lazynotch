@@ -11,7 +11,8 @@
  --night:#0b1130;--night-2:#121a42;--on:#f1eee6;--on-2:#aab3d0;--on-line:#ffffff1f;
  --page:light-dark(#fcfbf8,#0b1022);--page-2:light-dark(#f3f0e9,#131a35);--ink:light-dark(#151d36,#e8eaf3);--ink-2:light-dark(#555e76,#a2abc8);--line:light-dark(#e3dfd5,#222b4d);--link:light-dark(#27489c,#b4c5ff);
  --lime:#e9f7a1;--amber:#ffb454}
-:root[data-theme=day]{color-scheme:light}:root[data-theme=night]{color-scheme:dark}
+/* day/night on the home page, light/dark on the docs */
+:root:is([data-theme=day],[data-theme=light]){color-scheme:light}:root:is([data-theme=night],[data-theme=dark]){color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--band) + 28px);overflow-x:clip}
 body{margin:0;font:400 var(--t3)/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
