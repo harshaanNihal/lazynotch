@@ -32,11 +32,11 @@ To stop, click **Disconnect** on the same screen.
 
 ## Helpers {#helpers}
 
-A Devin session's helpers show as rows in its feed. For Devin, while a helper call is in flight, it reads Devin’s local database `~/.local/share/devin/cli/sessions.db` about once a second. With [Spend](/lazynotch/docs/extensions/spend.html) on, it also reads that database for Devin’s tokens and cost. Devin’s quota comes from the Devin app’s own file, `~/Library/Application Support/Devin/User/globalStorage/state.vscdb`.
+A Devin session's helpers show as rows in its feed. While a helper call is in flight, lazyNotch reads Devin’s local database `~/.local/share/devin/cli/sessions.db` about once a second. With [Spend](/lazynotch/docs/extensions/spend.html) on, it also reads that database for Devin’s tokens and cost.
 
 ## Usage {#usage}
 
-The usage ring can show Devin's quota. lazyNotch reads it from the Devin app's local data, so it needs no key. See [Usage ring and line](/lazynotch/docs/notch.html#usage).
+The usage ring can show Devin's quota. lazyNotch reads it from the Devin app's local data, so it needs no key. Devin’s quota comes from the Devin app’s own file, `~/Library/Application Support/Devin/User/globalStorage/state.vscdb`. See [Usage ring and line](/lazynotch/docs/notch.html#usage).
 
 ## Limits {#limits}
 

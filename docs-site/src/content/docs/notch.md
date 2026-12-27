@@ -14,7 +14,7 @@ What the closed notch shows, what each state means, and how to open it.
 
 ## What the closed notch shows {#closed-states}
 
-The closed notch is a dark band around the hardware notch, with an ear on each side. The ears tell you what your agents are doing without opening anything.
+The closed notch is a dark band around the hardware notch (the black cut-out at the top of the screen), with an ear on each side. The ears tell you what your agents are doing without opening anything.
 
 <figure>
 <img loading="lazy" src="/lazynotch/docs/img/notch-working.png" alt="The closed notch with three agents working: a creature in the left ear and a usage ring in the right ear.">

@@ -120,6 +120,8 @@ export default defineConfig({
             page('What\'s new', 'whats-new'),
           ],
         },
+        // Outside every group, so the menu does not show it; the drawing still looks it up.
+        page('Your first session', 'first-session'),
       ],
     }),
   ],

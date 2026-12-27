@@ -52,7 +52,7 @@ For what an upgrade keeps on, see [Minimal and Everything presets](/lazynotch/do
 2. Find the extension under **Features** or **Themes**. Each row has an icon, a name, a one-line hint and a switch.
 3. Flip the switch. The change applies at once.
 
-While a feature is on and has its own settings, a quiet link such as **Day settings** shows under its row. Day, Music, Rewrite, Mascots, Edge glow, Dispatch, Agent tools and Voice typing have one, and Local services has its own settings screen. Agent tools keeps its link while off, for its remove command. Screens, Spend and Shelf have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.
+While a feature is on and has its own settings, a quiet link such as **Day settings** shows under its row. Day, Music, Rewrite, Dispatch, Mascots, Edge glow, Agent tools and Voice typing have one, and Local services has its own settings screen. Agent tools keeps its link while off, for its remove command. Screens, Spend and Shelf have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.
 
 **Dispatch** needs Herdr or tmux. If neither is installed, its row is greyed out and the hint reads **Needs Herdr or tmux**.
 
