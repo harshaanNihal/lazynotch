@@ -20,7 +20,7 @@
     const s = el.dataset.scene || 'fleet', ask = s === 'ask' || s === 'refused', tab = tabs.some(([k]) => k === s) ? s : 'fleet';
     const waits = !['done', 'refused', 'closed-working'].includes(s), lead = waits ? 'needs' : 'work', pinned = el.dataset.pinned === 'yes';
     const list = !ask && tab === 'fleet';
-    el.innerHTML = `<div class="shell"><button class="ears" data-go="${waits ? 'ask' : 'fleet-calm'}" aria-label="27% used. Open the notch${waits ? ': 1 agent needs you' : ''}"><span><i></i>${pet(lead, 15)}</span><span><svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 6.9 5.8"/></svg>27%</span></button>
+    el.innerHTML = `<div class="shell"><button class="ears" data-go="${waits ? 'ask' : 'fleet-calm'}" aria-label="38% used. Open the notch${waits ? ': 1 agent needs you' : ''}"><span><i></i>${pet(lead, 15)}</span><span><svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 4.8 12.1"/></svg>38%</span></button>
 <div class="open"><div class="bar">
 <button ${ask ? 'data-go="fleet" aria-label="Back"' : still}>${icon(ask ? 'back' : 'bell')}</button><button class="${pinned ? 'on' : ''}" data-pin aria-pressed="${pinned}" aria-label="Pin panel">${icon(pinned ? 'pin' : 'pinOff')}</button>${pinned ? `<button ${still}>${icon('float')}</button>` : ''}<span class="gap"></span><button ${still}>${icon('gear')}</button><button data-go="closed-${waits ? 'needs' : 'working'}" aria-label="Close">${icon('x')}</button></div>
 <div class="tabs">${tabs.map(([k, n]) => `<button data-go="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}${waits && !list ? '<span class="sum">1 needs you</span>' : ''}</div>

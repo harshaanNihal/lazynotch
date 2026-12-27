@@ -21,7 +21,7 @@
 .ln .bar .gap{flex:1}.ln .bar .gap+button{margin-right:calc(5*var(--u))}
 .ln .ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.ln .ic .f{fill:currentColor}
 .ln .tabs{position:absolute;top:calc(38*var(--u));left:calc(12*var(--u));right:calc(22*var(--u));height:calc(26*var(--u));display:flex;align-items:center;gap:calc(2*var(--u));font-size:calc(11.5*var(--u));font-weight:600;color:var(--mist)}
-.ln .tabs button{padding:calc(4*var(--u)) 0;margin:0 calc(10*var(--u));position:relative}
+.ln .tabs button{min-height:24px;padding:calc(4*var(--u)) 0;margin:0 calc(10*var(--u));position:relative}
 .ln .tabs button:hover,.ln .tabs [aria-pressed=true]{color:var(--ink)}
 .ln .tabs [aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(2*var(--u));background:var(--ink)}
 .ln .tabs .sum{margin-left:auto;font-weight:500;color:var(--amber);white-space:nowrap}
@@ -50,7 +50,7 @@
 .ln .ttl{position:absolute;top:calc(8*var(--u));left:calc(22*var(--u));font:600 calc(16*var(--u))/1.3 "New York",ui-serif,Georgia,serif}.ln .ttl .k{margin-left:calc(8*var(--u));color:var(--mist);font-family:"SF Pro Rounded",ui-rounded,system-ui,sans-serif}
 .ln .card{position:absolute;top:calc(48*var(--u));left:calc(22*var(--u));right:calc(22*var(--u));border-left:calc(2*var(--u)) solid var(--amber);padding:calc(3*var(--u)) 0 calc(3*var(--u)) calc(10*var(--u))}
 .ln .card .cmd{font-size:calc(16*var(--u));margin:calc(5*var(--u)) 0 calc(14*var(--u))}
-.ln .acts{display:flex;align-items:center;gap:calc(20*var(--u));font-size:calc(12.5*var(--u));font-weight:600;margin-top:calc(10*var(--u))}.ln .acts button,.ln .acts span{min-height:calc(24*var(--u));display:inline-flex;align-items:center}
+.ln .acts{display:flex;align-items:center;gap:calc(20*var(--u));font-size:calc(12.5*var(--u));font-weight:600;margin-top:calc(10*var(--u))}.ln .acts button,.ln .acts span{min-height:max(24px,calc(24*var(--u)));display:inline-flex;align-items:center}
 .ln .acts .q{color:var(--mist);font-weight:500}
 .ln kbd{font:500 calc(10*var(--u))/1 ui-rounded,system-ui;background:var(--well);color:var(--mist);border-radius:calc(5*var(--u));padding:calc(4*var(--u)) calc(6*var(--u));margin-left:calc(6*var(--u))}
 .ln .said{position:absolute;top:calc(48*var(--u));left:calc(22*var(--u));right:calc(22*var(--u));color:var(--mist)}.ln .said p{margin-bottom:calc(8*var(--u))}

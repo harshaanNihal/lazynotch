@@ -214,6 +214,11 @@ void main(){
   $('.awake').addEventListener('click', () => { if (waiting()) open(); }); $('.awake').style.cursor = 'pointer';
   // ================= extensions: a second panel, inside the page =================
   const stage = $('.stage .ln'), pics = $$('#extensions .stage>img');
+  // in one column the preview comes before the list, for Tab and screen readers too
+  const box = stage.parentNode, two = box.parentNode, pick = $('.ext .pick'), narrow = matchMedia('(max-width:1000px)');
+  const stack = () => (narrow.matches ? pick.before(box) : two.append(box));
+  stack();
+  narrow.addEventListener('change', stack);
   $$('.pick input').forEach((i) => i.addEventListener('change', () => { const v = i.value, own = v === 'shelf' || v === 'voice'; stage.hidden = own; pics.forEach((p) => { p.hidden = p.dataset.for !== v; }); if (!own) stage.dataset.scene = v; }));
   stage.addEventListener('ln:scene', (e) => { const i = $(`.pick [value=${e.detail}]`); if (i) i.checked = true; });
   const CMD = $('.shell-cmd code').textContent.trim();

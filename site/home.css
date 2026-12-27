@@ -92,22 +92,26 @@ h2.big,.steps h2{font:500 var(--t6)/1.1 var(--serif);letter-spacing:-.022em}
 /* 1001-1110: beside the open panel the column is too narrow to stay on the sky, so it stays shut and the words get the width */
 @media (min-width:1001px) and (max-width:1110px){.hero>*,.hero .lede{max-width:calc(50vw - 80px)}.hero{padding-top:calc(var(--band) + 76px)}}
 @media (max-width:1110px){.hero{background:linear-gradient(light-dark(#a9cdd2e0,#25305fe0) 0 350px,transparent 430px)}}
+/* wider than a phone the wash stays behind the words, and the sun stays clear */
+@media (min-width:601px) and (max-width:1110px){.hero::before{content:"";position:absolute;z-index:-1;inset:0;max-width:none;background:inherit;-webkit-mask:linear-gradient(90deg,#000 530px,#0000 610px);mask:linear-gradient(90deg,#000 530px,#0000 610px);pointer-events:none}.hero{background-size:0 0}.hero::before{background-size:auto}}
 @media (max-width:1100px){.band nav{display:none}.menu{display:block}}
 @media (max-width:1000px){
- .hero>*,.steps li>div,.hero .lede{max-width:34em}.hero{padding-top:calc(var(--band) + 100px)}.hero .small{display:none}.hint{top:calc(var(--band) + 42px)}.live .steps li{align-content:end;padding-bottom:max(28px,5svh)}
+ .hero>*,.steps li>div,.hero .lede{max-width:34em}.hero{padding-top:calc(var(--band) + 100px)}.hint{top:calc(var(--band) + 42px)}.live .steps li{align-content:end;padding-bottom:max(28px,5svh)}
  .two,.foot .top{grid-template-columns:minmax(0,1fr)}
  .stage{position:relative;top:0;height:520px}.stage .ln{--u:min(1.1px,calc((100vw - 72px)/404))}.stage>img{width:min(444px,100% - 24px);height:auto;aspect-ratio:404/440}
  /* one column: the preview comes before the list, so a choice changes something on screen */
- .ext .two{row-gap:0}.ext .two>div:first-child{display:contents}.ext .stage{margin-top:32px}.ext .pick{order:1}
+ .ext .two{row-gap:0}.ext .two>div:first-child{display:contents}.ext .stage{margin-top:32px}
  /* the amber one would be off the side of a narrow screen: bring it onto the near slope of the quilt */
  .bed .pet.awake{left:calc(1240*var(--k));top:calc(158*var(--k))}
 }
+@media (min-width:601px) and (max-width:1000px){.hero{padding-top:calc(var(--band) + 76px)}.hero h1{max-width:9em}.hero .lede{max-width:27em}}
+@media (max-width:760px){.hero .small{display:none}}
 @media (max-width:600px){
  .hero h1{font-size:40px;max-width:8.5em}.hero .lede{font-size:var(--t3);margin-top:14px}.hero .acts{margin-top:18px}.hero .btn.line{background:light-dark(#ffffff40,#25305f80)}
  .who th:first-child{width:32%}
  /* a wrapped answer lines up under its words, not under the tick */
  .who td.y:nth-child(2){padding-left:24px;text-indent:-24px}.who :is(th,td):nth-child(3){padding-left:12px}
- .stage{height:460px}.paper dl{grid-template-columns:1fr;gap:20px}.shell-cmd{display:block;padding:20px}.shell-cmd .btn{width:100%;margin-top:16px}.fine a+a{margin-left:0}.fine a{margin-right:20px}.cols{grid-template-columns:1fr 1fr}
+ .stage{height:calc((100vw - 72px)/404*440 + 52px)}.paper dl{grid-template-columns:1fr;gap:20px}.shell-cmd{display:block;padding:20px}.shell-cmd .btn{width:100%;margin-top:16px}.fine a+a{margin-left:0}.fine a{margin-right:20px}.cols{grid-template-columns:1fr 1fr}
 }
 
 /* no script: nothing that only a script can work */
