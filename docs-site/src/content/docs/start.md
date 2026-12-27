@@ -7,13 +7,13 @@ description: "Do it once, from nothing to answering your agent from the notch."
 
 - macOS 15 or later on a Mac with Apple silicon
 - Apple's Command Line Tools (the hooks use their `python3`)
-- Claude Code, Codex or Devin
+- Claude Code, Codex or Devin. Only Claude Code can be answered from the notch.
 
 A notch is not required: [No notch, or several screens](/lazynotch/docs/guides/no-notch-or-several-screens.html).
 
 ## Install {#install}
 
-Open Terminal and run this command. You see **Downloading lazyNotch** with a version number, then **Installed lazyNotch**.
+Open Terminal and run this command. You see **Downloading lazyNotch** with a version number, then **Installed lazyNotch**. The app opens by itself.
 
 ```sh title="Terminal"
 curl -fsSL https://harshaannihal.github.io/lazynotch/install.sh | bash
@@ -27,7 +27,7 @@ Apple has not checked this app. [What that means](/lazynotch/docs/install.html#l
 
 1. About two seconds after lazyNotch opens, its panel, the window below the notch, shows **Watch your agents from the notch**. Each agent it found has a switch.
 2. Click **Connect**. lazyNotch adds a hook to each agent's config: a small script that tells the app what the agent is doing. [Which files it changes](/lazynotch/docs/concepts/hooks.html#added).
-3. You see a creature for each connected agent, asleep until its first event. lazyNotch tests the connection by itself. A line that starts with **Event received** means it works.
+3. You see a creature for each connected agent, asleep until its first event. lazyNotch tests the connection by itself. A line that starts with **Event received** means it works. If it does not come, see [Agents and hooks](/lazynotch/docs/troubleshooting.html#connection).
 4. Click **Done** to close Setup, or **Check my setup** to see each part.
 
 <details class="more">

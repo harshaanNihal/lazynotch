@@ -17,7 +17,7 @@ Every read and every network destination, when it happens and where the data goe
 Most of what lazyNotch shows is read on this Mac and stays here. Agent hook events go to a local socket only. A new install, with no setting changed, only asks your `gh` CLI about the branch of any session in a Git repository. Everything else on the network is opt-in or comes from an extension you switch on: **Tell me about new versions** adds `api.github.com`, turning on **Spend** adds `models.dev`, and turning on **Music** can download Spotify artwork while Spotify plays.
 
 :::tip[Privacy]
-lazyNotch makes no update check unless you switch it on. Every host it can contact is listed on this page and on the **What lazyNotch touches** screen.
+lazyNotch has no analytics and no crash reporting. It makes no update check unless you switch it on. Every host it can contact is listed on this page and on the **What lazyNotch touches** screen.
 :::
 
 ## What lazyNotch reads {#reads}
