@@ -70,7 +70,7 @@ GitHub runs `scripts/test.sh all` on pull requests to `planner` (changes limited
 
 ## Why there is no plugin folder {#why-compiled}
 
-Extensions and themes are compiled into lazyNotch rather than loaded from a folder at runtime. Swift and SwiftUI have no stable plugin ABI for views across builds, and loading third-party libraries into a notarized macOS app would weaken hardened-runtime protection around Keychain logins and agent hooks. See [Where extensions and themes live](/lazynotch/docs/develop/index.html#where-they-live) for the full reasoning and when that choice will be revisited.
+Extensions and themes are compiled into lazyNotch rather than loaded from a folder at runtime. Swift and SwiftUI have no stable plugin ABI for views across builds, and loading third-party libraries into the app would weaken hardened-runtime protection around Keychain logins and agent hooks. See [Where extensions and themes live](/lazynotch/docs/develop/index.html#where-they-live) for the full reasoning and when that choice will be revisited.
 
 ## Questions and security {#help}
 

@@ -94,7 +94,7 @@ lazyNotch has no Dock icon. Click the notch to open the panel, or open lazyNotch
 
 ## First run {#first-run}
 
-Setup opens by itself about two seconds after launch on a new install. It does not take keyboard focus. lazyNotch installs no hooks until you finish Setup. On an existing install, Setup is marked complete and does not show.
+Setup opens by itself about two seconds after launch on a new install. It does not take keyboard focus. lazyNotch installs no hooks until you click **Connect**. On an existing install, Setup is marked complete and does not show.
 
 1. Read **Watch your agents from the notch**. Each agent that lazyNotch found has a switch, with the files that **Connect** will change below its name. The default Claude account, Codex and Devin start on. [Cursor](/lazynotch/docs/guides/cursor.html) is listed if it is on this Mac, and starts off.
 2. <span class="tag">Optional</span> Click **Customize**. You see every Claude account, **Show changes** to preview the edit to each file, and switches for **Day**, **Music**, **Screens**, **Shelf**, **Rewrite** and **Dispatch** (only with Herdr or tmux), with the [presets](#presets). The extensions start off. A Claude account marked **Never touch** cannot be selected.
@@ -111,7 +111,7 @@ The other button on the first screen is **Not now**. It turns every hook off, ma
 
 <dl class="glance">
 <div><dt>Minimal</dt><dd>Turns every extension off. You keep Fleet with the Night and Daylight themes.</dd></div>
-<div><dt>Everything</dt><dd>Turns on every feature extension and every theme extension. <strong>Dispatch</strong> turns on only when Herdr or tmux is installed.</dd></div>
+<div><dt>Everything</dt><dd>Turns on every feature extension and every theme extension. <strong>Dispatch</strong> turns on only when Herdr or tmux is installed, and <strong>Voice typing</strong> only on macOS 26 or later.</dd></div>
 </dl>
 
 A preset only flips extension switches. It never changes an opt-in such as **Show lyrics** or **Claude live quota**. The hint under the buttons says that **Everything** may ask for Music and Desktop folder access, because turning on **Music** and **Screens** can lead macOS to ask. See [What lazyNotch reads and sends](/lazynotch/docs/privacy.html).

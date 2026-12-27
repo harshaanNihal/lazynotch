@@ -288,6 +288,6 @@ lazyNotch keeps up to 4 pills and drops any older than 30 minutes. It accepts 10
 | Stay quiet when you’re already in that agent’s pane (**Alerts**) | On | Skips the glow and sound when that pane is in front. |
 | Remind me once if an agent is still waiting (**Alerts**) | Off | One reminder after 3, 5 or 10 minutes. 5 is the default delay. |
 | Mark a working agent quiet after (**Alerts**) | 5 min | Off, 5, 10 or 15 minutes. |
-| Claude live quota, Codex live quota (**Connections**) | Off | Opt in to live limits. An upgrade from an earlier build keeps Codex on. |
+| Claude live quota, Codex live quota (**What lazyNotch touches**) | Off | Opt in to live limits. An upgrade from an earlier build keeps Codex on. |
 
 Every setting, with its screen, is in the [Settings reference](/lazynotch/docs/settings.html).

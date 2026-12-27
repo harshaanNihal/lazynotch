@@ -56,7 +56,6 @@ These keys are fixed and work while the panel is open and has the keyboard. Most
 | <span class="keys"><kbd>Up</kbd> / <kbd>Down</kbd></span> | Move between agents on Fleet. Wraps at the ends. |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> | Approve a permission request. A Danger request needs a second press within 3 seconds, and its Yes then reads **Press again to allow**. |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>Delete</kbd></span> | Deny a permission request. |
-| <kbd>Return</kbd> | Open Fleet from the compact player. |
 | <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span> | Approve every read-only request. It needs two or more requests waiting. See [How to answer](/lazynotch/docs/fleet.html#answering). |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> | Jump to the agent’s terminal. |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> | Reply to the agent. Focuses the reply field. |

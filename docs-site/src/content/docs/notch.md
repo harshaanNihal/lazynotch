@@ -9,7 +9,7 @@ What the closed notch shows, what each state means, and how to open it.
 <div><dt>What it is</dt><dd>A band around the hardware notch. Its ears show your latest agent and your usage.</dd></div>
 <div><dt>Open it</dt><dd>Click the notch, or turn on Expand on hover in Settings › General.</dd></div>
 <div><dt>Defaults</dt><dd>Latest agent on the left, Usage ring on the right, Live ears on, hover off.</dd></div>
-<div><dt>Needs</dt><dd>Usage ring: a provider with usage on, such as live quota in Settings › Connections, or Devin.</dd></div>
+<div><dt>Needs</dt><dd>Usage ring: a provider with usage on, such as live quota in Settings › What lazyNotch touches, or Devin.</dd></div>
 </dl>
 
 ## What the closed notch shows {#closed-states}
@@ -99,7 +99,7 @@ Hover the pointer over the closed notch to hold a readout in place until you lea
 
 ## Usage ring and line {#usage}
 
-The ring and line show while at least one provider has usage on: **Claude live quota** or **Codex live quota** in **Settings › Connections**, or Devin, which reads local data. By default, the **Usage ring** shows the fullest limit across your enabled Claude accounts, Codex, Devin and Antigravity. It turns red at 90% or more. At that point the ring grows and shows the percentage inside it. Beside the ring it can also show a percentage, or a time-to-exhaustion such as **25m** or **1h** when you are on pace to run out before the limit resets.
+The ring and line show while at least one provider has usage on: **Claude live quota** or **Codex live quota** in **Settings › What lazyNotch touches**, or Devin, which reads local data. By default, the **Usage ring** shows the fullest limit across your enabled Claude accounts, Codex, Devin and Antigravity. It turns red at 90% or more. At that point the ring grows and shows the percentage inside it. Beside the ring it can also show a percentage, or a time-to-exhaustion such as **25m** or **1h** when you are on pace to run out before the limit resets.
 
 To follow one provider only, open **Settings › Appearance › Usage ring** and choose it under **Show**. **Automatic** is the default. With a provider chosen, the ring, its tooltip and the usage view it opens follow that provider alone. If it is off, signed out or has no figure, the ring is hidden. The panel’s usage footer still warns about the other providers. See [Settings reference](/lazynotch/docs/settings.html#usage-ring).
 

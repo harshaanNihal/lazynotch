@@ -37,7 +37,7 @@ One screen that shows what works and what needs you.
 
 ### No creature appears for my agent
 
-**Cause.** lazyNotch installs hooks only when you finish Setup, and only for the agents you chose. **Not now** turns every hook off. The provider may also be switched off, or its CLI not found.
+**Cause.** lazyNotch installs hooks only when you click **Connect** in Setup, and only for the agents you chose. **Not now** turns every hook off. The provider may also be switched off, or its CLI not found.
 
 **Fix.** Open **Settings › Providers** and look at the provider row. A **Not found** badge means the agent’s command-line tool is missing or, for Cursor, that there is no <code>~/.cursor</code> folder. Otherwise switch the row on, or click **Run setup again**. Then start a new agent session, because a creature waits asleep until its first real hook event.
 
