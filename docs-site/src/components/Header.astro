@@ -28,6 +28,13 @@ const overview = pages(Astro.locals.starlightRoute.sidebar)[0].href;
     keys.replaceChildren();
   }
 
+  // With nothing chosen, the page follows the system while it is open.
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+    let stored;
+    try { stored = localStorage.getItem('starlight-theme'); } catch {}
+    if (!stored) document.documentElement.dataset.theme = e.matches ? 'light' : 'dark';
+  });
+
   // Starlight's own theme value and storage key, so its provider restores the choice before the first paint.
   document.querySelector('.tod')!.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';

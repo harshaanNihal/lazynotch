@@ -20,6 +20,7 @@ export default defineConfig({
         Footer: './src/components/Footer.astro',
         Header: './src/components/Header.astro',
         MarkdownContent: './src/components/MarkdownContent.astro',
+        MobileMenuFooter: './src/components/MobileMenuFooter.astro',
         PageSidebar: './src/components/PageSidebar.astro',
         PageTitle: './src/components/PageTitle.astro',
       },

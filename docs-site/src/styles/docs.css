@@ -56,7 +56,6 @@ body { background: var(--page); color: var(--ink); }
 /* Left menu */
 .sidebar-pane { scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: auto; }
 .sidebar-content { display: block; padding: 32px 12px 48px calc(var(--gut) - 10px); font-size: var(--t2); line-height: 1.4; }
-.sidebar-content > .md\:sl-hidden { display: none; }
 .sidebar-content ul { margin: 0; padding: 0; list-style: none; }
 .sidebar-content ul ul { padding-bottom: 12px; }
 .sidebar-content ul ul li { margin: 0; padding: 0; border: 0; }
@@ -70,7 +69,9 @@ body { background: var(--page); color: var(--ink); }
 @media (max-width: 49.99rem) {
   .sidebar-content { padding-right: var(--gut); font-size: var(--t3); }
   .sidebar-content .large { font-size: var(--t3); }
-  .sidebar-content a { padding-block: 10px; }
+  .sidebar-content summary { min-height: 44px; }
+  .sidebar-content a { padding-block: 11px; }
+  .sidebar-content a.menu-gh { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
 }
 
 /* One column for every title and text */
@@ -180,7 +181,9 @@ dl.glance :is(kbd, code) { background: var(--page) !important; }
 .sl-markdown-content .expressive-code .frame .title::after { content: none; }
 .sl-markdown-content .expressive-code .copy button { opacity: 1; width: auto; height: 32px; padding: 0 10px; border: 0; background: #0b1128; color: #d6dbec; font: 600 var(--t1)/1 var(--sans); }
 .sl-markdown-content .expressive-code .copy button:hover { background: #1c2443; }
-.sl-markdown-content .expressive-code .copy button div, .sl-markdown-content .expressive-code .copy button::before { display: none; }
+.sl-markdown-content .expressive-code .copy button div { display: none; }
+/* 32px to see, 44px to touch. */
+.sl-markdown-content .expressive-code .copy button::before { content: ''; position: absolute; inset: -6px 0; border: 0; background: none; pointer-events: auto; -webkit-mask: none; mask: none; opacity: 1; }
 .sl-markdown-content .expressive-code .copy button::after { content: 'Copy'; position: static; margin: 0; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; }
 .sl-markdown-content .expressive-code .frame:not(.is-terminal, .has-title) pre > code { padding-right: 72px; }
 /* A clipped line fades at the right edge. Without the script, small screens keep the fade. */
@@ -299,7 +302,7 @@ ol.plain li { counter-increment: part; padding: 10px 0; border-bottom: 1px solid
 ol.plain li:target { background: var(--page-2); }
 ol.plain li > h3 { margin: 0; font: inherit; font-weight: 600; letter-spacing: normal; }
 ol.plain li > h3::before { content: counter(part) '. '; }
-ol.plain li > span { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 4px; }
+ol.plain li > span { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 4px; }
 .part-text h4 { margin: 10px 0 0; font-size: 1rem; font-weight: 600; }
 .part-text p { margin: 6px 0 0; }
 /* The same width the drawing's script zooms from: there the text is beside the drawing. */
