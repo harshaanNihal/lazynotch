@@ -22,7 +22,7 @@ body { background: var(--page); color: var(--ink); }
 .band button[data-open-modal]:hover { border-color: #4d588a; color: #fff; }
 .band button[data-open-modal] > svg { width: 15px; height: 15px; }
 .band button[data-open-modal] > kbd { margin-left: auto; padding: 0; background: none; color: #8790b1; font: 400 var(--t1)/1 var(--sans); }
-.band button[data-open-modal] kbd kbd { font: inherit; }
+.band button[data-open-modal] > kbd::after { content: attr(data-keys); }
 .band a.gh { margin-left: 12px; }
 .tod { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -12px; border: 0; background: none; cursor: pointer; }
 .tod:hover { color: #fff; }
@@ -244,6 +244,7 @@ dl.glance :is(kbd, code) { background: var(--page) !important; }
 .sheet .pt .L { stroke-dasharray: none; stroke-width: 1.5; }
 .sheet .D { stroke: #dcec8f; stroke-width: 3; stroke-dasharray: 9 8; }
 .sheet text { fill: var(--thr); stroke: none; font: 15px -apple-system, system-ui, sans-serif; }
+.sheet .ink { pointer-events: none; }
 .sheet .t2 { font-size: 12.5px; opacity: .9; }
 .sheet .mo { font: 12.5px var(--mono); }
 .sheet .num circle { fill: var(--thr); }

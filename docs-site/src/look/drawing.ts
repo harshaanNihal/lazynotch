@@ -41,11 +41,14 @@ export const VIEW = '50 80 1230 672';
 /** What the drawing zooms to for each part. */
 export const VIEWS = [[400, 96, 480, 300], [330, 230, 250, 260], [420, 220, 440, 330], [430, 440, 420, 220], [250, 330, 330, 300], [50, 430, 360, 330], [890, 150, 350, 300], [880, 560, 370, 230]];
 
+// The small words inside a shape are picture, not label: drawn over their link, outside it, so its name stays short.
+const WORDS = /<text\b[^>]*>[^<]*<\/text>/g;
+
 /** Each part is a link to its own address. */
 export function drawing() {
   const parts = PARTS.map((p, i) => {
     const [x, y, lx, ly, end] = AT[i];
-    return `<a class="part" href="#part-${i + 1}" data-n="${i + 1}" aria-label="${p.title}">${SHAPES[i]}<g class="num"><circle cx="${x}" cy="${y}" r="13"/><text x="${x}" y="${y + 5}">${i + 1}</text></g><text class="lbl" x="${lx}" y="${ly}"${end ? ' text-anchor="end"' : ''}>${p.title}</text></a>`;
+    return `<a class="part" href="#part-${i + 1}" data-n="${i + 1}" aria-label="${i + 1}. ${p.title}">${SHAPES[i].replace(WORDS, '')}<g class="num"><circle cx="${x}" cy="${y}" r="13"/><text x="${x}" y="${y + 5}">${i + 1}</text></g> <text class="lbl" x="${lx}" y="${ly}"${end ? ' text-anchor="end"' : ''}>${p.title}</text></a><g class="ink" aria-hidden="true">${SHAPES[i].match(WORDS)?.join('') ?? ''}</g>`;
   }).join('');
   return `${WIRE}${frame}${parts}`;
 }

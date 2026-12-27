@@ -19,6 +19,14 @@ const overview = pages(Astro.locals.starlightRoute.sidebar)[0].href;
 </div>
 
 <script>
+  // The shortcut hint is decoration: drawn by CSS, so the button's name is the words people see and say.
+  const keys = document.querySelector<HTMLElement>('button[data-open-modal] > kbd');
+  if (keys) {
+    keys.dataset.keys = [...keys.children].map((k) => k.textContent).join(' ');
+    keys.setAttribute('aria-hidden', 'true');
+    keys.replaceChildren();
+  }
+
   // Starlight's own theme value and storage key, so its provider restores the choice before the first paint.
   document.querySelector('.tod')!.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
