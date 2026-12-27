@@ -60,10 +60,10 @@ On a creature, up to three small dots, then **+N**, are a roll call of its runni
 | State | The creature | What it means | What you do |
 | --- | --- | --- | --- |
 | Working | Lively | A turn is running. | Nothing. |
-| Waiting, shown as **needs you** | Glows | A permission request or a question is open. | Answer it. |
+| Waiting, shown as **needs you** | Glowing amber | A permission request or a question is open. | Answer it. |
 | Compacting | Lively | The agent is shortening its conversation to free up context. | Nothing. |
-| Idle | Resting | The turn is over. | Send the next prompt. |
-| Sleeping | Asleep | No events for 5 minutes. | Nothing. It wakes on the next event. |
+| Idle | Dim, resting | The turn is over. | Send the next prompt. |
+| Sleeping | Dark, asleep | No events for 5 minutes. | Nothing. It wakes on the next event. |
 
 <figure class="not-content">
 <svg role="img" viewBox="0 0 320 340" width="320" style="max-width:100%;height:auto;display:block;margin:0 auto" font-family="inherit">
@@ -118,7 +118,7 @@ The moves between them:
 
 ## Finished and failed {#finished}
 
-**done** and **failed** are not states. They are short readouts for a turn that ended. A small tick or cross then stays under the creature until you look, if the session is interactive and its terminal was not in front.
+**done** and **failed** are not states. They are short readouts for a turn that ended. A small tick (finished) or cross (failed) then stays under the creature until you look, if the session is interactive and its terminal was not in front.
 
 ## When a session goes away {#retire}
 
