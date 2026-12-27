@@ -24,7 +24,8 @@
   function want() {
     if (chapter === 's1') return answered ? 'done' : 'fleet';
     if (chapter === 's2') return leadNeeds() ? 'closed-needs' : shutScene();
-    if (chapter === 's3') return leadNeeds() ? 'ask' : answeredYes ? 'done' : 'refused';    if (chapter === 'hero' && waiting() && !intro && innerWidth > 1110) return 'fleet';   // the product shows itself
+    if (chapter === 's3') return leadNeeds() ? 'ask' : answeredYes ? 'done' : 'refused';
+    if (chapter === 'hero' && waiting() && !intro && innerWidth > 1110) return 'fleet';   // the product shows itself
     return shutScene();
   }
   function enter(c) {
@@ -38,7 +39,8 @@
     const early = intro, was = prev; let s = e.detail; held = true; heldAt = scrollY; intro = false;
     if (early && s === 'done') { s = 'fleet'; set(s); }   // opened before anyone needed you: show the one that does now
     prev = s;
-    if (was === 'ask' && (s === 'done' || s === 'refused')) return answer(s === 'done');    mood();
+    if (was === 'ask' && (s === 'done' || s === 'refused')) return answer(s === 'done');
+    mood();
   });
   const open = () => { held = true; heldAt = scrollY; set('ask'); mood(); };
   lead.addEventListener('click', () => { if (leadNeeds()) open(); });
