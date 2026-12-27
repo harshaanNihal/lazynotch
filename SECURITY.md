@@ -14,7 +14,7 @@ Only the latest version on the `planner` branch is supported. There is no self-u
 
 ## How downloads are signed
 
-lazyNotch has no paid Apple developer account, so releases are not notarized. They are signed with a self-signed certificate whose SHA-1 is `2333b02371cd5b34bf107bfb2b1b155feb8d30ea`.
+lazyNotch has no paid Apple developer account, so releases are not notarized. They are signed with a self-signed certificate whose SHA-1 is `dc51561ee4ef4028da747f723a5673deaebb0fe7`.
 
 The [install script](site/install.sh) downloads the zip from this repository's GitHub releases over HTTPS, then installs it only if:
 

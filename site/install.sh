@@ -11,7 +11,7 @@ SHA256=""
 URL=""
 
 # The certificate every lazyNotch release is signed with.
-CERT_SHA1="2333b02371cd5b34bf107bfb2b1b155feb8d30ea"
+CERT_SHA1="dc51561ee4ef4028da747f723a5673deaebb0fe7"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'lazyNotch was not installed: %s\n' "$*" >&2; exit 1; }
