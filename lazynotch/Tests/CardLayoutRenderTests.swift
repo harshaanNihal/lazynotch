@@ -226,6 +226,7 @@ final class CardLayoutRenderTests: XCTestCase {
             notchSize: CGSize(width: 185, height: 32), notchRect: CGRect(x: 400, y: 900, width: 185, height: 32),
             panelRect: CGRect(x: 250, y: 482, width: 488, height: 450)
         )
+        ClipStore.shared.start()
         fill("request")
         let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 860, height: 470), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
