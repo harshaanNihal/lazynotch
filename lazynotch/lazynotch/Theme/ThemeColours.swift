@@ -181,7 +181,10 @@ extension ThemePalette {
     static func warnings(overrides: ThemeOverrides, pack: ThemePack) -> [ThemeColourRole: [ThemeColourWarning]] {
         let chosen = Set(ThemeColourRole.editable.filter { overrides.colours?[$0.rawValue] != nil })
         guard !chosen.isEmpty else { return [:] }
-        let p = ResolvedTheme.resolve(pack: pack, overrides: overrides).palette
+        // Cards lift a weak ink until it reads; the warning is about the pick itself.
+        var asPicked = overrides
+        asPicked.layout = .standard
+        let p = ResolvedTheme.resolve(pack: pack, overrides: asPicked).palette
         var out: [ThemeColourRole: [ThemeColourWarning]] = [:]
         for role in chosen {
             var list: [ThemeColourWarning] = []

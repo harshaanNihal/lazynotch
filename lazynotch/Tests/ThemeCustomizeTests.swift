@@ -32,6 +32,7 @@ final class ThemeColourOverrideTests: XCTestCase {
     private func resolved(_ colours: [String: String]?, pack: ThemePack = .night) -> ThemePalette {
         var o = ThemeOverrides()
         o.colours = colours
+        o.layout = .standard // cards adjust weak inks, tested in CardLayoutTests
         return ResolvedTheme.resolve(pack: pack, overrides: o).palette
     }
 
