@@ -9,7 +9,7 @@ Every image in `Mascots.xcassets` and every drawing in this folder, with its sou
 | Go gopher, 2-bit sprite | `g2_idle`, `g2_run`, `g2_jump`, `g2_blink` (frames cut from the 2-bit sheet) | Egon Elbre; gopher designed by Renee French | Pixel art CC0; gopher design CC BY 4.0 | https://github.com/egonelbre/gophers/tree/master/animation/2bit-sprite |
 | Ferris the crab | `ferris_happy`, `ferris_gesture`, `ferris_plain` (SVG, cropped to the drawing) | Karen Rustad Tölva | CC0 | https://rustacean.net/ |
 | Bot, Owl | `MascotArt.swift` | Original drawings for lazyNotch | Same as the app | none |
-| Orb, Cat, Dog, Hamster faces | `MascotFace.swift` | Adapted from omarchy-agent-notch, (c) 2026 myzk | MIT (notice below) | https://github.com/GNSB/omarchy-agent-notch |
+| Orb, Cat, Dog, Hamster faces and their accessories | `MascotFace.swift`, `MascotAccessory.swift` | Adapted from omarchy-agent-notch, (c) 2026 myzk | MIT (notice below) | https://github.com/GNSB/omarchy-agent-notch |
 
 Notes:
 - Ferris is covered by CC0. The Rust logo is a separate trademark and is not used.

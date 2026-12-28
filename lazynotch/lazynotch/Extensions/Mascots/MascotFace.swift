@@ -44,15 +44,15 @@ enum MascotFaceArt {
         }
     }
 
-    private static func rgb(_ hex: UInt32) -> Color {
+    static func rgb(_ hex: UInt32) -> Color {
         Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 
-    private static let ink = rgb(0x141418)
+    static let ink = rgb(0x141418)
     private static let pink = rgb(0xF4A6B8)
     private static let brown = rgb(0x6B3F22)
 
-    private static func oval(_ cx: Double, _ cy: Double, _ w: Double, _ h: Double, rot: Double = 0) -> Path {
+    static func oval(_ cx: Double, _ cy: Double, _ w: Double, _ h: Double, rot: Double = 0) -> Path {
         Path(ellipseIn: CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h))
             .applying(CGAffineTransform(translationX: -cx, y: -cy).concatenating(CGAffineTransform(rotationAngle: rot))
                 .concatenating(CGAffineTransform(translationX: cx, y: cy)))
@@ -64,11 +64,12 @@ enum MascotFaceArt {
         return p
     }
 
-    private static func round(_ width: Double) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
+    static func round(_ width: Double) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
 
     /// Draws into a canvas centred on the mascot's `size` square.
     static func draw(
-        _ gc: GraphicsContext, canvas: CGSize, size: CGFloat, kind: MascotKind, look: Look, t: Double, gaze: CGPoint = .zero
+        _ gc: GraphicsContext, canvas: CGSize, size: CGFloat, kind: MascotKind, look: Look, t: Double,
+        gaze: CGPoint = .zero, accessory: MascotAccessory? = nil
     ) {
         let s = Double(size * bodyScale)
         var bobY = 0.0, lookX = 0.0, lookY = 0.0, tilt = 0.0, open = 1.0
@@ -102,11 +103,11 @@ enum MascotFaceArt {
             var ctx = layer
             ctx.translateBy(x: canvas.width / 2, y: (canvas.height + size) / 2 - s / 2 + bobY)
             ctx.rotate(by: .degrees(tilt))
-            paint(ctx, kind: kind, look: look, s: s, t: t, eyes: CGPoint(x: lookX, y: lookY), open: open)
+            paint(ctx, kind: kind, look: look, s: s, t: t, eyes: CGPoint(x: lookX, y: lookY), open: open, accessory: accessory)
         }
     }
 
-    private static func paint(_ ctx: GraphicsContext, kind: MascotKind, look: Look, s: Double, t: Double, eyes: CGPoint, open: Double) {
+    private static func paint(_ ctx: GraphicsContext, kind: MascotKind, look: Look, s: Double, t: Double, eyes: CGPoint, open: Double, accessory: MascotAccessory?) {
         let base = tint(kind)
         let happy = look == .done || look == .working
         drawBehind(ctx, kind: kind, s: s, t: t, base: base, happy: happy)
@@ -124,9 +125,12 @@ enum MascotFaceArt {
         drawFace(ctx, kind: kind, s: s, t: t, base: base, happy: happy)
 
         let cy = eyes.y + (look == .asleep ? s * 0.08 : s * 0.02)
+        let worn = CGPoint(x: eyes.x, y: cy)
+        if let accessory, accessory.sitsUnderEyes { accessory.draw(ctx, s: s, eyes: worn) }
         for side in [-1.0, 1.0] {
             drawEye(ctx, s: s, at: CGPoint(x: eyes.x + side * s * 0.17, y: cy), look: look, open: open)
         }
+        if let accessory, !accessory.sitsUnderEyes { accessory.draw(ctx, s: s, eyes: worn) }
     }
 
     private static func drawEye(_ ctx: GraphicsContext, s: Double, at c: CGPoint, look: Look, open: Double) {
@@ -252,13 +256,15 @@ enum MascotFaceArt {
 
     /// The farthest a face's art reaches from the body centre, up and to either side, in body diameters,
     /// across every look and frame: it includes the bob, the tilt and the swinging tail.
-    static func extent(_ kind: MascotKind) -> (up: CGFloat, side: CGFloat) {
-        switch kind {
+    static func extent(_ kind: MascotKind, wearing accessory: MascotAccessory? = nil) -> (up: CGFloat, side: CGFloat) {
+        let body: (up: CGFloat, side: CGFloat) = switch kind {
         case .faceCat: (0.74, 0.87)
         case .faceDog: (0.58, 0.80)
         case .faceHamster: (0.67, 0.56)
         default: (0.58, 0.51)
         }
+        guard let accessory else { return body }
+        return (max(body.up, accessory.extent.up), max(body.side, accessory.extent.side))
     }
 }
 
@@ -269,6 +275,7 @@ struct MascotFaceView: View {
     let look: MascotFaceArt.Look
     let size: CGFloat
     let still: Bool
+    let accessory: MascotAccessory?
 
     @State private var probe = ScreenProbe.Box()
 
@@ -278,7 +285,7 @@ struct MascotFaceView: View {
             let gaze = still ? .zero : probe.centre.map { MascotFaceArt.gaze(pointer: NSEvent.mouseLocation, centre: $0) } ?? .zero
             let t = still ? 0 : context.date.timeIntervalSinceReferenceDate
             Canvas { gc, canvas in
-                MascotFaceArt.draw(gc, canvas: canvas, size: size, kind: kind, look: look, t: t, gaze: gaze)
+                MascotFaceArt.draw(gc, canvas: canvas, size: size, kind: kind, look: look, t: t, gaze: gaze, accessory: accessory)
             }
             .frame(width: size * 3, height: size * 3)
         }

@@ -35,7 +35,7 @@ final class MascotDrawingTests: XCTestCase {
     }
 
     private func held(_ kind: MascotKind, _ mood: PetMood, size: CGFloat = 22, emotion: MascotEmotion.Kind = .neutral) -> some View {
-        MascotView(kind: kind, mood: mood, size: size, emotion: emotion, color: .green, eye: .black)
+        MascotView(kind: kind, mood: mood, size: size, emotion: emotion, color: .green, eye: .black, accessory: nil)
             .frame(width: size * 3, height: size * 3)
             .environment(\.isAnimationPaused, true)
     }
@@ -59,8 +59,8 @@ final class MascotDrawingTests: XCTestCase {
     func testExistingKindsKeepTheirRawValuesAndReach() {
         XCTAssertEqual(MascotKind.allCases.prefix(8).map(\.rawValue), ["claude", "codex", "devin", "gopherPixel", "gopher2bit", "ferris", "bot", "owl"])
         for kind in [MascotKind.bot, .owl] {
-            XCTAssertEqual(MascotView.spread(kind: kind, size: 15), 0)
-            XCTAssertEqual(MascotView.overhang(kind: kind, mood: .needsYou, size: 15), 0)
+            XCTAssertEqual(MascotView.spread(kind: kind, size: 15, accessory: .party), 0)
+            XCTAssertEqual(MascotView.overhang(kind: kind, mood: .needsYou, size: 15, accessory: .party), 0)
         }
     }
 
@@ -90,31 +90,60 @@ final class MascotDrawingTests: XCTestCase {
     }
 
     /// Every look, a few seconds of frames and the gaze extremes stay inside the reported overhang and spread.
-    func testReportedReachCoversEveryFrameOfEveryFace() throws {
+    func testReportedReachCoversEveryFrameOfEveryFaceWithEveryAccessory() throws {
+        let worn: [MascotAccessory?] = [nil] + MascotAccessory.allCases
         for kind in Self.faces {
-            for size in [CGFloat(15), 64] {
-                let union = try union(of: kind, size: size)
-                let over = MascotView.overhang(kind: kind, mood: .working, size: size)
-                let spread = MascotView.spread(kind: kind, size: size)
-                XCTAssertLessThanOrEqual(size - union.minY, over + 0.5, "\(kind) \(size) top")
-                XCTAssertLessThanOrEqual(size - union.minX, spread + 0.5, "\(kind) \(size) left")
-                XCTAssertLessThanOrEqual(union.maxX - 2 * size, spread + 0.5, "\(kind) \(size) right")
+            for accessory in worn {
+                for size in [CGFloat(15), 64] {
+                    let union = try union(of: kind, size: size, accessory: accessory)
+                    let over = MascotView.overhang(kind: kind, mood: .working, size: size, accessory: accessory)
+                    let spread = MascotView.spread(kind: kind, size: size, accessory: accessory)
+                    let name = "\(kind) \(accessory?.rawValue ?? "bare") \(size)"
+                    XCTAssertLessThanOrEqual(size - union.minY, over + 0.5, "\(name) top")
+                    XCTAssertLessThanOrEqual(size - union.minX, spread + 0.5, "\(name) left")
+                    XCTAssertLessThanOrEqual(union.maxX - 2 * size, spread + 0.5, "\(name) right")
+                }
             }
         }
     }
 
     /// The drawn bounds in a canvas three squares wide, the mascot's own square in the middle.
-    private func union(of kind: MascotKind, size: CGFloat) throws -> CGRect {
+    private func union(of kind: MascotKind, size: CGFloat, accessory: MascotAccessory?) throws -> CGRect {
         let frames = Canvas { gc, canvas in
             for look in Self.looks {
-                for step in 0..<40 {
+                for step in 0..<24 {
                     for gaze in [CGPoint.zero, CGPoint(x: -1, y: -0.2), CGPoint(x: 1, y: -0.2), CGPoint(x: 0, y: -1)] {
-                        MascotFaceArt.draw(gc, canvas: canvas, size: size, kind: kind, look: look, t: Double(step) * 0.17, gaze: gaze)
+                        MascotFaceArt.draw(
+                            gc, canvas: canvas, size: size, kind: kind, look: look, t: Double(step) * 0.29,
+                            gaze: gaze, accessory: accessory
+                        )
                     }
                 }
             }
         }
         return try bounds(frames.frame(width: size * 3, height: size * 3), scale: size < 30 ? 8 : 3)
+    }
+
+    func testAccessorySettingRoundTripsAndDefaultsToNone() {
+        let defaults = UserDefaults(suiteName: "mascot-accessory-\(UUID())")!
+        let settings = MascotSettings(defaults: defaults)
+        XCTAssertNil(settings.accessory)
+        for accessory in MascotAccessory.allCases {
+            XCTAssertFalse(accessory.displayName.isEmpty)
+            settings.setAccessory(accessory)
+            XCTAssertEqual(MascotSettings(defaults: defaults).accessory, accessory)
+        }
+        settings.setAccessory(nil)
+        XCTAssertNil(MascotSettings(defaults: defaults).accessory)
+    }
+
+    func testTheAccessoryPickerFollowsTheChosenFaces() {
+        let defaults = UserDefaults(suiteName: "mascot-face-\(UUID())")!
+        defaults.set(true, forKey: AppSettings.mascotsEnabledKey)
+        let settings = MascotSettings(defaults: defaults)
+        XCTAssertNil(settings.chosenFace)
+        settings.setChoice(.mascot(.faceCat), for: .codex)
+        XCTAssertEqual(settings.chosenFace, .faceCat)
     }
 
     // MARK: Contact sheets
@@ -127,6 +156,7 @@ final class MascotDrawingTests: XCTestCase {
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         for size in [CGFloat(64), 18] {
             try png(moodSheet(size: size)).write(to: out.appendingPathComponent("moods-\(Int(size)).png"))
+            try png(accessorySheet(size: size)).write(to: out.appendingPathComponent("accessories-\(Int(size)).png"))
         }
     }
 
@@ -148,9 +178,25 @@ final class MascotDrawingTests: XCTestCase {
         .background(.black)
     }
 
-    private func cell(_ kind: MascotKind, _ mood: PetMood, _ emotion: MascotEmotion.Kind, size: CGFloat) -> some View {
+    /// Faces down, accessories across, while working.
+    private func accessorySheet(size: CGFloat) -> some View {
+        Grid(horizontalSpacing: size * 0.7, verticalSpacing: size * 0.8) {
+            GridRow { ForEach(MascotAccessory.allCases) { Text($0.rawValue).font(.system(size: 8)).foregroundStyle(.gray) } }
+            ForEach(Self.faces) { kind in
+                GridRow {
+                    ForEach(MascotAccessory.allCases) { accessory in
+                        self.cell(kind, .working, .neutral, size: size, accessory: accessory)
+                    }
+                }
+            }
+        }
+        .padding(size)
+        .background(.black)
+    }
+
+    private func cell(_ kind: MascotKind, _ mood: PetMood, _ emotion: MascotEmotion.Kind, size: CGFloat, accessory: MascotAccessory? = nil) -> some View {
         let color = mood.bandColor(in: ResolvedTheme.resolve(pack: .night, overrides: ThemeOverrides(), increaseContrast: false).palette)
-        return MascotView(kind: kind, mood: mood, size: size, emotion: emotion, color: color, eye: .black)
+        return MascotView(kind: kind, mood: mood, size: size, emotion: emotion, color: color, eye: .black, accessory: accessory)
             .shadow(color: color.opacity(mood == .asleep ? 0.06 : 0.8), radius: size * 0.22, y: size * 0.066)
             .environment(\.isAnimationPaused, true)
     }

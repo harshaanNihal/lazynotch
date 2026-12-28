@@ -13,6 +13,8 @@ struct MascotView: View {
     /// The colour of their eyes and screen.
     var eye: Color = .black
     var thinking = false
+    /// What a face wears; other kinds ignore it.
+    var accessory: MascotAccessory? = MascotSettings.shared.accessory
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -41,7 +43,7 @@ struct MascotView: View {
         case .faceOrb, .faceCat, .faceDog, .faceHamster:
             MascotFaceView(
                 kind: kind, mood: mood, look: MascotFaceArt.look(mood: mood, emotion: emotion, thinking: thinking),
-                size: size, still: held || isAnimationPaused || mood == .asleep
+                size: size, still: held || isAnimationPaused || mood == .asleep, accessory: accessory
             )
         }
     }
@@ -61,12 +63,13 @@ struct MascotView: View {
     /// (63 rows against the 40-row idle body), so callers reserve this much headroom.
     static func overhang(
         kind: MascotKind, mood: PetMood, size: CGFloat,
-        emotion: MascotEmotion.Kind = .neutral, compacting: Bool = false
+        emotion: MascotEmotion.Kind = .neutral, compacting: Bool = false,
+        accessory: MascotAccessory? = MascotSettings.shared.accessory
     ) -> CGFloat {
         if kind.isFace {
             let s = size * MascotFaceArt.bodyScale
             // The body centre sits half a body above the bottom edge of the square.
-            return max(0, MascotFaceArt.extent(kind).up * s + s / 2 - size)
+            return max(0, MascotFaceArt.extent(kind, wearing: accessory).up * s + s / 2 - size)
         }
         guard let family = kind.upstreamFamily,
               let key = MascotSheets.upstreamKey(family: family, task: task(mood: mood, compacting: compacting), emotion: emotion),
