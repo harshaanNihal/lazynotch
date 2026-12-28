@@ -368,7 +368,7 @@ struct QuestionPromptView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(6 * panelScale)
         // Added lines in green are 4.26:1 on Daylight's well; its ground holds 4.9:1.
-        .background(ThemeStore.shared.resolved.colorScheme == .light ? ThemeStore.shared.resolved.palette.ground : boxFill)
+        .background(cardPage != nil || ThemeStore.shared.resolved.colorScheme == .light ? ThemeStore.shared.resolved.palette.ground : boxFill)
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(6)))
         .accessibilityElement(children: .contain)
     }

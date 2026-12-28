@@ -223,4 +223,4 @@ extension View {
 }
 
 /// A filled row or box standing out from a card.
-@MainActor var cardLift: Color { ThemeStore.shared.resolved.palette.inkPrimary.opacity(0.07) }
+@MainActor var cardLift: Color { ThemeStore.shared.resolved.palette.inkPrimary.opacity(CardMaterial.lift) }

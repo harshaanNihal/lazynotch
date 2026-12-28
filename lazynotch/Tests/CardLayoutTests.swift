@@ -135,15 +135,19 @@ final class CardLayoutTests: XCTestCase {
         XCTAssertEqual(HomeTime.short(since: now.addingTimeInterval(-7300), now: now, locale: en), "2h")
     }
 
-    /// Every ink on every theme's every material, which Mix your own can put together, with and without the card's light.
+    /// Every ink on every theme's every material, which Mix your own can put together, with and without the card's light, and on a raised row.
     func testInksKeepTheirContrastOnEveryCardMaterial() {
         var weak: Set<String> = []
         for pack in ThemePack.allPacks {
+            for layout in [PanelLayout.standard, .focusCard] {
+                let p = ResolvedTheme.resolve(pack: pack, overrides: ThemeOverrides(layout: layout)).palette
+                if ThemePalette.contrastRatio(p.promptBubbleInk, p.promptBubbleFill) < 4.5 { weak.insert("\(pack.id) \(layout) bubble") }
+            }
             for material in CardMaterial.allCases {
                 let p = ResolvedTheme.resolve(pack: pack, overrides: ThemeOverrides(material: material)).palette
                 for ground in material.grounds(p, isLight: ThemeTwins.isLight(pack)) {
                     let lit = pack.glow == .off ? [] : [p.needsYouFill, p.aliveFill, p.fault].map { ThemePalette.mix(ground, $0, CardSurface.glowOpacity) }
-                    for surface in [ground] + lit {
+                    for surface in [ground, ThemePalette.mix(ground, p.inkPrimary, CardMaterial.lift)] + lit {
                         for (name, ink) in [("primary", p.inkPrimary), ("secondary", p.inkSecondary), ("dim", p.inkDimText), ("alive", p.aliveInk), ("needsYou", p.needsYouInk), ("fault", p.fault)] {
                             let ratio = ThemePalette.contrastRatio(ink, surface)
                             if ratio < 4.5 { weak.insert("\(pack.id) \(material.rawValue) \(name) \(String(format: "%.2f", ratio))") }

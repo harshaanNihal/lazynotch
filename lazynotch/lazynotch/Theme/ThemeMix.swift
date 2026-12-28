@@ -22,6 +22,9 @@ struct ThemeMix: Codable, Identifiable, Equatable, Sendable {
     var size: PanelSize?
 
     var selection: ThemeSelection { ThemeSelection(packId: packId, overrides: overrides) }
+
+    /// Whether a panel of this size is the saved one. A theme saved without a size, or a caller without one, doesn't ask.
+    func fits(_ shown: PanelSize?) -> Bool { size == nil || shown == nil || size == shown }
 }
 
 @Observable
@@ -46,19 +49,26 @@ final class ThemeMixStore {
         self.defaults = defaults
         // A mix whose pack is gone (a removed or renamed pack) can't be drawn, so it is dropped.
         self.mixes = (defaults.decoded([ThemeMix].self, forKey: AppSettings.themeMixesKey) ?? [])
-            .filter { ThemePack.pack(id: $0.packId) != nil }
+            .compactMap { mix in
+                guard let pack = ThemePack.pack(id: mix.packId) else { return nil }
+                var mix = mix
+                // A pack's own window can change in an update, and what equals it now is no longer an edit.
+                mix.overrides = mix.overrides.normalized(for: pack)
+                return mix
+            }
     }
 
-    func mix(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots? = nil) -> ThemeMix? {
-        let same = mixes.filter { $0.packId == pack.id && $0.overrides == overrides }
+    func mix(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots? = nil, size: PanelSize? = nil) -> ThemeMix? {
+        let same = mixes.filter { $0.packId == pack.id && $0.overrides == overrides && $0.fits(size) }
         guard let mascots else { return same.first }
         return same.first { $0.mascots == mascots } ?? same.first { $0.mascots == nil }
     }
 
     /// The saved theme that already holds all of this. One saved without mascots doesn't hold a picked mascot.
-    func saved(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots?) -> ThemeMix? {
+    func saved(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots?, size: PanelSize? = nil) -> ThemeMix? {
         mixes.first {
             $0.packId == pack.id && $0.overrides == overrides && ($0.mascots ?? ThemeMascots()) == (mascots ?? ThemeMascots())
+                && $0.fits(size)
         }
     }
 
@@ -67,7 +77,7 @@ final class ThemeMixStore {
     func save(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots? = nil, size: PanelSize? = nil) -> ThemeMix? {
         let overrides = overrides.normalized(for: pack)
         guard !overrides.isEmpty || (mascots ?? ThemeMascots()) != ThemeMascots(),
-              saved(pack: pack, overrides: overrides, mascots: mascots) == nil else { return nil }
+              saved(pack: pack, overrides: overrides, mascots: mascots, size: size) == nil else { return nil }
         let base = String(localized: "My \(pack.displayName)")
         var name = base
         var n = 2

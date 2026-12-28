@@ -147,8 +147,10 @@ final class ThemeStore {
         let storedPackId = defaults.decoded(String.self, forKey: AppSettings.themePackIdKey)
             ?? defaults.string(forKey: AppSettings.themePackIdKey)
             ?? ThemePack.night.id
-        let storedOverrides = defaults.decoded(ThemeOverrides.self, forKey: AppSettings.themeOverridesKey)
+        var storedOverrides = defaults.decoded(ThemeOverrides.self, forKey: AppSettings.themeOverridesKey)
             ?? ThemeOverrides()
+        // A pack's own window can change in an update, and what equals it now is no longer an edit.
+        if let pack = ThemePack.pack(id: storedPackId) { storedOverrides = storedOverrides.normalized(for: pack) }
 
         let effectivePackId: String
         let effectiveOverrides: ThemeOverrides

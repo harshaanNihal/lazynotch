@@ -203,7 +203,7 @@ struct ThemeMixView: View {
         let isMixed = !store.overrides.isEmpty || mascots != ThemeMascots()
         if isMixed {
             HStack(spacing: 14 * panelScale) {
-                if let saved = ThemeMixStore.shared.saved(pack: pack, overrides: store.overrides, mascots: mascots) {
+                if let saved = ThemeMixStore.shared.saved(pack: pack, overrides: store.overrides, mascots: mascots, size: store.resolved.size) {
                     Text("Saved as \(saved.name)").panelFont(size: 11).foregroundColor(TerminalColors.secondaryText)
                 } else {
                     PanelTextAction(title: "Save as preset", role: .alive, size: .small) {

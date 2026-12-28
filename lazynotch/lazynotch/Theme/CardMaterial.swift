@@ -41,11 +41,12 @@ nonisolated enum CardMaterial: String, Codable, CaseIterable, Equatable, Sendabl
         }
     }
 
-    /// `palette` with its small-text inks strong enough for these cards, lit from below or not.
+    /// `palette` with its small-text inks strong enough for these cards, lit from below or not, and for the raised rows on them.
     @MainActor
     func legible(_ palette: ThemePalette, isLight: Bool) -> ThemePalette {
         let plain = grounds(palette, isLight: isLight)
-        let lit = [palette.needsYouFill, palette.aliveFill, palette.fault].flatMap { light in
+        let raised = plain.map { ThemePalette.mix($0, palette.inkPrimary, Self.lift) }
+        let lit = raised + [palette.needsYouFill, palette.aliveFill, palette.fault].flatMap { light in
             plain.map { ThemePalette.mix($0, light, CardSurface.glowOpacity) }
         }
         func strong(_ ink: Color) -> Color {
@@ -60,10 +61,14 @@ nonisolated enum CardMaterial: String, Codable, CaseIterable, Equatable, Sendabl
         p.aliveInk = strong(p.aliveInk)
         p.needsYouInk = strong(p.needsYouInk)
         p.fault = strong(p.fault)
+        // A bubble in the card's own colour would leave the user's message floating.
+        if p.promptBubbleFill == p.well { p.promptBubbleFill = ThemePalette.mix(p.well, p.inkPrimary, 0.12) }
         return p
     }
 
     static let screenFill = 0.6
+    /// How much ink a raised row on a card is mixed with (`cardLift`).
+    static let lift = 0.07
     static let flapLift = 0.03
 }
 
@@ -130,7 +135,8 @@ struct CardSurface: View {
                 shape.strokeBorder(Color.black.opacity(0.35), lineWidth: 1)
             }
             if let glow, theme.glow != .off {
-                shape.fill(LinearGradient(colors: [glow.opacity(Self.glowOpacity), glow.opacity(0)], startPoint: .bottom, endPoint: .center))
+                let outline = theme.material == .cut ? AnyShape(CutCorners(cut: 16)) : AnyShape(shape)
+                outline.fill(LinearGradient(colors: [glow.opacity(Self.glowOpacity), glow.opacity(0)], startPoint: .bottom, endPoint: .center))
             }
         }
     }

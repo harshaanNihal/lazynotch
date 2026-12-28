@@ -67,9 +67,10 @@ extension PanelRoute {
     var showsPageTabs: Bool { !isUsage }
 
     /// Esc steps out of a Settings sub-screen or usage first; otherwise it closes the panel.
-    var escapeStepsBack: Bool {
+    /// `menuBeside`: the Settings menu stands beside its pages, so a page of the menu is no step down.
+    func escapeStepsBack(menuBeside: Bool = false) -> Bool {
         switch self {
-        case .settings(let path, _): !path.isEmpty
+        case .settings(let path, _): path.count > (menuBeside ? 1 : 0)
         case .usage: true
         default: false
         }
@@ -116,7 +117,7 @@ struct PanelNavigation: Equatable {
 
     /// Back, Cmd-[ and Esc-with-something-to-step-out-of. True means the caller clears the store selection.
     @discardableResult
-    mutating func back() -> Bool {
+    mutating func back(menuBeside: Bool = false) -> Bool {
         switch route {
         case .fleet, .aux:
             return false
@@ -128,7 +129,7 @@ struct PanelNavigation: Equatable {
         case .usage(_, let base):
             route = base.route
         case .settings(let path, let base):
-            route = path.isEmpty ? base.route : .settings(Array(path.dropLast()), over: base)
+            route = path.count <= (menuBeside ? 1 : 0) ? base.route : .settings(Array(path.dropLast()), over: base)
         }
         return false
     }

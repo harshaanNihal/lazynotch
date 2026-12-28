@@ -5,8 +5,9 @@ import SwiftUI
 struct ThemeStage: View {
     let theme: ResolvedTheme
     static let height: CGFloat = 126
-    /// Every window is drawn at its real size and scaled by the same amount, so a wider one is seen to be wider.
-    private static let scale: CGFloat = 0.44
+    /// Every window is drawn at its real size and scaled by the same amount, so a wider one is seen to be wider. The widest just fits
+    /// a settings card at Normal and Expanded.
+    private static let scale: CGFloat = 0.4
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

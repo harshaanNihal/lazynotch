@@ -10,7 +10,9 @@ struct ThemesSettingsView: View {
         let mascots: ThemeMascots
     }
 
-    @State private var tab = Tab.presets
+    /// Changing the size or the window rebuilds the page, which must not leave Mix your own.
+    @MainActor private static var lastTab = Tab.presets
+    @State private var tab = Self.lastTab
     @State private var undo: Before?
     /// The saved theme the last delete removed, so it can be put back. The selection needs no restoring: it is the
     /// pack plus overrides, so the card is selected again as soon as it returns.
@@ -53,6 +55,7 @@ struct ThemesSettingsView: View {
             case .mix: ThemeMixView(onSave: { tab = .presets })
             }
         }
+        .onChange(of: tab) { _, now in Self.lastTab = now }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
@@ -119,7 +122,7 @@ struct ThemesSettingsView: View {
         let replacesEdits = store.hasEdits && (store.showsTwin || activeMix(store) == nil)
         ThemeStore.shared.apply(mix)
         if let mascots = mix.mascots { Extensions.mascots.restore(mascots) }
-        undo = replacesEdits || Extensions.mascots.snapshot != before.mascots ? before : nil
+        undo = replacesEdits || Extensions.mascots.snapshot != before.mascots || store.size != before.theme.size ? before : nil
     }
 
     private func followToggle(_ store: ThemeStore) -> some View {
@@ -144,7 +147,7 @@ struct ThemesSettingsView: View {
 
     /// The saved mix the shown pack and overrides amount to, so one card carries the selection, not two.
     private func activeMix(_ store: ThemeStore) -> ThemeMix? {
-        mixStore.mix(pack: store.currentPack, overrides: store.overrides, mascots: Extensions.mascots.snapshot)
+        mixStore.mix(pack: store.currentPack, overrides: store.overrides, mascots: Extensions.mascots.snapshot, size: store.resolved.size)
     }
 
     private func mixCard(_ mix: ThemeMix, index: Int, store: ThemeStore) -> some View {

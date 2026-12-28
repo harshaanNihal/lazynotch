@@ -220,13 +220,13 @@ final class PanelRouteTests: XCTestCase {
     func testEscOnSettingsRootCollapsesAndOnSubScreenPops() {
         var n = onSession
         n.openSettings(keepingSession: true)
-        XCTAssertFalse(n.route.escapeStepsBack)
+        XCTAssertFalse(n.route.escapeStepsBack())
         n.setSettingsPath([.appearance])
-        XCTAssertTrue(n.route.escapeStepsBack)
+        XCTAssertTrue(n.route.escapeStepsBack())
         n.back()
-        XCTAssertFalse(n.route.escapeStepsBack)
-        XCTAssertTrue(nav { $0.openUsage(ring) }.route.escapeStepsBack)
-        XCTAssertFalse(onSession.route.escapeStepsBack)
+        XCTAssertFalse(n.route.escapeStepsBack())
+        XCTAssertTrue(nav { $0.openUsage(ring) }.route.escapeStepsBack())
+        XCTAssertFalse(onSession.route.escapeStepsBack())
     }
 
     func testFooterUsageFromSessionThenBackReturnsToTheFeed() {
@@ -385,5 +385,20 @@ final class PanelDecisionsTests: XCTestCase {
         XCTAssertFalse(PanelRoute.fleet.showsMusicStrip(sessionCount: 1))  // a lone session's detail shows on .fleet
         XCTAssertFalse(PanelRoute.session.showsMusicStrip(sessionCount: 3))
         XCTAssertFalse(PanelRoute.hookless(memberId: "h").showsMusicStrip(sessionCount: 3))
+    }
+
+    /// With the menu beside the page, each page of the menu is a first page.
+    func testThePagesOfTheMenuAreNoStepDownWhenItStandsBesideThem() {
+        var n = PanelNavigation()
+        n.openSettings(keepingSession: false)
+        n.setSettingsPath([.appearance])
+        XCTAssertFalse(n.route.escapeStepsBack(menuBeside: true))
+        XCTAssertTrue(n.route.escapeStepsBack())
+        n.setSettingsPath([.appearance, .themes])
+        XCTAssertTrue(n.route.escapeStepsBack(menuBeside: true))
+        n.back(menuBeside: true)
+        XCTAssertEqual(n.route.settingsPath, [.appearance])
+        n.back(menuBeside: true)
+        XCTAssertEqual(n.route, .fleet)
     }
 }

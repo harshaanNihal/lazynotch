@@ -19,6 +19,7 @@ extension ThemePack {
             band: ThemePack.clawdius.palette
         )
         palette.promptBubbleFill = palette.well
+        palette.promptBubbleInk = palette.inkPrimary
 
         return ThemePack(
             id: "clawdius-light",

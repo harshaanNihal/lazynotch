@@ -542,7 +542,7 @@ struct NotchContentView: View {
             // A pending request is denied by its own control or Cmd-Delete, never here.
             switch Self.collapseAnswer(
                 isClose: note.object as? String == NotchPanel.closeRequest,
-                stepsBack: nav.route.escapeStepsBack, isFloating: panelManager.isFloating
+                stepsBack: nav.route.escapeStepsBack(menuBeside: PanelSettingsView.hasMenuBeside), isFloating: panelManager.isFloating
             ) {
             case .goBack: goBack()
             case .close: panelManager.collapse()
@@ -827,7 +827,7 @@ struct NotchContentView: View {
     #endif
 
     private func goBack() {
-        if nav.back() { sessionStore.clearSelectedSession() }
+        if nav.back(menuBeside: PanelSettingsView.hasMenuBeside) { sessionStore.clearSelectedSession() }
     }
 
     static func auxPage(forRoute route: String) -> AuxPage? {

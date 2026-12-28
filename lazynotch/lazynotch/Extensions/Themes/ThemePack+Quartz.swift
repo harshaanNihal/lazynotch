@@ -22,6 +22,7 @@ extension ThemePack {
         palette.bandAlive = ThemePack.prism.palette.bandAlive
         palette.bandSlateDeep = ThemePack.prism.palette.bandSlateDeep
         palette.promptBubbleFill = palette.well
+        palette.promptBubbleInk = palette.inkPrimary
 
         return ThemePack(
             id: "quartz",

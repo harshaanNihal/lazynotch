@@ -484,7 +484,10 @@ struct ExpandedPanelView: View {
     private func cardPages(members: [FlockMember], banners: [MergeGuard.Collision]) -> some View {
         let bottom = 16 * panelScale
         return VStack(alignment: .leading, spacing: 0) {
-            CardTabRow(selection: cardTab, members: members, openConversation: openConversation, open: openCardTab)
+            CardTabRow(
+                selection: cardTab, isHome: nav.route == .fleet, members: members, openMember: openMemberId,
+                openConversation: openConversation, open: openCardTab
+            )
                 // The first tab's icon, not its background, lines up with the cards.
                 .padding(.leading, -4 * panelScale)
                 .panelContentInset()
@@ -512,6 +515,14 @@ struct ExpandedPanelView: View {
 
     private var cardTab: CardTabRow.Tab? {
         nav.route.isSettings ? nil : nav.route.isUsage ? .usage : .page(auxPage)
+    }
+
+    private var openMemberId: String? {
+        switch nav.route {
+        case .session: selectedFlockMemberId
+        case .hookless(let id): id
+        default: nil
+        }
     }
 
     private var cardPageId: String {
@@ -548,10 +559,7 @@ struct ExpandedPanelView: View {
             CardSplit(fills: true, sideIsCard: false, hasSide: members.count > 1 && ThemeStore.shared.resolved.size.sideWidth != nil) {
                 activityContent(hasMembers: !members.isEmpty)
             } side: {
-                ScrollView(showsIndicators: false) {
-                    AgentChips(members: members, selectedId: selectedFlockMemberId, onPick: openConversation)
-                }
-                .scrollBounceBehavior(.basedOnSize)
+                sideChips(members)
             }
             .panelContentInset()
         case .hookless:
@@ -559,7 +567,7 @@ struct ExpandedPanelView: View {
                 CardSplit(fills: true, sideIsCard: false, hasSide: members.count > 1 && ThemeStore.shared.resolved.size.sideWidth != nil) {
                     HooklessAgentDetailView(target: target).id(target.memberId)
                 } side: {
-                    AgentChips(members: members, selectedId: target.memberId, onPick: openConversation)
+                    sideChips(members)
                 }
                 .panelContentInset()
             }
@@ -578,6 +586,13 @@ struct ExpandedPanelView: View {
         case .settings:
             PanelSettingsView(path: Binding(get: { nav.route.settingsPath }, set: { nav.setSettingsPath($0) }))
         }
+    }
+
+    private func sideChips(_ members: [FlockMember]) -> some View {
+        ScrollView(showsIndicators: false) {
+            AgentChips(members: members, selectedId: openMemberId, onPick: openConversation)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func homePage(members: [FlockMember], banners: [MergeGuard.Collision]) -> some View {

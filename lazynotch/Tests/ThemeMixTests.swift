@@ -128,4 +128,22 @@ final class ThemeMixTests: XCTestCase {
         let heights = [ids[ids.count - 1]: CGFloat(40), ids[ids.count - 2]: 30]
         XCTAssertEqual(ThemesSettingsView.rowBodyHeight(index: ids.count - 1, ids: ids, heights: heights), 40)
     }
+
+    func testAnotherSizeIsNotTheSavedTheme() throws {
+        let square = ThemeOverrides(corners: .square)
+        let (store, _) = makeStore()
+        let large = try XCTUnwrap(store.save(pack: .night, overrides: square, size: .large))
+        XCTAssertEqual(store.saved(pack: .night, overrides: square, mascots: nil, size: .large), large)
+        XCTAssertNil(store.mix(pack: .night, overrides: square, size: .normal))
+        XCTAssertEqual(store.save(pack: .night, overrides: square, size: .normal)?.name, "My Night 2")
+    }
+
+    /// Night's own window became the focus card, so a saved pick of it is no edit any more.
+    func testAStoredPickOfWhatIsNowTheThemesOwnIsNoEdit() {
+        let (_, defaults) = makeStore()
+        defaults.setEncoded(ThemeOverrides(layout: .focusCard), forKey: AppSettings.themeOverridesKey)
+        defaults.setEncoded([ThemeMix(id: "a", name: "My Night", packId: "night", overrides: ThemeOverrides(corners: .square, layout: .focusCard))], forKey: AppSettings.themeMixesKey)
+        XCTAssertTrue(ThemeStore(defaults: defaults, environment: [:], observesSystemAppearance: false).overrides.isEmpty)
+        XCTAssertEqual(ThemeMixStore(defaults: defaults).mixes.first?.overrides, ThemeOverrides(corners: .square))
+    }
 }

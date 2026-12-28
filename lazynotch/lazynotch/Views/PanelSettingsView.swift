@@ -64,6 +64,12 @@ struct PanelSettingsView: View {
         self.sessionStore = sessionStore ?? .shared
     }
 
+    /// Whether the menu stands beside the pages, rather than being the first one.
+    static var hasMenuBeside: Bool {
+        let theme = ThemeStore.shared.resolved
+        return theme.layout.usesCards && theme.size.sideWidth != nil
+    }
+
     var body: some View {
         Group {
             if cardPage == nil {

@@ -83,7 +83,11 @@ struct CardTabRow: View {
     }
 
     let selection: Tab?
+    /// Fleet's own page, which already leads with who needs you. A conversation keeps Fleet selected but is not it.
+    let isHome: Bool
     let members: [FlockMember]
+    /// The agent whose conversation is open: its request is on screen.
+    let openMember: String?
     /// The conversation of the agent that has waited longest, from any page but Fleet.
     let openConversation: (String) -> Void
     let open: (Tab) -> Void
@@ -171,8 +175,8 @@ struct CardTabRow: View {
 
     @ViewBuilder
     private func trailing(short: Bool) -> some View {
-        let waiting = members.filter { $0.mood == .needsYou }
-        if selection == .page(nil) || waiting.isEmpty {
+        let waiting = members.filter { $0.mood == .needsYou && $0.id != openMember }
+        if isHome || waiting.isEmpty {
             if !short, let summary = Self.summary(members.map(\.mood)) {
                 Text(summary)
                     .panelFont(size: 11, weight: .medium)
