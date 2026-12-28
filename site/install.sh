@@ -6,9 +6,9 @@
 set -u
 
 # Written by scripts/release.sh. Empty until the first release.
-VERSION="0.33.0"
-SHA256="fe99cd73d40b6397f1038e3975d9ac5aefd58afcfbab2d1fcbc708b0bb7212af"
-URL="https://github.com/harshaanNihal/lazynotch/releases/download/v0.33.0/lazynotch-0.33.0.zip"
+VERSION="0.34.0"
+SHA256="b7db308b93e945b30147f4aee859d31c3f8f05b37cb147d0ebede27c630de671"
+URL="https://github.com/harshaanNihal/lazynotch/releases/download/v0.34.0/lazynotch-0.34.0.zip"
 
 # The certificate every lazyNotch release is signed with.
 CERT_SHA1="dc51561ee4ef4028da747f723a5673deaebb0fe7"
