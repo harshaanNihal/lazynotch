@@ -166,16 +166,40 @@ struct HomeCreature: View {
     let size: CGFloat
     /// Air above for a mark or a hat, so a large creature stays inside its card.
     var headroom: CGFloat = 0
+    /// Busy with no tool running: it is thinking.
+    var thinking = false
+    /// Its limit is nearly used up.
+    var sweating = false
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         GlowPet(
             mood: member.mood, size: size * panelScale, glowSpread: 0.2, label: member.title,
-            waitingSince: member.waitingSince, mascotSlot: member.mascotSlot, emotion: member.emotion, compacting: member.compacting
+            waitingSince: member.waitingSince, mascotSlot: member.mascotSlot, emotion: emotion, compacting: member.compacting,
+            thinking: thinking, sweating: sweating, tint: unseenTint, badgeScale: size > 30 ? 0.6 : 1
         )
-        .frame(width: size * 1.25 * panelScale, height: size * 1.2 * panelScale)
+        .frame(width: size * 1.25 * panelScale, height: size * 1.2 * panelScale, alignment: .bottom)
         .padding(.top, headroom * panelScale)
         .accessibilityHidden(true)
+    }
+
+    private var unseenTint: Color? {
+        let palette = ThemeStore.shared.resolved.palette
+        return switch member.moment {
+        case .finished: palette.aliveFill
+        case .failed: palette.fault
+        default: nil
+        }
+    }
+
+    /// An unseen finish shows on the face even while Claude's own mood reading is off.
+    private var emotion: MascotEmotion.Kind {
+        guard member.emotion == .neutral else { return member.emotion }
+        return switch member.moment {
+        case .finished: .happy
+        case .failed: .sad
+        default: .neutral
+        }
     }
 }
 
@@ -235,6 +259,12 @@ extension HomeMoment {
 
 /// What an agent's card says under its name.
 enum HomeText {
+    static func isThinking(_ session: SessionData?) -> Bool { session.map { $0.isProcessing && $0.runningToolName == nil } ?? false }
+
+    static func isNearLimit(_ session: SessionData?, windows: [UsageWindow]) -> Bool {
+        windows.contains { $0.source == session?.provider && !$0.isStale && $0.percentage >= ThemePalette.usageCriticalPercent }
+    }
+
     /// The reply it ended on, else its last prompt; plain text in one paragraph.
     static func body(session: SessionData?, member: FlockMember) -> String? {
         guard let session else { return member.caption }

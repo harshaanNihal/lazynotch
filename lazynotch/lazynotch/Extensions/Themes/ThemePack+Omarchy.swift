@@ -31,6 +31,7 @@ extension ThemePack {
             colorScheme: nil,
             twinId: nil,
             moments: [],
+            mascot: .faceOrb,
             layout: .focusCard
         )
     }()

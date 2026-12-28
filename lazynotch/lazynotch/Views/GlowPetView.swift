@@ -27,6 +27,13 @@ struct GlowPet: View {
     var mascotSlot: MascotSlot? = nil
     var emotion: MascotEmotion.Kind = .neutral
     var compacting = false
+    /// The faces and the crab show these; every other creature ignores them.
+    var thinking = false
+    var sweating = false
+    /// A drawn mascot's colour when the moment says more than the mood, like an unseen finish.
+    var tint: Color? = nil
+    /// The badge's size as a fraction of the creature's; a large creature needs a smaller one.
+    var badgeScale: CGFloat = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -51,7 +58,7 @@ struct GlowPet: View {
         switch theme == nil ? MascotSettings.shared.choice(for: mascotSlot, inNotch: onBand) : .theme {
         case .mascot(let kind): return Look(theme: base, mascot: kind)
         case .avatar(let style): return Look(theme: base.withAvatar(style), mascot: nil)
-        case .theme: return Look(theme: base, mascot: nil)
+        case .theme: return Look(theme: base, mascot: base.mascot)
         }
     }
 
@@ -197,6 +204,7 @@ struct GlowPet: View {
         let motion = theme.motion
         let calm = reduceMotion || isAnimationPaused
         let ownsAlert = mascot?.drawsOwnAlert == true
+        let badgeSize = size * badgeScale
 
         let bobMotion = Self.bob(for: motion)
         let bob: CGFloat = mood == .needsYou && !ownsAlert && !Self.isLongWait(since: waitingSince, at: Date(timeIntervalSinceReferenceDate: t)) ? CGFloat(-bobMotion.amplitude * sin(t * 2 * .pi / bobMotion.period)) * size / 22 : 0
@@ -239,14 +247,14 @@ struct GlowPet: View {
                 Group {
                     if needsYouCount > 1 {
                         Text("\(min(needsYouCount, 9))")
-                            .font(typography.font(size: size * 0.4, weight: .black))
+                            .font(typography.font(size: badgeSize * 0.4, weight: .black))
                     } else {
                         Image(systemName: "exclamationmark")
-                            .font(typography.font(size: size * 0.36, weight: .black))
+                            .font(typography.font(size: badgeSize * 0.36, weight: .black))
                     }
                 }
                     .foregroundStyle(accentForeground)
-                    .frame(width: size * 0.52, height: size * 0.52)
+                    .frame(width: badgeSize * 0.52, height: badgeSize * 0.52)
                     .background {
                         // Knocks the badge out of the creature so the two stay separate at 15pt.
                         if ringColor == nil { Circle().fill(surface).padding(-1) }
@@ -260,7 +268,7 @@ struct GlowPet: View {
                     .overlay {
                         if let waitingSince {
                             BlockedArc(since: waitingSince, color: badgeColor)
-                                .padding(-(size * 0.1 + 1))
+                                .padding(-(badgeSize * 0.1 + 1))
                         }
                     }
                     .opacity(style == .monogram || style == .sunDisc ? beat.badge : 1)
@@ -417,10 +425,12 @@ struct GlowPet: View {
     private func mascotFace(_ kind: MascotKind, _ theme: ResolvedTheme, at t: Double) -> some View {
         let palette = theme.palette
         let color = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
-        return MascotView(
+        var mascot = MascotView(
             kind: kind, mood: mood, size: size, emotion: emotion, compacting: compacting,
-            palette: palette, onBand: onBand
+            palette: palette, onBand: onBand, thinking: thinking, sweating: sweating
         )
+        if let tint { mascot.color = tint }
+        return mascot
         .shadow(color: color.opacity(glowOpacity(mood, glow: theme.glow, at: t)), radius: size * glowSpread, y: size * glowSpread * 0.3)
     }
 

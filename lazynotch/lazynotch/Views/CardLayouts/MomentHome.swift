@@ -28,7 +28,10 @@ struct MomentHome: View {
 
     private var momentCard: some View {
         HStack(alignment: .top, spacing: look.space(18) * panelScale) {
-            HomeCreature(member: lead, size: look == .dense ? 48 : 66, headroom: look == .dense ? 8 : 14)
+            HomeCreature(
+                member: lead, size: look == .dense ? 48 : 66, headroom: look == .dense ? 8 : 14,
+                thinking: HomeText.isThinking(session), sweating: HomeText.isNearLimit(session, windows: windows)
+            )
             VStack(alignment: .leading, spacing: look.space(8) * panelScale) {
                 if let session, !session.pendingQuestions.isEmpty {
                     SessionRequestCard(session: session, sessionStore: sessionStore)
@@ -127,7 +130,7 @@ private struct RailAgent: View {
                                 .padding(.horizontal, 4 * panelScale)
                                 .background(palette.ground, in: Capsule())
                                 .fixedSize()
-                                .offset(x: 15 * panelScale, y: -1 * panelScale)
+                                .offset(x: 21 * panelScale, y: -4 * panelScale)
                         }
                     }
                 Text(member.title)

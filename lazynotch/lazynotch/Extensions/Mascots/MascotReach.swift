@@ -40,9 +40,14 @@ extension MascotView {
 }
 
 extension MascotSettings {
-    /// The spread of the creature an ear shows for `provider`, zero for the theme's own creature.
+    /// The spread of the creature an ear shows for `provider`, zero for one drawn inside its square.
     func earSpread(provider: AgentProvider?, size: CGFloat) -> CGFloat {
-        guard case .mascot(let kind) = choice(for: provider.map(MascotSlot.init), inNotch: true) else { return 0 }
-        return MascotView.spread(kind: kind, size: size, accessory: accessory)
+        let own: MascotKind? = switch choice(for: provider.map(MascotSlot.init), inNotch: true) {
+        case .mascot(let kind): kind
+        case .theme: ThemeStore.shared.resolved.mascot
+        case .avatar: nil
+        }
+        guard let own else { return 0 }
+        return MascotView.spread(kind: own, size: size, accessory: accessory)
     }
 }

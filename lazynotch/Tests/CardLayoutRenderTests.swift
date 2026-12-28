@@ -110,8 +110,14 @@ final class CardLayoutRenderTests: XCTestCase {
                 for scene in ["one", "eight", "request", "finished", "empty"] {
                     fill(scene)
                     let roster = FlockRoster(sessionStore: store, showHooklessAgents: false, readHooklessAgentActivity: false)
+                    // No slot: this Mac's own Mascots settings stay out of the pictures.
+                    let members = roster.makeFlockMembers(collisions: []).map { member in
+                        var member = member
+                        member.mascotSlot = nil
+                        return member
+                    }
                     let home = PanelHome(
-                        layout: pack.layout, members: roster.makeFlockMembers(collisions: []), sessionStore: store,
+                        layout: pack.layout, members: members, sessionStore: store,
                         windows: scene == "finished" ? [] : windows, readHooklessAgentActivity: false,
                         actions: HomeActions(openConversation: { _ in }, openPage: { _ in }, openUsage: { _ in }, openProviders: {})
                     )

@@ -31,6 +31,7 @@ extension ThemePack {
             colorScheme: nil,
             twinId: "clawdius-light",
             moments: [],
+            mascot: .crab,
             layout: .moment
         )
     }()

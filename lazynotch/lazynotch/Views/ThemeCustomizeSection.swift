@@ -9,7 +9,7 @@ struct ThemeCustomizeSection: View {
         let store = ThemeStore.shared
         let pack = store.currentPack
         let live = store.resolved
-        let avatarOptions = AvatarStyle.allCases.filter { pack.creature != nil || $0 != pack.avatar }
+        let avatarOptions = AvatarStyle.allCases.filter { pack.creatureLabel != nil || $0 != pack.avatar }
 
         let mascotsOn = MascotSettings.shared.showsMascots
         let mascotsName = Extensions.feature(.mascots)?.name ?? String(localized: "Mascots")
@@ -37,7 +37,7 @@ struct ThemeCustomizeSection: View {
             }
 
             CustomizeRow(
-                title: "Avatar", defaultName: pack.creature?.label ?? pack.avatar.label, options: avatarOptions,
+                title: "Avatar", defaultName: pack.creatureLabel ?? pack.avatar.label, options: avatarOptions,
                 field: \.avatar, pending: $pending, name: { $0.label },
                 hint: mascotsOn ? "Agent mascots are on, so live sessions show mascots." : nil,
                 dimmed: mascotsOn,
@@ -52,6 +52,7 @@ struct ThemeCustomizeSection: View {
                     // The pack's own creature or avatar, in the live colours, so Default is drawn like the styles beside it.
                     var own = live.withAvatar(pack.avatar)
                     own.creature = pack.creature
+                    own.mascot = pack.mascot
                     return AnyView(GlowPet(mood: .working, size: 16, theme: own, label: "A"))
                 }()
             )

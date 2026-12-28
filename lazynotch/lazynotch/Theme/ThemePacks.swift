@@ -24,6 +24,10 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     var creature: ThemeCreature? = nil
     /// Optional card/well framing rules (hard outline or flat offset shadow). Legacy packs leave this `.none`.
     var framing: ThemeFraming = .none
+    /// One of the app's own mascots as this pack's creature, for every agent while the Mascots extension is off.
+    var mascot: MascotKind? = nil
+    /// What Default draws, for Customize.
+    var creatureLabel: String? { creature?.label ?? mascot?.displayName }
     /// The open panel's home page; a pack's own layout may bend the card and glow rules (`DESIGN.md`), the others may not.
     var layout: PanelLayout = .standard
 
@@ -76,6 +80,8 @@ struct ResolvedTheme: Equatable, Sendable {
     var moments: ThemeMoments = []
     var backdrop: ThemeEffect? = nil
     var creature: ThemeCreature? = nil
+    /// As in `ThemePack`; an Avatar pick replaces it.
+    var mascot: MascotKind? = nil
     var framing: ThemeFraming = .none
     var layout: PanelLayout = .standard
     var look: PanelLook = .soft
@@ -84,6 +90,7 @@ struct ResolvedTheme: Equatable, Sendable {
         var theme = self
         theme.avatar = style
         theme.creature = nil
+        theme.mascot = nil
         return theme
     }
 
@@ -118,6 +125,7 @@ struct ResolvedTheme: Equatable, Sendable {
             moments: pack.moments,
             backdrop: increaseContrast ? nil : pack.backdrop,
             creature: overrides.avatar == nil ? pack.creature : nil,
+            mascot: overrides.avatar == nil ? pack.mascot : nil,
             framing: pack.framing,
             layout: pack.layout,
             look: overrides.look ?? .soft

@@ -45,7 +45,7 @@ struct FocusCardHome: View {
             Button { actions.openConversation(lead.id) } label: {
                 VStack(alignment: .leading, spacing: 10 * panelScale) {
                     HStack(spacing: 12 * panelScale) {
-                        HomeCreature(member: lead, size: 44, headroom: 8)
+                        HomeCreature(member: lead, size: 44, headroom: 8, thinking: HomeText.isThinking(session), sweating: HomeText.isNearLimit(session, windows: windows))
                         VStack(alignment: .leading, spacing: 3 * panelScale) {
                             Text(lead.title)
                                 .panelFont(size: 14, weight: .semibold)
