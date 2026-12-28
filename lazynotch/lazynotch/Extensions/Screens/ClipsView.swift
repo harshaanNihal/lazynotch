@@ -476,15 +476,14 @@ private struct ClipRow: View {
 
     private func loadThumbnail() async {
         // A small one cached by a list or grid would be soft as the large picture.
-        if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL), card != .hero || max(cached.size.width, cached.size.height) >= 400 {
+        if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL), card != .hero || max(cached.size.width, cached.size.height) > 300 * panelScale {
             thumbnail = cached
             isDark = ClipThumbnailCache.luminance.object(forKey: clip.url as NSURL).map { $0.doubleValue < ClipThumbnailCache.darkThreshold } ?? false
             return
         }
         let request = QLThumbnailGenerator.Request(
             fileAt: clip.url,
-            // The large picture on cards needs more pixels, and shares the cache with the small ones.
-            size: CGSize(width: (card == nil ? 240 : 560) * panelScale, height: (card == nil ? 150 : 350) * panelScale),
+            size: CGSize(width: (card == .hero ? 560 : 240) * panelScale, height: (card == .hero ? 350 : 150) * panelScale),
             scale: NSScreen.main?.backingScaleFactor ?? 2,
             representationTypes: .thumbnail
         )
