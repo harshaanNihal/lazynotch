@@ -265,7 +265,7 @@ struct FlockStrip: View {
             let lift: CGFloat = raised ? 6 : 0
             columnTop = max(columnTop, lift + 22 * 1.2 * scale)
             guard case .mascot(let kind) = settings.choice(for: member.mascotSlot) else { continue }
-            let over = MascotView.overhang(kind: kind, mood: member.mood, size: 22, emotion: member.emotion, compacting: member.compacting)
+            let over = MascotView.overhang(kind: kind, mood: member.mood, size: 22, emotion: member.emotion, compacting: member.compacting, accessory: settings.accessory)
             artTop = max(artTop, lift + (22 * 1.1 + over) * scale)
         }
         return max(0, ceil(artTop - columnTop - 6))
