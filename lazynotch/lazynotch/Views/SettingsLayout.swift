@@ -39,6 +39,7 @@ struct SettingsPageHeader<Trailing: View>: View {
     let title: String
     @ViewBuilder let trailing: () -> Trailing
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
 
     init(_ title: String, @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }) {
         self.title = title
@@ -51,6 +52,6 @@ struct SettingsPageHeader<Trailing: View>: View {
             Spacer(minLength: 0)
             trailing()
         }
-        .padding(.top, 16 * panelScale)
+        .padding(.top, cardPage == nil ? 16 * panelScale : 0)
     }
 }

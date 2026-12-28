@@ -234,6 +234,7 @@ final class CardLayoutRenderTests: XCTestCase {
         defer { window.close() }
         manager.expand()
         if !manager.isPinned { manager.togglePin() }
+        try await Task.sleep(for: .seconds(1.5))
         for theme in themes {
             ThemeStore.shared.apply(ThemeSelection(packId: theme, overrides: ThemeOverrides()))
             for size in sizes {

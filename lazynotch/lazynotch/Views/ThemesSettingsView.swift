@@ -173,6 +173,11 @@ struct ThemesSettingsView: View {
         .contextMenu { Button("Delete theme", role: .destructive) { deletedMix = mixStore.delete(id: mix.id) } }
     }
 
+    /// What sets a theme apart in a word: its cards, or that it has none.
+    private static func cardLine(_ theme: ResolvedTheme) -> String {
+        theme.layout.usesCards ? String(localized: "\(theme.material.label) cards", comment: "A theme's line in the gallery, for example Glass cards.") : theme.layout.windowName
+    }
+
     private func gallery(_ store: ThemeStore) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             followToggle(store)
@@ -190,10 +195,11 @@ struct ThemesSettingsView: View {
                         pick(pack)
                     } label: {
                         let isSelected = store.currentPack.id == pack.id && activeMix(store) == nil
+                        let theme = ResolvedTheme.resolve(pack: pack, overrides: isSelected ? store.overrides : ThemeOverrides())
                         ThemePackCard(
                             name: pack.displayName,
-                            moments: ((isSelected ? store.overrides.layout : nil) ?? pack.layout).windowName,
-                            theme: .resolve(pack: pack, overrides: isSelected ? store.overrides : ThemeOverrides()),
+                            moments: Self.cardLine(theme),
+                            theme: theme,
                             isSelected: isSelected,
                             isCustomized: isSelected && !store.overrides.isEmpty,
                             modeNote: isPair && store.currentPack.id != pack.id ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
@@ -307,7 +313,11 @@ struct ThemePackCard: View {
                 .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
+            .padding(.vertical, 8)
+            .padding(.horizontal, theme.layout.usesCards ? theme.material.inset(9) : 8)
+            // The theme's own card, as the panel draws it.
+            .background { if theme.layout.usesCards { CardSurface(theme: theme, radius: theme.corners.radius(8)) } }
+            .padding(theme.layout.usesCards ? 8 : 0)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onBodyHeight($0) }
             .frame(minHeight: minBodyHeight, alignment: .topLeading)
             .background {

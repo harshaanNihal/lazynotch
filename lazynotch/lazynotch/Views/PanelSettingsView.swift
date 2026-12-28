@@ -49,6 +49,7 @@ struct PanelSettingsView: View {
     @State private var codexCheckTask: Task<CodexHookSetup, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
     private func hookStatus(_ provider: AgentProvider) -> AgentHookInstallStatus {
         hookStatuses[provider] ?? .notInstalled
     }
@@ -64,22 +65,19 @@ struct PanelSettingsView: View {
     }
 
     var body: some View {
-        let slides = !reduceMotion && ThemeStore.shared.resolved.motion != .still
-        ZStack {
-            if path.isEmpty {
-                mainSettings
-                    .transition(Self.slide(.leading, slides))
-            }
-
-            if let screen = path.last {
-                subScreen(for: screen)
-                    .transition(Self.slide(.trailing, slides))
+        Group {
+            if cardPage == nil {
+                pages(root: mainSettings)
+                    .padding(.top, SettingsLayout.topPadding)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else if ThemeStore.shared.resolved.size.sideWidth == nil {
+                CardSplit(fills: true, hasSide: false) { pages(root: mainSettings) } side: { EmptyView() }
+            } else {
+                // The list stays beside the page, so the first page is General, not the list.
+                CardSplit(fills: true, sideLeads: true) { pages(root: subScreen(for: .general)) } side: { menu }
             }
         }
-        .animation(pageAnimation, value: path)
         .padding(.horizontal, SettingsLayout.panelHorizontalPadding)
-        .padding(.top, SettingsLayout.topPadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear {
             refreshHookStatuses()
         }
@@ -88,6 +86,52 @@ struct PanelSettingsView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if path.last == .providers { refreshHookStatuses() }
+        }
+    }
+
+    private func pages(root: some View) -> some View {
+        let slides = !reduceMotion && ThemeStore.shared.resolved.motion != .still
+        return ZStack {
+            if let screen = path.last {
+                subScreen(for: screen)
+                    .transition(Self.slide(.trailing, slides))
+            } else {
+                root
+                    .transition(Self.slide(.leading, slides))
+            }
+        }
+        .animation(pageAnimation, value: path)
+        .clipped()
+    }
+
+    /// The pages as a column beside the open one.
+    private var menu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 1 * panelScale) {
+                    menuRow("gearshape", String(localized: "General"), .general)
+                    menuRow("paintbrush", String(localized: "Appearance"), .appearance)
+                    menuRow("bell.badge", String(localized: "Alerts"), .alerts)
+                    menuRow("square.grid.2x2", String(localized: "Extensions"), .extensions)
+                    menuRow("terminal", String(localized: "Providers"), .providers, status: hooksSummaryNeedsAction ? hooksSummaryStatus().text : nil)
+                    menuRow("checkmark.shield", String(localized: "Approvals"), .approvals)
+                    menuRow("lock.shield", String(localized: "Privacy", comment: "The Settings page that lists what lazyNotch touches."), .privacy)
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            Spacer(minLength: 6 * panelScale)
+            VStack(alignment: .leading, spacing: 0) {
+                version
+                quitButton
+            }
+            .padding(.leading, 9 * panelScale)
+        }
+    }
+
+    private func menuRow(_ symbol: String, _ title: String, _ screen: SettingsScreen, status: String? = nil) -> some View {
+        SettingsMenuRow(symbol: symbol, title: title, status: status, isOn: (path.first ?? .general) == screen) {
+            if screen == .providers { refreshHookStatuses() }
+            path = [screen]
         }
     }
 
@@ -548,14 +592,22 @@ struct PanelSettingsView: View {
     /// The version check is a switch under General; credits live in the README.
     private var footer: some View {
         HStack(alignment: .center) {
-            Text("lazyNotch \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.dimmedText)
+            version
             Spacer()
-            PanelTextAction(title: "Quit lazyNotch", role: .quiet, size: .small) {
-                NSApplication.shared.terminate(nil)
-            }
-            .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
+            quitButton
+                .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
+        }
+    }
+
+    private var version: some View {
+        Text("lazyNotch \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
+            .panelFont(size: 10)
+            .foregroundColor(TerminalColors.dimmedText)
+    }
+
+    private var quitButton: some View {
+        PanelTextAction(title: "Quit lazyNotch", role: .quiet, size: .small) {
+            NSApplication.shared.terminate(nil)
         }
     }
 
@@ -818,4 +870,41 @@ private struct HeartbeatDot: View {
     PanelSettingsView()
         .frame(width: 402, height: 400)
         .background(Color.black)
+}
+
+/// One page in the column beside the open one.
+private struct SettingsMenuRow: View {
+    let symbol: String
+    let title: String
+    /// Something to sort out on that page: a dot, with these words for VoiceOver and the tooltip.
+    let status: String?
+    let isOn: Bool
+    let action: () -> Void
+    @Environment(\.panelScale) private var panelScale
+    @State private var isHovered = false
+
+    var body: some View {
+        let palette = ThemeStore.shared.resolved.palette
+        Button(action: action) {
+            HStack(spacing: 9 * panelScale) {
+                Image(systemName: symbol).panelIcon(size: 13, weight: .medium).frame(width: 16 * panelScale)
+                Text(title).panelFont(size: 12, weight: .semibold).lineLimit(1)
+                Spacer(minLength: 0)
+                if status != nil {
+                    Circle().fill(palette.inkSecondary).frame(width: 5 * panelScale, height: 5 * panelScale)
+                }
+            }
+            .foregroundColor(isOn || isHovered ? palette.inkPrimary : palette.inkSecondary)
+            .padding(.horizontal, 9 * panelScale)
+            .frame(height: 31 * panelScale)
+            .background(isOn ? palette.inkPrimary.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: themedRadius(9) * panelScale, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { isHovered = $0 }
+        .help(status ?? title)
+        .accessibilityLabel(title)
+        .accessibilityValue(status ?? "")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
 }

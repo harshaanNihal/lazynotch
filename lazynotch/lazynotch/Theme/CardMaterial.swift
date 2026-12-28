@@ -99,7 +99,8 @@ struct CardSurface: View {
                 shape.strokeBorder(p.aliveInk.opacity(0.62), lineWidth: 1.5)
             case .screen:
                 shape.fill(p.well.opacity(CardMaterial.screenFill))
-                shape.strokeBorder(p.aliveInk.opacity(0.1), lineWidth: 14).blur(radius: 10).clipShape(shape)
+                // Stacked rings fall off like a blur, at none of its cost.
+                ForEach([22, 17, 12.5, 8.5, 5, 2.5] as [CGFloat], id: \.self) { shape.strokeBorder(p.aliveInk.opacity(0.018), lineWidth: $0) }
                 shape.strokeBorder(p.aliveInk.opacity(0.42), lineWidth: 1)
             case .glass:
                 let sheen = isLight ? [Color.white.opacity(0.72), .white.opacity(0.34)] : [p.inkPrimary.opacity(0.11), p.inkPrimary.opacity(0.04)]

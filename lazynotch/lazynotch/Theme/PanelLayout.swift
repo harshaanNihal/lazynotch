@@ -54,7 +54,7 @@ nonisolated enum PanelSize: String, Codable, CaseIterable, Equatable, Sendable {
     var label: String {
         switch self {
         case .normal: String(localized: "Normal", comment: "A panel size: the narrowest.")
-        case .expanded: String(localized: "Expanded", comment: "A panel size: wide enough for two cards side by side.")
+        case .expanded: String(localized: "panelSize.expanded", defaultValue: "Expanded", comment: "A panel size: wide enough for two cards side by side.")
         case .large: String(localized: "Large", comment: "A panel size: the widest.")
         }
     }

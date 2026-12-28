@@ -89,7 +89,7 @@ struct ThemeMixView: View {
                 PanelSizeStepper()
             }
             if store.resolved.layout.usesCards {
-                Text("Cards", comment: "What a theme's cards are made of.").panelFont(size: 12).foregroundColor(TerminalColors.primaryText)
+                Text("Card style", comment: "What a theme's cards are made of.").panelFont(size: 12).foregroundColor(TerminalColors.primaryText)
                 PartGrid(columns: 4) {
                     ForEach(CardMaterial.allCases, id: \.self) { material in
                         cell(\.material, material, name: material.label, isSelected: store.resolved.material == material, height: 44) { cardSwatch(material) }
