@@ -166,6 +166,7 @@ struct MusicView: View {
                     switchAction(target)
                 }
             }
+            // Centres the lyrics in the height the main card sets.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
     }

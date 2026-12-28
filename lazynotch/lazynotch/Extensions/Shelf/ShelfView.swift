@@ -155,7 +155,7 @@ struct ShelfView: View {
             }
         } label: { actionIcon("paperplane") }
         // A borderless menu ignores its label's frame.
-        if cardPage == nil { menu.menuStyle(.borderlessButton) } else { menu.menuStyle(.button) }
+        if cardPage == nil { menu.menuStyle(.borderlessButton) } else { menu.menuStyle(.button).buttonStyle(.plain) }
     }
 
     /// The file behind a tile, looked up because the user asked for it; a problem is written on the tile.

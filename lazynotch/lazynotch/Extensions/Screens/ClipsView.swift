@@ -475,7 +475,8 @@ private struct ClipRow: View {
     }
 
     private func loadThumbnail() async {
-        if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL) {
+        // A small one cached by a list or grid would be soft as the large picture.
+        if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL), card != .hero || max(cached.size.width, cached.size.height) >= 400 {
             thumbnail = cached
             isDark = ClipThumbnailCache.luminance.object(forKey: clip.url as NSURL).map { $0.doubleValue < ClipThumbnailCache.darkThreshold } ?? false
             return
