@@ -4,10 +4,19 @@ import SwiftUI
 struct PlannerView: View {
     @AppStorage(PlannerSection.storageKey) private var section: PlannerSection = .today
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
 
     private let store = PlannerStore.shared
 
     var body: some View {
+        Group {
+            // On cards each section draws its own head, with the switch in it.
+            if cardPage == nil { classic } else { sectionView }
+        }
+        .task { await store.refresh() }
+    }
+
+    private var classic: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             // One row for every section, so the switch never moves when the section changes.
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -15,19 +24,21 @@ struct PlannerView: View {
                 Spacer(minLength: 0)
                 DaySectionSwitch()
             }
-            Group {
-                switch section {
-                case .today:
-                    PlannerTodayView(store: store)
-                case .focus:
-                    PlannerFocusView()
-                case .notes:
-                    PlannerNotesView()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            sectionView
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .task { await store.refresh() }
+    }
+
+    @ViewBuilder
+    private var sectionView: some View {
+        switch section {
+        case .today:
+            PlannerTodayView(store: store)
+        case .focus:
+            PlannerFocusView()
+        case .notes:
+            PlannerNotesView()
+        }
     }
 
     @ViewBuilder
@@ -91,6 +102,39 @@ struct DayMasthead<Content: View, Trailing: View>: View {
     }
 }
 
+// MARK: - Cards
+
+/// The head of a Day main card: the headline, and the section switch in the same place in every section.
+struct DayCardHead: View {
+    let title: String
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
+            Text(title)
+                .panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif) { $0.monospacedDigit() }
+                .foregroundStyle(NightPalette.ink)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            DaySectionSwitch()
+        }
+    }
+}
+
+struct DaySideTitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .panelFont(size: 13, weight: .semibold) { $0.monospacedDigit() }
+            .foregroundColor(TerminalColors.primaryText)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 // MARK: - Shared pieces
 
 struct PlannerSectionHeader<Trailing: View>: View {
@@ -128,6 +172,7 @@ struct PlannerEmptyLabel: View {
 struct PlannerAccessDeniedView: View {
     let message: LocalizedStringKey
     let privacyAnchor: String
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -136,10 +181,14 @@ struct PlannerAccessDeniedView: View {
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            PanelTextAction(title: "Open System Settings") {
+            Button {
                 guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(privacyAnchor)") else { return }
                 NSWorkspace.shared.open(url)
+            } label: {
+                PanelTextActionLabel(title: "Open System Settings", wraps: cardPage != nil, trailing: { EmptyView() })
             }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel(Text("Open System Settings"))
         }
     }
 }

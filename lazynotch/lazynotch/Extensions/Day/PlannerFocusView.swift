@@ -7,69 +7,129 @@ struct PlannerFocusView: View {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @Environment(\.cardPage) private var cardPage
     @State private var wakeCount = 0
     @State private var resetUndoVisible = false
     @State private var resetUndoTask: Task<Void, Never>?
 
     var body: some View {
-        let motionOff = isAnimationPaused || Motion.damping(motionStyle, reduceMotion: reduceMotion) == nil
-        let timelineInterval: TimeInterval = motionOff ? 1.0 : 0.1
+        Group {
+            if cardPage == nil { classic } else { cards }
+        }
+        .onAppear(perform: timer.refreshCompletedCount)
+    }
 
+    private var classic: some View {
         VStack(spacing: 4 * panelScale) {
             DayMasthead {
-                PanelHeadline(FocusMasthead.headline(
-                    phase: timer.phase, selectedKind: timer.selectedKind, focusMinutes: timer.focusMinutes
-                ))
+                PanelHeadline(headline)
             }
 
             HStack(spacing: 14 * panelScale) {
                 kindPicker
                 Spacer(minLength: 0)
-                lengthPicker
-                    .opacity(isIdle && timer.selectedKind == .focus ? 1 : 0)
-                    .disabled(!(isIdle && timer.selectedKind == .focus))
-                    .accessibilityHidden(!(isIdle && timer.selectedKind == .focus))
+                idleLengthPicker
             }
 
-            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning || isAnimationPaused)) { context in
-                let remaining = timer.remaining(at: context.date)
-                let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
-                VStack(spacing: 3 * panelScale) {
-                    ZStack {
-                        fireflyDial(remaining: remaining, time: animTime, motionOff: motionOff)
-                        creature(remaining: remaining)
-                    }
-                    .frame(width: 94 * panelScale, height: 94 * panelScale)
+            clock(VStackLayout(spacing: 3 * panelScale))
 
-                    Text(Self.clockString(remaining))
-                        .panelFigure()
-                        .foregroundColor(NightPalette.ink)
-                        .accessibilityLabel(String(localized: "Time remaining"))
-                        .accessibilityValue(Self.spokenRemaining(remaining))
-                        .accessibilityAddTraits(.updatesFrequently)
-                }
-            }
-
-            if resetUndoVisible && isIdle {
-                UndoToast(text: "Focus reset", textWeight: .medium, undoLabel: String(localized: "Undo reset")) {
-                    resetUndoTask?.cancel()
-                    resetUndoVisible = false
-                    timer.undoReset()
-                }
-            }
+            resetUndo
 
             controls
 
             Spacer(minLength: 2 * panelScale)
 
-            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning || isAnimationPaused)) { context in
-                let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
-                sessionRiver(at: context.date, time: animTime, motionOff: motionOff)
-            }
+            river
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.top, 2 * panelScale)
-        .onAppear(perform: timer.refreshCompletedCount)
+    }
+
+    private var cards: some View {
+        CardSplit {
+            VStack(spacing: 10 * panelScale) {
+                DayCardHead(title: headline)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14 * panelScale) {
+                        kindPicker
+                        Spacer(minLength: 0)
+                        idleLengthPicker
+                    }
+                    VStack(alignment: .leading, spacing: 4 * panelScale) {
+                        kindPicker
+                        idleLengthPicker
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                clock(HStackLayout(spacing: 20 * panelScale))
+                resetUndo
+                controls
+            }
+        } side: {
+            VStack(alignment: .leading, spacing: 6 * panelScale) {
+                DaySideTitle(text: FocusMasthead.kicker(sessionsToday: timer.completedFocusSessionsToday))
+                river
+            }
+        }
+    }
+
+    private var headline: String {
+        FocusMasthead.headline(phase: timer.phase, selectedKind: timer.selectedKind, focusMinutes: timer.focusMinutes)
+    }
+
+    private var idleLengthPicker: some View {
+        let shown = isIdle && timer.selectedKind == .focus
+        return lengthPicker
+            .opacity(shown ? 1 : 0)
+            .disabled(!shown)
+            .accessibilityHidden(!shown)
+    }
+
+    private var motionOff: Bool {
+        isAnimationPaused || Motion.damping(motionStyle, reduceMotion: reduceMotion) == nil
+    }
+
+    private var timelineSchedule: AnimationTimelineSchedule {
+        .animation(minimumInterval: motionOff ? 1.0 : 0.1, paused: !isRunning || isAnimationPaused)
+    }
+
+    private func clock(_ layout: some Layout) -> some View {
+        TimelineView(timelineSchedule) { context in
+            let remaining = timer.remaining(at: context.date)
+            let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
+            layout {
+                ZStack {
+                    fireflyDial(remaining: remaining, time: animTime, motionOff: motionOff)
+                    creature(remaining: remaining)
+                }
+                .frame(width: 94 * panelScale, height: 94 * panelScale)
+
+                Text(Self.clockString(remaining))
+                    .panelFigure()
+                    .foregroundColor(NightPalette.ink)
+                    .accessibilityLabel(String(localized: "Time remaining"))
+                    .accessibilityValue(Self.spokenRemaining(remaining))
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var resetUndo: some View {
+        if resetUndoVisible && isIdle {
+            UndoToast(text: "Focus reset", textWeight: .medium, undoLabel: String(localized: "Undo reset")) {
+                resetUndoTask?.cancel()
+                resetUndoVisible = false
+                timer.undoReset()
+            }
+        }
+    }
+
+    private var river: some View {
+        TimelineView(timelineSchedule) { context in
+            let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
+            sessionRiver(at: context.date, time: animTime, motionOff: motionOff)
+        }
     }
 
     private var isIdle: Bool { timer.phase == .idle }
@@ -111,7 +171,7 @@ struct PlannerFocusView: View {
                 if idle {
                     dotColor = (timer.selectedKind == .focus ? palette.aliveFill : palette.inkDim).opacity(0.56)
                 } else if remaining <= 0 {
-                    dotColor = palette.well.opacity(0.85)
+                    dotColor = emptyTrack(palette).opacity(0.85)
                 } else if index < currentMinute {
                     let behind = currentMinute - index
                     if behind == 1 {
@@ -119,7 +179,7 @@ struct PlannerFocusView: View {
                     } else if behind == 2 {
                         dotColor = activeColor.opacity(0.18)
                     } else {
-                        dotColor = palette.well.opacity(0.85)
+                        dotColor = emptyTrack(palette).opacity(0.85)
                     }
                 } else if index == currentMinute {
                     if running {
@@ -188,6 +248,11 @@ struct PlannerFocusView: View {
         return theme
     }
 
+    /// A card can be the well's own colour, so an empty track there is a wash of ink instead.
+    private func emptyTrack(_ palette: ThemePalette) -> Color {
+        cardPage == nil ? palette.well : palette.inkPrimary.opacity(0.14)
+    }
+
     // MARK: - Session River
 
     private func sessionRiver(at date: Date, time: TimeInterval, motionOff: Bool) -> some View {
@@ -235,7 +300,7 @@ struct PlannerFocusView: View {
                     // River track.
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: themedRadius(4.5 * panelScale), style: .continuous)
-                            .fill(palette.well)
+                            .fill(emptyTrack(palette))
                             .frame(width: width, height: trackHeight)
 
                         ForEach(layout.segments) { seg in
@@ -304,24 +369,35 @@ struct PlannerFocusView: View {
             }
             .frame(height: 14 * panelScale)
 
-            HStack(spacing: 6 * panelScale) {
-                HStack(spacing: 4 * panelScale) {
-                    RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale), style: .continuous)
-                        .fill(palette.aliveFill)
-                        .frame(width: 6 * panelScale, height: 6 * panelScale)
-                    Text(focusText)
+            let focusKey = HStack(spacing: 4 * panelScale) {
+                RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale), style: .continuous)
+                    .fill(palette.aliveFill)
+                    .frame(width: 6 * panelScale, height: 6 * panelScale)
+                Text(focusText)
+            }
+            let breakKey = HStack(spacing: 4 * panelScale) {
+                RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale), style: .continuous)
+                    .fill(palette.inkDim)
+                    .frame(width: 6 * panelScale, height: 6 * panelScale)
+                Text(breakText)
+            }
+            let waitingKey = HStack(spacing: 4 * panelScale) {
+                GlowPet(mood: .idle, size: 6 * panelScale)
+                Text(waitingText)
+            }
+            // The keys stack where the line doesn't fit: the narrow side card.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6 * panelScale) {
+                    focusKey
+                    Text("·").foregroundColor(TerminalColors.dimmedText)
+                    breakKey
+                    Text("·").foregroundColor(TerminalColors.dimmedText)
+                    waitingKey
                 }
-                Text("·").foregroundColor(TerminalColors.dimmedText)
-                HStack(spacing: 4 * panelScale) {
-                    RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale), style: .continuous)
-                        .fill(palette.inkDim)
-                        .frame(width: 6 * panelScale, height: 6 * panelScale)
-                    Text(breakText)
-                }
-                Text("·").foregroundColor(TerminalColors.dimmedText)
-                HStack(spacing: 4 * panelScale) {
-                    GlowPet(mood: .idle, size: 6 * panelScale)
-                    Text(waitingText)
+                VStack(alignment: .leading, spacing: 3 * panelScale) {
+                    focusKey
+                    breakKey
+                    waitingKey
                 }
             }
             .panelFont(size: 10) { $0.monospacedDigit() }

@@ -12,39 +12,124 @@ struct PlannerTodayView: View {
     @State private var rolledLeftRepeating = false
     @State private var undoDismissTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         TimelineView(.periodic(from: Self.minuteTimelineStart(), by: 60)) { context in
-            VStack(alignment: .leading, spacing: 4 * panelScale) {
-                scrollingBody(now: context.date)
-                // Pinned under the list so a long day never scrolls it out of view.
-                if store.remindersAccess == .granted { pinnedAddRow }
+            if cardPage == nil {
+                VStack(alignment: .leading, spacing: 4 * panelScale) {
+                    scrollingBody(now: context.date)
+                    // Pinned under the list so a long day never scrolls it out of view.
+                    if store.remindersAccess == .granted { pinnedAddRow }
+                }
+            } else {
+                cards(now: context.date)
             }
+        }
+    }
+
+    private func cards(now: Date) -> some View {
+        let timeline = timeline(now: now)
+        return CardSplit {
+            VStack(alignment: .leading, spacing: 12 * panelScale) {
+                VStack(alignment: .leading, spacing: 4 * panelScale) {
+                    DayCardHead(title: headline(now: now))
+                    Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    calendarPermission
+                }
+                dayOverview(timeline: timeline, now: now)
+                eventList(timeline: timeline, now: now)
+            }
+        } side: {
+            tasksSide(timeline: timeline, now: now)
+        }
+    }
+
+    @ViewBuilder
+    private func eventList(timeline: TodayTimeline, now: Date) -> some View {
+        let isEvent: (TodayTimeline.TimedItem) -> Bool = { if case .event = $0 { true } else { false } }
+        let before = timeline.timedBeforeNow.filter(isEvent)
+        let after = timeline.timedAfterNow.filter(isEvent)
+        let highlightedId = Self.highlightedEventID(events: store.events, now: now)
+        if store.calendarAccess == .granted {
+            VStack(alignment: .leading, spacing: 2 * panelScale) {
+                if !before.isEmpty || !after.isEmpty {
+                    ForEach(before) { timelineRow($0, now: now, highlightedEventID: highlightedId) }
+                    NowDividerRow(now: now)
+                    ForEach(after) { timelineRow($0, now: now, highlightedEventID: highlightedId) }
+                }
+                tomorrowSection(now: now)
+            }
+        }
+    }
+
+    private func tasksSide(timeline: TodayTimeline, now: Date) -> some View {
+        let timed: [(task: PlannerTask, isPast: Bool)] = timeline.timedItems.compactMap {
+            if case .reminder(let task, _, let isPast) = $0 { (task, isPast) } else { nil }
+        }
+        let rows = timed + timeline.anytimeTasks.map { ($0, $0.isCompleted) }
+        let left = rows.count { !$0.task.isCompleted }
+        return VStack(alignment: .leading, spacing: 4 * panelScale) {
+            HStack(spacing: 6 * panelScale) {
+                DaySideTitle(text: String(localized: "Tasks"))
+                Spacer(minLength: 0)
+                if store.remindersAccess == .granted {
+                    if left > 0 {
+                        Text("\(left) left")
+                            .panelFont(size: 11) { $0.monospacedDigit() }
+                            .foregroundColor(TerminalColors.secondaryText)
+                    }
+                    openRemindersButton
+                }
+            }
+            if store.remindersAccess == .granted {
+                ForEach(rows, id: \.task.id) { row in
+                    PlannerTaskRow(task: row.task, now: now, showsTimeColumn: false, isPast: row.isPast) {
+                        store.toggleTask(id: row.task.id)
+                    }
+                }
+                if rows.isEmpty { PlannerEmptyLabel(text: "Nothing due") }
+                wrapUpRow
+                pinnedAddRow
+            } else {
+                remindersPermission
+            }
+        }
+    }
+
+    private func timeline(now: Date) -> TodayTimeline {
+        TodayTimeline.build(
+            events: store.calendarAccess == .granted ? store.events : [],
+            tasks: store.remindersAccess == .granted ? store.tasks : [],
+            now: now
+        )
+    }
+
+    @ViewBuilder
+    private func dayOverview(timeline: TodayTimeline, now: Date) -> some View {
+        if store.calendarAccess == .granted, !timeline.allDayEvents.isEmpty {
+            allDayLine(events: timeline.allDayEvents)
+        }
+        if (store.calendarAccess == .granted || store.remindersAccess == .granted),
+           DayStripLayout.hasTimedItems(events: store.events, reminders: store.tasks, now: now) {
+            DayStripView(
+                events: store.events,
+                reminders: store.tasks,
+                now: now,
+                onSelectEvent: store.openInCalendar
+            )
         }
     }
 
     private func scrollingBody(now: Date) -> some View {
         Group {
-            let timeline = TodayTimeline.build(
-                events: store.calendarAccess == .granted ? store.events : [],
-                tasks: store.remindersAccess == .granted ? store.tasks : [],
-                now: now
-            )
+            let timeline = timeline(now: now)
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 12 * panelScale) {
                     masthead(now: now)
-                    if store.calendarAccess == .granted, !timeline.allDayEvents.isEmpty {
-                        allDayLine(events: timeline.allDayEvents)
-                    }
-                    if (store.calendarAccess == .granted || store.remindersAccess == .granted),
-                       DayStripLayout.hasTimedItems(events: store.events, reminders: store.tasks, now: now) {
-                        DayStripView(
-                            events: store.events,
-                            reminders: store.tasks,
-                            now: now,
-                            onSelectEvent: store.openInCalendar
-                        )
-                    }
+                    dayOverview(timeline: timeline, now: now)
                     todaySection(timeline: timeline, now: now)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,34 +160,42 @@ struct PlannerTodayView: View {
     private func masthead(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             DayMasthead {
-                switch store.calendarAccess {
-                case .granted:
-                    PanelHeadline(Self.headlineText(DayHeadline.resolve(events: store.events, tomorrowEvents: store.tomorrowEvents, now: now)))
-                        .lineLimit(2)
-                case .notDetermined, .denied:
-                    PanelHeadline(String(localized: "Connect your calendar to see what's next"))
-                        .lineLimit(2)
-                }
+                PanelHeadline(headline(now: now))
+                    .lineLimit(2)
             } trailing: {
                 if store.remindersAccess == .granted {
                     openRemindersButton
                 }
             }
-            switch store.calendarAccess {
-            case .granted:
-                EmptyView()
-            case .notDetermined:
-                PanelTextAction(title: "Allow Calendar", role: .alive) {
-                    Task { await store.requestCalendarAccess() }
-                }
-                .padding(.top, 4 * panelScale)
-            case .denied:
-                PlannerAccessDeniedView(
-                    message: "Turn on Calendar access in System Settings → Privacy & Security.",
-                    privacyAnchor: "Privacy_Calendars"
-                )
-                .padding(.top, 2 * panelScale)
+            calendarPermission
+        }
+    }
+
+    private func headline(now: Date) -> String {
+        switch store.calendarAccess {
+        case .granted:
+            Self.headlineText(DayHeadline.resolve(events: store.events, tomorrowEvents: store.tomorrowEvents, now: now))
+        case .notDetermined, .denied:
+            String(localized: "Connect your calendar to see what's next")
+        }
+    }
+
+    @ViewBuilder
+    private var calendarPermission: some View {
+        switch store.calendarAccess {
+        case .granted:
+            EmptyView()
+        case .notDetermined:
+            PanelTextAction(title: "Allow Calendar", role: .alive) {
+                Task { await store.requestCalendarAccess() }
             }
+            .padding(.top, 4 * panelScale)
+        case .denied:
+            PlannerAccessDeniedView(
+                message: "Turn on Calendar access in System Settings → Privacy & Security.",
+                privacyAnchor: "Privacy_Calendars"
+            )
+            .padding(.top, 2 * panelScale)
         }
     }
 
@@ -203,31 +296,41 @@ struct PlannerTodayView: View {
                 }
             }
 
-            switch store.remindersAccess {
-            case .granted:
+            if store.remindersAccess == .granted {
                 if timeline.timedItems.isEmpty && timeline.anytimeTasks.isEmpty && !headlineAlreadySaysEmpty(now: now) {
                     PlannerEmptyLabel(text: "Nothing due")
                 }
                 wrapUpRow
-            case .notDetermined:
-                VStack(alignment: .leading, spacing: 4 * panelScale) {
-                    Text("Show your reminders as today's tasks.")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    PanelTextAction(title: "Allow Reminders") {
-                        Task { await store.requestRemindersAccess() }
-                    }
-                }
-            case .denied:
-                PlannerAccessDeniedView(
-                    message: "Turn on Reminders access in System Settings → Privacy & Security.",
-                    privacyAnchor: "Privacy_Reminders"
-                )
+            } else {
+                remindersPermission
             }
 
             if store.calendarAccess == .granted {
                 tomorrowSection(now: now)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var remindersPermission: some View {
+        switch store.remindersAccess {
+        case .granted:
+            EmptyView()
+        case .notDetermined:
+            VStack(alignment: .leading, spacing: 4 * panelScale) {
+                Text("Show your reminders as today's tasks.")
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                PanelTextAction(title: "Allow Reminders") {
+                    Task { await store.requestRemindersAccess() }
+                }
+            }
+        case .denied:
+            PlannerAccessDeniedView(
+                message: "Turn on Reminders access in System Settings → Privacy & Security.",
+                privacyAnchor: "Privacy_Reminders"
+            )
         }
     }
 
@@ -323,13 +426,15 @@ struct PlannerTodayView: View {
             }
             .padding(.vertical, 4 * panelScale)
         } else if !PlannerStore.rollCandidates(store.tasks).isEmpty {
-            PanelTextAction(
-                title: "Move unfinished to tomorrow",
-                icon: "arrow.turn.down.right",
-                role: .quiet,
-                size: .small,
-                action: wrapUp
-            )
+            // Wraps in the narrow side card.
+            Button(action: wrapUp) {
+                PanelTextActionLabel(
+                    title: "Move unfinished to tomorrow", icon: "arrow.turn.down.right", role: .quiet, size: .small,
+                    wraps: cardPage != nil, trailing: { EmptyView() }
+                )
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel(Text("Move unfinished to tomorrow"))
             .padding(.vertical, 4 * panelScale)
         }
     }
@@ -565,6 +670,7 @@ private struct PlannerTaskRow: View {
     let onToggle: () -> Void
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         let motion = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
@@ -600,7 +706,8 @@ private struct PlannerTaskRow: View {
                 .panelFont(size: 12)
                 .strikethrough(task.isCompleted, color: TerminalColors.dimmedText)
                 .foregroundColor(dimmed ? TerminalColors.dimmedText : TerminalColors.primaryText)
-                .lineLimit(1)
+                // The side card is narrow, so a title there takes more lines.
+                .lineLimit(cardPage == nil ? 1 : 3)
                 .truncationMode(.tail)
 
             Spacer(minLength: 4 * panelScale)
