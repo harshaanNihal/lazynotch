@@ -61,6 +61,7 @@ Services/SocketServer.swift: SignalStore
 Services/Uninstaller.swift: ClipboardHistory
 Services/Uninstaller.swift: CostHistoryStore
 Theme/EdgeGlowPalette.swift: EdgeGlowPreset
+Theme/ThemePacks.swift: MascotKind
 UI/ContextUsageViews.swift: CostStatFormatter
 Views/Ears/CollapsedEarsRow.swift: AgendaEar
 Views/Ears/CollapsedEarsRow.swift: MascotSettings

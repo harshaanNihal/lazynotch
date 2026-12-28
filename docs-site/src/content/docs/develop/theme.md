@@ -107,7 +107,7 @@ extension ThemePack {
 
 ## Plain values and code-backed parts {#code-backed}
 
-Most fields are plain values. Four parts of a pack are chosen from the built-in set or need drawing code.
+Most fields are plain values. Six parts of a pack are chosen from the built-in set or need drawing code.
 
 | Part | Kind | Notes |
 | --- | --- | --- |
@@ -115,6 +115,8 @@ Most fields are plain values. Four parts of a pack are chosen from the built-in 
 | `moments` | Built-in options | `.glowReveal` is shareable. `.needsYouLeak`, `.rakedArcs`, `.liftShadow` and `.feedRail` belong to Night, Fern, Daylight and Neo Mirai, and a test holds that. A new moment needs core code in the shared views. |
 | `backdrop` | Code | A `ThemeEffect(id:) { ctx in ... }` drawing closure, hosted by `PanelGround`. |
 | `creature` | Code | A `ThemeCreature(id:label:) { ctx in ... }` drawing closure, hosted by `GlowPet`. |
+| `mascot` | Built-in options | A `MascotKind` from the Mascots list as the pack’s own creature, in place of `creature`. It shows until the user picks an Avatar or a mascot. |
+| `layout` | Built-in options | `.standard`, `.focusCard` (Omarchy) or `.moment` (Clawdius): the panel’s first page and its size. A new layout needs core code in `Views/CardLayouts/`. `look` sets the Clawdius spacing: `.soft`, `.compact` or `.dense`. |
 
 ### Backdrop rules
 

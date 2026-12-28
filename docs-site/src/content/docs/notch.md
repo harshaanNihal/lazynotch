@@ -68,6 +68,8 @@ Each ear shows one of these. Choose them in **Settings › Appearance** under **
 | Claude, Codex, Devin | That provider’s creature, with the mood of its active session. |
 | Nothing | The ear stays empty. |
 
+**Other agents** shows up to four small creatures, one for each agent that is not on the other side.
+
 The defaults are **Latest agent** on the left and **Usage ring** on the right. The two ears cannot hold the same content, and **Latest agent** cannot sit beside a provider creature. If you pick a conflicting option, the picker offers **Swap** or **Replace**. With **Replace**, the other ear falls back to **Usage ring**.
 
 An empty ear folds inward when the other ear has content. If both are empty, the band keeps its width. A small preview at the top of the **Appearance** screen updates live as you change the ears. When music plays or Focus runs, the preview says the notch is showing that instead and that the slots return when it ends.

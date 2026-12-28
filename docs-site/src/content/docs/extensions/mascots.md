@@ -13,7 +13,7 @@ Mascots replaces the theme’s creature with a character sprite or icon for each
 
 ## What it does {#what-it-does}
 
-Mascots assigns a character — pixel mascots, Go gophers, Ferris the crab, Bot, Owl, or a theme avatar — to each agent provider across **Fleet** and optionally the closed notch.
+Mascots assigns a character — pixel mascots, Go gophers, Ferris the crab, Bot, Owl, four faces, a pixel crab, or a theme avatar — to each agent provider across **Fleet** and optionally the closed notch.
 
 <figure>
 <img loading="lazy" src="/lazynotch/docs/img/mascots.png" width="780" height="290" alt="Three agents drawn as the Claude pixel mascot. The one that needs you is larger and raises an alert, one is busy and one is resting.">
@@ -40,6 +40,8 @@ Each slot (**Claude**, **Codex**, **Devin**, **Cursor**, and **Antigravity** (ma
 - **Go gopher, pixel / 2-bit:** Blinks while idle.
 - **Ferris the crab:** Scuttles, breathes, and tilts when asleep.
 - **Bot &amp; Owl:** Drawn paths tinted in the session’s mood color.
+- **Orb, Cat, Dog and Hamster:** Faces that look around while busy and close their eyes when asleep. Their eyes follow the pointer. **Accessory** gives them a hat, headphones or glasses: ten choices.
+- **Crab:** A pixel crab in the session’s mood color. It types, thinks, waves when it needs you, celebrates, slumps and sleeps. In the Clawdius theme it sweats when a limit reaches 90%.
 - **Theme avatars / Theme creature:** **Glow**, **Orb**, **Monogram**, **Dot**, **Sun disc**, or follows the active theme.
 
 ### Moods and motion
@@ -59,6 +61,7 @@ The **Claude**, **Codex**, and **Devin** pixel mascots show five local emotions 
 
 - **Animation &amp; waiting badge:** Pixel mascot sprite sheets run at 2–7 fps. When only one agent needs you, they show their own amber `!` sheet instead of the theme’s waiting badge; when more than one needs you, the badge returns. Go gophers blink every 3.4 seconds while idle.
 - **Reduced motion &amp; previews:** Under macOS Reduce Motion, the **Still** theme motion style, or paused animations, all mascots hold frame 0 without bobbing. Theme gallery cards and theme previews always draw the theme’s own avatar.
+- **Themes with their own character:** Omarchy keeps its orb and Clawdius its crab for every agent you have not picked a mascot for.
 - **Theme Avatar setting:** While any slot resolves to a mascot, **Settings › Appearance › Theme › Customize › Avatar** is dimmed with “Agent mascots are on, so live sessions show mascots.” and a **Mascots settings** link.
 
 </details>

@@ -80,8 +80,8 @@ Theme, panel size and what the closed notch shows.
 | Show Git branch &amp; PR | On | Shows the branch and pull request for a session. The pull request lookup uses GitHub through your `gh` CLI. |
 | Hide in fullscreen apps | Off | Hides the closed notch and hover while a fullscreen window is on the notch screen and lazyNotch is not frontmost. It stays hidden when an agent needs you; sounds and the edge glow still tell you. |
 | Hide while a video plays in fullscreen | Off | The same, but only while the fullscreen app plays a video. The notch comes back when the video pauses. Not listed while **Hide in fullscreen apps** is on. |
-| Notch left | Latest agent | What the left ear shows. Options: Latest agent, Usage ring, Usage line, Focus &amp; next meeting (listed only while Day is on), Claude, Codex, Devin, Nothing. |
-| Notch right | Usage ring | What the right ear shows. Same options. Picking one the other side uses offers **Swap**, and the two sides trade places. Picking one that conflicts, such as two agent creatures, offers **Replace**, and the other side falls back to Usage ring. |
+| Notch left | Latest agent | What the left ear shows. Options: Latest agent, Usage ring, Usage line, Focus &amp; next meeting (listed only while Day is on), Claude, Codex, Devin, Other agents (up to four small creatures), Nothing. |
+| Notch right | Usage ring, or Other agents in the Omarchy theme | What the right ear shows. Same options. Picking one the other side uses offers **Swap**, and the two sides trade places. Picking one that conflicts, such as two agent creatures, offers **Replace**, and the other side falls back to Usage ring. |
 | Usage ring | Automatic | Whose limit the closed-notch ring shows. Opens the [Usage ring](#usage-ring) screen. |
 | On screens without a notch | Notch | **Notch** draws a notch-shaped band. **Pill** draws a pill. |
 | Show ears when no agent is running | On | Keeps the ears visible when nothing runs. |
@@ -165,7 +165,7 @@ The screen opens with the **Minimal** and **Everything** presets (see [Install o
 | Local services | Off | Lights for the dev servers you run. See [Local services](/lazynotch/docs/extensions/local-services.html). |
 | Voice typing | Off | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. See [Voice typing](/lazynotch/docs/extensions/voice.html). |
 | Shelf | Off | Keep files at the notch, to AirDrop or give to an agent. See [Shelf](/lazynotch/docs/extensions/shelf.html). |
-| Theme extensions | Off | Eleven switches: Minimal Mono, Neo Mirai, Lab, Fern, Velvet &amp; Linen, Phosphor, Constellation, Sticker, Volt Brutal &amp; Volt Paper, Swiss Signal &amp; Swiss Carbon, Prism &amp; Quartz. See [Themes](/lazynotch/docs/themes.html). Switching off the theme in use moves you to Night, or Daylight for a light theme, and keeps your changes as a saved theme. |
+| Theme extensions | Off | Thirteen switches: Minimal Mono, Neo Mirai, Lab, Fern, Velvet &amp; Linen, Phosphor, Constellation, Sticker, Volt Brutal &amp; Volt Paper, Swiss Signal &amp; Swiss Carbon, Prism &amp; Quartz, Omarchy, Clawdius &amp; Clawdius Light. See [Themes](/lazynotch/docs/themes.html). Switching off the theme in use moves you to Night, or Daylight for a light theme, and keeps your changes as a saved theme. |
 
 ## Providers {#providers}
 

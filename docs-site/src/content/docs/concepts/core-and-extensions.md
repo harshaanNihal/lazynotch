@@ -17,7 +17,7 @@ This is enough to see every session and answer Claude Code from the notch.
 
 ## Extensions {#extensions}
 
-An extension is one feature with one switch in **Settings › Extensions**. There are twelve feature extensions, such as **Day**, **Music** and **Spend**, and eleven theme extensions. All are off on a new install.
+An extension is one feature with one switch in **Settings › Extensions**. There are twelve feature extensions, such as **Day**, **Music** and **Spend**, and thirteen theme extensions. All are off on a new install.
 
 <figure class="not-content">
 <svg role="img" viewBox="0 0 320 362" width="320" style="max-width:100%;height:auto;display:block;margin:0 auto" font-family="inherit">

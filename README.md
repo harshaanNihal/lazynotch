@@ -64,9 +64,9 @@ A new install starts with the Fleet tab, which shows your agents, and two themes
 | [Local services](https://harshaannihal.github.io/lazynotch/docs/extensions/local-services.html) | Status lights for your dev servers |
 | [Agent tools](https://harshaannihal.github.io/lazynotch/docs/extensions/agent-tools.html) | Lets scripts and agents show a status in Fleet or add a reminder |
 
-There are 17 [themes](https://harshaannihal.github.io/lazynotch/docs/themes.html), dark and light:
+There are 20 [themes](https://harshaannihal.github.io/lazynotch/docs/themes.html), dark and light:
 
-<p align="center"><img src="assets/theme-gallery.png" width="830" alt="Cards for the 17 themes, each with its own creatures, colours and type."></p>
+<p align="center"><img src="assets/theme-gallery.png" width="830" alt="Cards for 17 of the themes, each with its own creatures, colours and type."></p>
 
 ## Privacy
 
@@ -85,7 +85,7 @@ Then follow [Build an extension](https://harshaannihal.github.io/lazynotch/docs/
 
 ## Credits
 
-lazyNotch started as a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban. Licences for the bundled [mascots](lazynotch/lazynotch/Extensions/Mascots/CREDITS.md), [icons](docs/third-party-licenses.md) and [third-party code](THIRD_PARTY.md) are in the repo.
+lazyNotch started as a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban. The Omarchy and Clawdius themes are inspired by [omarchy-agent-notch](https://github.com/GNSB/omarchy-agent-notch) and [omarchy-clawdius](https://github.com/cybercivizen/omarchy-clawdius), and are not affiliated with them. Licences for the bundled [mascots](lazynotch/lazynotch/Extensions/Mascots/CREDITS.md), [icons](docs/third-party-licenses.md) and [third-party code](THIRD_PARTY.md) are in the repo.
 
 ## License
 

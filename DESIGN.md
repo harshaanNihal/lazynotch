@@ -326,7 +326,7 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 
 ### Agent mascots
 Optional creatures that replace the theme avatar for a session's agent (Settings > Extensions > Mascots). "Use in the notch" is a second switch under it and is off by default: until it is on, the 15pt closed-notch ear draws the theme creature, and the flock and the needs-you pop keep the mascots. All code lives in `lazynotch/lazynotch/Mascots/` with its own `Mascots.xcassets`, and `GlowPet` has one narrow hook, so it can become an add-on later. There are four slots, one per agent family: Claude, Codex, Devin and Antigravity (which also covers the agy, antigravity and gemini process names). Hooked and unhooked agents of one family share a slot.
-- **Mapping:** Claude, Codex and Devin each default to their own pixel mascot from the original project; Antigravity defaults to the pixel Go gopher. Each provider can pick any of eight (those three, the pixel or 2-bit Go gopher, Ferris, Bot, Owl), any of the five theme avatar styles (drawn in the live palette, listed under a "Theme avatars" subheading), or "Theme creature". Credits are not shown in the app; they live in the README. Theme gallery cards and other previews with no session keep the theme avatar.
+- **Mapping:** Claude, Codex and Devin each default to their own pixel mascot from the original project; Antigravity defaults to the pixel Go gopher. Each provider can pick any of thirteen (those three, the pixel or 2-bit Go gopher, Ferris, Bot, Owl, the Orb, Cat, Dog and Hamster faces with ten accessories, and the Crab), any of the five theme avatar styles (drawn in the live palette, listed under a "Theme avatars" subheading), or "Theme creature". Credits are not shown in the app; they live in the README. Theme gallery cards and other previews with no session keep the theme avatar.
 - **Emotion is local:** neutral, happy, elated, sad or sob is derived from tool failures, finished turns and blocked time already in the session (`MascotEmotion.derive`). No prompt text is analysed. It only picks the upstream sheet; it never changes the mood, colours or needs-you logic. The other mascots ignore it.
 - **Needs you:** the upstream sheets use their amber "!" recolouring; every other mascot gets the creature's normal amber badge. A count above one still shows in the badge.
 - **Motion:** upstream sheets play at 2 to 7 fps with their own bob; the 2-bit gopher blinks, Ferris scuttles, breathes or tilts; Bot and Owl animate their parts. Reduce Motion, the Still motion style, or a paused panel holds frame 0 with no bob. Sizes stay 15pt in the ear, 22pt in the flock, and the 34pt needs-you pop.
@@ -403,6 +403,13 @@ Each pack owns a few event-driven moments, chosen by the owner in the Signature 
 - **Swiss Signal:** Swiss mark (a solid square with a Swiss cross cutout while working, a caution diamond when it needs you, an open drafting reticle at rest, and a datum bar with end-ticks asleep); drafting grid (static 24pt hairline rules, a top seam rule beneath the black band, and 72pt registration cross-ticks; off under Increase Contrast).
 - **Prism:** facet (a faceted diamond optical prism: filled with shifting inner refraction cuts while working, a bright cross-cut when it needs you, a hollow outline with a girdle line at rest, and a low resting shard asleep); caustic facets (diagonal refractive bands, subtle specular hairlines and quiet corner caustic arcs drifting slowly in opaque mixes near the ground; still under Reduce Motion, off under Increase Contrast); reveal (on open the glows come up needs-you first, as in Night).
 
+- **Omarchy:** focus card (one agent's last step, current step and task on a card, the others as chips beside it, hairline meters below); the Orb face; four small agents in the right ear.
+- **Clawdius:** moments (one card at a time: request, finished, working with its last three steps); a Limits card; a pixel crab whose colour is its mood; three looks, Soft, Compact and Dense.
+
+**The Layout Exception.** A pack may bring its own first page (`PanelLayout`). Inside Omarchy and Clawdius only, cards, hairline borders and a faint status tint at the foot of the card (8% of the mood colour) are allowed, although Layout, Elevation and Shapes forbid them everywhere else. What never bends: amber only for needs-you, needs-you first, the black band, 4.5:1 text, the shared request card with its usual Yes and No, and the standard layout on every other page. The panel springs between the two sizes, and cuts under Reduce Motion or Still.
+
+**Alert cards.** Off by default, on in those two packs, and the user's own switch always wins. One card of 440 by 86pt hangs from the closed notch for 7s (finished, failed) or 8s (needs you), held while the pointer is on it. It never takes the keyboard, and it stays away wherever the ears stay quiet: calls, Quiet, Focus and a hidden notch.
+
 The light-under-the-door leak is the third glow exception, after the wake glow and the edge glow: amber, Night only, closed notch only, once per new needs-you.
 
 ## Avatars and Customize
@@ -427,7 +434,7 @@ Every pack, and every Customize combination, must keep these:
 - Reduce Motion and Increase Contrast are honoured.
 - Increase Contrast lifts the well, then holds the status inks, the mode, git, link and chip tones and the Auto-mode ink at 4.5:1 on the lifted well again. Fills and band colours do not change.
 
-**The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow) and Lab uses sky blue (17.9° from Antigravity teal). Neo Mirai uses citron gold, #CCCC38, 60.0° (26° clear of amber). Velvet and Linen use orchid, 307.8°. Phosphor uses green, 142.1°. Constellation uses violet, 269.7°. Sticker uses pink, 325.1°, 17.2° from orchid and told from it by saturation. Volt Brutal uses acid chartreuse, 85.7° (39.4° clear of Devin yellow); Volt Paper uses 85.5°. Swiss Signal and Swiss Carbon use emerald, 155.1° (33.7° clear of Antigravity teal). Prism uses laser ultraviolet, 276.1° (42.7° clear of Codex blue and 83.9° clear of fault red); Quartz uses 276.1°.
+**The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow) and Lab uses sky blue (17.9° from Antigravity teal). Neo Mirai uses citron gold, #CCCC38, 60.0° (26° clear of amber). Velvet and Linen use orchid, 307.8°. Phosphor uses green, 142.1°. Constellation uses violet, 269.7°. Sticker uses pink, 325.1°, 17.2° from orchid and told from it by saturation. Volt Brutal uses acid chartreuse, 85.7° (39.4° clear of Devin yellow); Volt Paper uses 85.5°. Swiss Signal and Swiss Carbon use emerald, 155.1° (33.7° clear of Antigravity teal). Prism uses laser ultraviolet, 276.1° (42.7° clear of Codex blue and 83.9° clear of fault red); Quartz uses 276.1°. Omarchy uses mint, #3DD6A0, because its original blue sits 20.6° from Codex blue; Clawdius and its twin use green, #5EC97A, because the original orange sits on needs-you amber.
 
 ### Daylight
 Light panel under the black band (ground #eef2f9, well #dce3f0, ink #121a30). Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks (alive #5f690a, needs-you #8c5902, fault #c31e25, link teal #0b6572). Controls on the band keep the night inks so they read on black. The knob of a switched-on toggle is the ground colour #eef2f9, so no ink is pure white.
@@ -476,6 +483,15 @@ An optical indigo-obsidian prism cut by laser ultraviolet, inspired by Liquid Pr
 
 ### Quartz
 Light twin of Prism: frosted lilac-quartz ground (#F1EEFA), recessed quartz wells (#E2DCF2), obsidian-indigo ink (#18112E, secondary #443967, dim text #574B80), laser ultraviolet fill (#C46BFF, 276.1°) with deeper ultraviolet text (#6A12B0, 7.89:1 on ground), needs-you text #6E4400, fault #9E181E. Shares Prism's typography, Facet creature, caustic facets backdrop, round corners, and `ThemeFraming` (with glow off).
+
+### Omarchy
+A near-black desk, inspired by omarchy-agent-notch (MIT, (c) 2026 myzk) and not affiliated with it: ground #0A0A0D, cards #18191E, mint for alive (#3DD6A0). Its mascot is the Orb face. Home layout `.focusCard`, 580pt wide.
+
+### Clawdius
+Warm near-black in SF Mono, inspired by omarchy-clawdius (MIT, (c) 2026 cybercivizen) and not affiliated with it: ground #0E0C0B, cards #1D1A18, green for alive (#5EC97A). Its mascot is our own pixel crab, not Anthropic's Clawd. Home layout `.moment`, 780pt wide, 700pt in Dense.
+
+### Clawdius Light
+Light twin of Clawdius: paper ground #FAF7F2, cards #EFE9E0, the same green as a fill with #105C2A for text.
 
 ## Website (home page and docs)
 

@@ -5,6 +5,8 @@ import Foundation
 nonisolated struct ThemeExtension: Identifiable, Sendable {
     let id: String
     let packIds: [String]
+    /// The project whose look the packs follow, named and linked in the list; lazyNotch is not affiliated with it.
+    var inspiration: URL? = nil
 
     var key: String { "extension.theme.\(id)" }
 
@@ -24,8 +26,8 @@ nonisolated struct ThemeExtension: Identifiable, Sendable {
         ThemeExtension(id: "volt", packIds: ["volt-brutal", "volt-paper"]),
         ThemeExtension(id: "swiss", packIds: ["swiss-signal", "swiss-carbon"]),
         ThemeExtension(id: "prism-quartz", packIds: ["prism", "quartz"]),
-        ThemeExtension(id: "omarchy", packIds: ["omarchy"]),
-        ThemeExtension(id: "clawdius", packIds: ["clawdius", "clawdius-light"]),
+        ThemeExtension(id: "omarchy", packIds: ["omarchy"], inspiration: URL(string: "https://github.com/GNSB/omarchy-agent-notch")),
+        ThemeExtension(id: "clawdius", packIds: ["clawdius", "clawdius-light"], inspiration: URL(string: "https://github.com/cybercivizen/omarchy-clawdius")),
     ]
 
     static func owning(packId: String) -> ThemeExtension? { all.first { $0.packIds.contains(packId) } }

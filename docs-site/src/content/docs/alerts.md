@@ -10,6 +10,7 @@ Set these in **Settings › Alerts**; every row and default is in the [Settings 
 - **Wait reminder.** **Remind me once if an agent is still waiting** adds one reminder after 3, 5 (default) or 10 minutes. It shows as **waiting 5m** in the ears. It is dropped during a running Focus session.
 - **Quiet watch.** A working agent that says nothing for 5 minutes (default; or Off, 10, 15) is marked **quiet 5m** in the [ears](/lazynotch/docs/notch.html#ears), the two sides of the closed notch, and in Fleet. No sound.
 - **Live ears.** The readouts described on [The notch](/lazynotch/docs/notch.html#live-ears).
+- **Alert cards.** <span id="cards"></span>A card drops from the notch when an agent needs you, finishes or fails, then leaves by itself: after 8 seconds for an agent that needs you, 7 for the others. It stays while the pointer is on it. Click it to open that agent. It never takes the keyboard. Cards stay away during calls, in Quiet, during a Focus session and while the notch is hidden in fullscreen. **Alert cards** is off by default; the Omarchy and Clawdius themes turn it on, unless you switched it off yourself.
 - **Haptics.** **Haptic feedback** in **Settings › General** gives a light trackpad tap when you toggle, select or press things in the panel.
 
 <details class="more">

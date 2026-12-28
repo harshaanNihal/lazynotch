@@ -18,6 +18,10 @@ enum MonogramLabel {
     }
 }
 
+extension SessionData {
+    var mascotSlot: MascotSlot { MascotSlot(provider) }
+}
+
 /// One creature in the flock: a hooked session or an agent seen only through Herdr.
 struct FlockMember: Identifiable {
     let id: String
@@ -41,4 +45,14 @@ struct FlockMember: Identifiable {
     var isUnhooked = false
     /// A turn finished while the user was elsewhere and nobody has looked yet: the creature carries a small mark.
     var unseen: UnseenFinish? = nil
+
+    /// An unseen finish shows on the face even while Claude's own mood reading is off.
+    var shownEmotion: MascotEmotion.Kind {
+        guard emotion == .neutral else { return emotion }
+        return switch moment {
+        case .finished: .happy
+        case .failed: .sad
+        default: .neutral
+        }
+    }
 }

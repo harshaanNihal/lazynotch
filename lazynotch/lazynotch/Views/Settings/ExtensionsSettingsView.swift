@@ -52,11 +52,23 @@ struct ExtensionsSettingsView: View {
     private func themeRow(_ ext: ThemeExtension) -> some View {
         let on = ext.isOn()
         let name = ext.packIds.compactMap { ThemePack.pack(id: $0)?.displayName }.joined(separator: " & ")
-        return SettingsToggleRow(
-            icon: "paintpalette",
-            title: LocalizedStringKey(name),
-            isOn: on,
-            action: { ThemeExtensions.setOn(ext, !on) }
-        )
+        return VStack(alignment: .leading, spacing: 2) {
+            SettingsToggleRow(
+                icon: "paintpalette",
+                title: LocalizedStringKey(name),
+                hint: ext.inspiration.map { "Inspired by \($0.lastPathComponent). Not affiliated with it." },
+                isOn: on,
+                action: { ThemeExtensions.setOn(ext, !on) }
+            )
+            if let project = ext.inspiration {
+                PanelTextAction(
+                    title: "Open the project", role: .quiet, size: .small,
+                    accessibilityLabel: String(localized: "Open \(project.lastPathComponent) on GitHub"),
+                    action: { NSWorkspace.shared.open(project) }
+                )
+                .frame(minHeight: 24 * panelScale, alignment: .leading)
+                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
+            }
+        }
     }
 }

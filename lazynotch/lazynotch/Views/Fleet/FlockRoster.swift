@@ -52,7 +52,7 @@ struct FlockRoster {
                     mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
                     startedAt: session.sessionStartTime,
                     waitingSince: session.waitingSince,
-                    mascotSlot: MascotSlot(session.provider),
+                    mascotSlot: session.mascotSlot,
                     emotion: session.mascotEmotion,
                     compacting: session.task == .compacting,
                     // A Devin cloud session runs on Devin's servers; the caption says so when nothing louder is due.

@@ -118,7 +118,7 @@ Short version: everything is compiled in, and outside programs use local surface
 
 - **The app cannot load extension code at runtime.** Swift and SwiftUI have no stable plugin ABI for views across builds. A notarized build would also need the `disable-library-validation` hardened-runtime exception to load third-party code, which would let any library run in a process that holds Keychain logins and hooks into the user’s agents. So a code extension has to be built with the app whichever repository holds it, and a second repository would only add version skew.
 - **The folder is already the package.** `ExtensionBoundaryTests` keeps the core from reaching into an extension’s types, so moving an extension into its own Swift package later is mechanical.
-- **Most themes are code, not data.** 15 of the 17 packs use code-drawn parts (`moments`, `creature`, `backdrop`, `framing`, or helpers such as `FernPaperGrain.swift`). Only Lab and Minimal Mono are plain values, so a data-file format would cover two packs today.
+- **Most themes are code, not data.** 18 of the 20 packs use code-drawn parts (`moments`, `creature`, `mascot`, `layout`, `backdrop`, `framing`, or helpers such as `FernPaperGrain.swift`). Only Lab and Minimal Mono are plain values, so a data-file format would cover two packs today.
 - **An off extension costs no memory or CPU,** so a minimal build would save only disk space. The whole app is about 37 MB.
 
 ### When to revisit

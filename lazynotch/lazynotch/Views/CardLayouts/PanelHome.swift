@@ -78,7 +78,7 @@ private struct HomePageRow: View {
                     .foregroundColor(TerminalColors.dimmedText)
                     .lineLimit(1)
             }
-            if UserDefaults.standard.bool(forKey: AppSettings.showDispatchSectionKey), DispatchBackend.current != nil {
+            if PanelPageTabs.canStartAgent {
                 HomeIconButton(symbol: "plus", label: String(localized: "New agent")) { openPage(.ask) }
             }
         }
@@ -175,7 +175,7 @@ struct HomeCreature: View {
     var body: some View {
         GlowPet(
             mood: member.mood, size: size * panelScale, glowSpread: 0.2, label: member.title,
-            waitingSince: member.waitingSince, mascotSlot: member.mascotSlot, emotion: emotion, compacting: member.compacting,
+            waitingSince: member.waitingSince, mascotSlot: member.mascotSlot, emotion: member.shownEmotion, compacting: member.compacting,
             thinking: thinking, sweating: sweating, tint: unseenTint, badgeScale: size > 30 ? 0.6 : 1
         )
         .frame(width: size * 1.25 * panelScale, height: size * 1.2 * panelScale, alignment: .bottom)
@@ -189,16 +189,6 @@ struct HomeCreature: View {
         case .finished: palette.aliveFill
         case .failed: palette.fault
         default: nil
-        }
-    }
-
-    /// An unseen finish shows on the face even while Claude's own mood reading is off.
-    private var emotion: MascotEmotion.Kind {
-        guard member.emotion == .neutral else { return member.emotion }
-        return switch member.moment {
-        case .finished: .happy
-        case .failed: .sad
-        default: .neutral
         }
     }
 }

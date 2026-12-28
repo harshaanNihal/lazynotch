@@ -30,7 +30,7 @@ struct AlertCardView: View {
             HStack(spacing: 12 * panelScale) {
                 GlowPet(
                     mood: card.status == .needsYou ? .needsYou : .idle, size: 34 * panelScale, glowSpread: 0.15, onBand: true, label: card.name,
-                    mascotSlot: session.map { MascotSlot($0.provider) },
+                    mascotSlot: session?.mascotSlot,
                     emotion: card.status == .failed ? .sad : card.status == .done ? .happy : .neutral,
                     tint: card.status == .failed ? theme.palette.bandFault : card.status == .done ? theme.palette.bandAlive : nil
                 )

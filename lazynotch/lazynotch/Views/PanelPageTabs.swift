@@ -92,6 +92,10 @@ struct PanelPageTabs: View {
         return tabs
     }
 
+    static var canStartAgent: Bool {
+        UserDefaults.standard.bool(forKey: AppSettings.showDispatchSectionKey) && DispatchBackend.current != nil
+    }
+
     /// The tabs as the settings stand now, for a page that is rebuilt whenever Settings closes.
     static func currentTabs(in defaults: UserDefaults = .standard) -> [(page: AuxPage?, title: String)] {
         visibleTabs(
