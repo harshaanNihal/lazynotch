@@ -180,7 +180,8 @@ final class HookHealthTests: XCTestCase {
     func testReconnectClearsPythonMissingOnceItIsInstalled() async {
         let service = HookHealthService()
         service.recheckPythonIfNeeded(refreshAfter: false, probe: { false })
-        for _ in 0..<100 where service.pythonOK != false { try? await Task.sleep(for: .milliseconds(20)) }
+        // Up to 30 s: GitHub's runners can stall for longer than 2.
+        for _ in 0..<1500 where service.pythonOK != false { try? await Task.sleep(for: .milliseconds(20)) }
         XCTAssertEqual(service.pythonOK, false)
 
         // The failure is fresh, so a plain refresh doesn't probe again.
@@ -189,7 +190,7 @@ final class HookHealthTests: XCTestCase {
 
         // Forced (Reconnect): the new result replaces the cached one.
         service.recheckPythonIfNeeded(force: true, refreshAfter: false, probe: { true })
-        for _ in 0..<100 where service.pythonOK != true { try? await Task.sleep(for: .milliseconds(20)) }
+        for _ in 0..<1500 where service.pythonOK != true { try? await Task.sleep(for: .milliseconds(20)) }
         XCTAssertEqual(service.pythonOK, true)
     }
 
