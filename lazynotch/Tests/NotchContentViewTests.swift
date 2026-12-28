@@ -525,9 +525,9 @@ final class NotchContentViewTests: XCTestCase {
 
     func testOverlongPickerIsCappedToTheVisibleRowLimit() throws {
         let capped = try XCTUnwrap(SettingsLayout.pickerViewportHeight(rowCount: 20, scale: 1))
-        let firstOverflowing = try XCTUnwrap(SettingsLayout.pickerViewportHeight(rowCount: 9, scale: 1))
+        let firstOverflowing = try XCTUnwrap(SettingsLayout.pickerViewportHeight(rowCount: 10, scale: 1))
 
-        XCTAssertEqual(capped, 8 * SettingsLayout.basePickerRowHeight + 7 * SettingsLayout.basePickerRowSpacing)
+        XCTAssertEqual(capped, 9 * SettingsLayout.basePickerRowHeight + 8 * SettingsLayout.basePickerRowSpacing)
         XCTAssertEqual(capped, firstOverflowing)
     }
 

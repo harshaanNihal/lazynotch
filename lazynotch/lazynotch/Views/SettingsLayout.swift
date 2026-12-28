@@ -21,7 +21,7 @@ enum SettingsLayout {
 
     static let basePickerRowHeight: CGFloat = 28
     static let basePickerRowSpacing: CGFloat = 4
-    static let pickerMaxVisibleRows = 8
+    static let pickerMaxVisibleRows = 9
 
     static func pickerViewportHeight(rowCount: Int, scale: CGFloat) -> CGFloat? {
         guard rowCount > pickerMaxVisibleRows else { return nil }
