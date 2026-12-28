@@ -208,8 +208,19 @@ struct ScrollFadeEdges: Equatable {
 extension View {
     /// A card's one headline: 18 pt semibold, in the theme's headline face.
     func cardHeadline() -> some View {
-        panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif)
-            .foregroundColor(TerminalColors.primaryText)
+        panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif) { $0.monospacedDigit() }
+            .foregroundColor(ThemeStore.shared.resolved.palette.inkPrimary)
             .accessibilityAddTraits(.isHeader)
     }
+
+    /// A field sunk into a card: the card's own fill is the well, so the field takes the ground, edged for outline cards.
+    func cardSink(radius: CGFloat) -> some View {
+        let theme = ThemeStore.shared.resolved
+        let shape = RoundedRectangle(cornerRadius: theme.corners.radius(radius), style: .continuous)
+        return background(shape.fill(theme.palette.ground))
+            .overlay(shape.strokeBorder(theme.palette.inkPrimary.opacity(0.08), lineWidth: 1).allowsHitTesting(false))
+    }
 }
+
+/// A filled row or box standing out from a card.
+@MainActor var cardLift: Color { ThemeStore.shared.resolved.palette.inkPrimary.opacity(0.07) }

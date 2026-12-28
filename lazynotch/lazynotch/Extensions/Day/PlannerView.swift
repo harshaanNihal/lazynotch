@@ -112,12 +112,10 @@ struct DayCardHead: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
             Text(title)
-                .panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif) { $0.monospacedDigit() }
-                .foregroundStyle(NightPalette.ink)
+                .cardHeadline()
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
             DaySectionSwitch()
         }
     }

@@ -104,7 +104,7 @@ private struct ReplyWell: ViewModifier {
                 .padding(.vertical, 5 * panelScale)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: focus)
-                .askSink(radius: 12 * panelScale)
+                .cardSink(radius: 12 * panelScale)
         } else {
             content
         }

@@ -25,7 +25,7 @@ struct QuestionActionRow: View {
                 .padding(.horizontal, 11 * panelScale)
                 .padding(.vertical, 8 * panelScale)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(askCardLift, in: RoundedRectangle(cornerRadius: ThemeStore.shared.resolved.corners.radius(12) * panelScale, style: .continuous))
+                .background(cardLift, in: RoundedRectangle(cornerRadius: ThemeStore.shared.resolved.corners.radius(12) * panelScale, style: .continuous))
                 .contentShape(Rectangle())
         }
     }

@@ -45,26 +45,6 @@ enum ActivityItem: Identifiable {
     }
 }
 
-extension View {
-    /// A card's one headline: 18pt, in New York unless the pack's headlines follow its own face.
-    func askCardHeadline() -> some View {
-        panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif)
-            .foregroundColor(ThemeStore.shared.resolved.palette.inkPrimary)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    /// A field sunk into a card: the card's own fill is the well, so the field takes the ground, edged for outline cards.
-    func askSink(radius: CGFloat) -> some View {
-        let theme = ThemeStore.shared.resolved
-        let shape = RoundedRectangle(cornerRadius: theme.corners.radius(radius), style: .continuous)
-        return background(shape.fill(theme.palette.ground))
-            .overlay(shape.strokeBorder(theme.palette.inkPrimary.opacity(0.08), lineWidth: 1).allowsHitTesting(false))
-    }
-}
-
-/// A filled row or box standing out from a card.
-@MainActor var askCardLift: Color { ThemeStore.shared.resolved.palette.inkPrimary.opacity(0.07) }
-
 /// One session's feed: its header row, the scrolling activity, and the pending question card.
 struct SessionFeedView: View {
     let session: SessionData
@@ -496,8 +476,7 @@ private struct SessionFeedHeader: View {
 
     private var cardTitle: some View {
         AgentCardTitle(
-            mood: PetMood(task: session.task, isProcessing: session.isProcessing),
-            mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion,
+            creature: { GlowPet(session: session, size: $0) },
             name: sessionStore.displaySessionLabel(for: session),
             // A cloud session has no terminal.
             openTerminal: session.devinCloudSession == nil ? { TerminalJumpService.shared.jump(to: session) } : nil
@@ -618,9 +597,7 @@ private struct SessionFeedHeader: View {
 
 /// An agent's header on a card: creature, name over its provider and time, and the way to its terminal.
 struct AgentCardTitle<Detail: View, Badges: View>: View {
-    let mood: PetMood
-    let mascotSlot: MascotSlot?
-    var emotion: MascotEmotion.Kind = .neutral
+    let creature: (CGFloat) -> GlowPet
     let name: String
     let openTerminal: (() -> Void)?
     @ViewBuilder let detail: () -> Detail
@@ -629,11 +606,11 @@ struct AgentCardTitle<Detail: View, Badges: View>: View {
 
     var body: some View {
         HStack(spacing: 9 * panelScale) {
-            GlowPet(mood: mood, size: 24 * panelScale, mascotSlot: mascotSlot, emotion: emotion)
+            creature(24 * panelScale)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name)
-                    .askCardHeadline()
+                    .cardHeadline()
                     .lineLimit(1)
                     .truncationMode(.middle)
                 detail()

@@ -80,7 +80,7 @@ struct DispatchControls: View {
                 .foregroundColor(store.canSend ? palette.onAliveInk : TerminalColors.dimmedText)
                 .padding(.horizontal, 13 * panelScale)
                 .frame(height: 30 * panelScale)
-                .background(store.canSend ? palette.aliveInk : askCardLift, in: RoundedRectangle(cornerRadius: themedRadius(10) * panelScale, style: .continuous))
+                .background(store.canSend ? palette.aliveInk : cardLift, in: RoundedRectangle(cornerRadius: themedRadius(10) * panelScale, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -300,7 +300,7 @@ private struct DispatchChipLabel: View {
         }
         .padding(.horizontal, 6 * panelScale)
         .frame(minHeight: 42 * panelScale)
-        .background(isHovered ? askCardLift : .clear, in: RoundedRectangle(cornerRadius: themedRadius(8) * panelScale, style: .continuous))
+        .background(isHovered ? cardLift : .clear, in: RoundedRectangle(cornerRadius: themedRadius(8) * panelScale, style: .continuous))
         .contentShape(Rectangle())
     }
 

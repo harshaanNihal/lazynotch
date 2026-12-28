@@ -83,7 +83,7 @@ struct HooklessAgentDetailView: View {
     private var cardTitle: some View {
         let agentName = MascotSlot(agentName: target.agentKind)?.displayName ?? target.agentKind
         return AgentCardTitle(
-            mood: target.mood, mascotSlot: MascotSlot(agentName: target.agentKind),
+            creature: { GlowPet(mood: target.mood, size: $0, mascotSlot: MascotSlot(agentName: target.agentKind)) },
             name: ExpandedPanelView.folderName(target.cwd, fallback: target.agentKind), openTerminal: jump
         ) {
             if let startedAt = target.activity.startedAt {

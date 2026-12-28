@@ -142,7 +142,7 @@ struct AskView: View {
                 if cardPage == nil {
                     PanelHeadline(title)
                 } else {
-                    Text(title).askCardHeadline().fixedSize(horizontal: false, vertical: true)
+                    Text(title).cardHeadline().fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 0)
@@ -289,7 +289,7 @@ private struct PromptWell: ViewModifier {
                 .frame(maxWidth: .infinity, minHeight: isRoomy ? 92 * panelScale : nil, alignment: .topLeading)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: focus)
-                .askSink(radius: 12 * panelScale)
+                .cardSink(radius: 12 * panelScale)
         } else {
             content
                 .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(NightPalette.well))
@@ -503,7 +503,7 @@ private struct AskHistoryRow: View {
             }
             .padding(.horizontal, 10 * panelScale)
             .padding(.vertical, 5 * panelScale)
-            .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(isHovered ? (cardPage == nil ? NightPalette.well : askCardLift) : .clear))
+            .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(isHovered ? (cardPage == nil ? NightPalette.well : cardLift) : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -735,7 +735,7 @@ private struct AskRequestBubble: View {
                     .onExitCommand { isNaming = false }
                     .padding(.horizontal, 6 * panelScale)
                     .frame(width: 150 * panelScale, height: 24 * panelScale)
-                    .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(cardPage == nil ? NightPalette.well : askCardLift))
+                    .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(cardPage == nil ? NightPalette.well : cardLift))
             }
         }
         .onHover { isHovered = $0 }

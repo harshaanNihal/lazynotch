@@ -89,7 +89,7 @@ struct QuestionPromptView: View {
     }
 
     /// A card's own fill is the well, so boxes on it need another.
-    private var boxFill: Color { cardPage == nil ? NightPalette.well : askCardLift }
+    private var boxFill: Color { cardPage == nil ? NightPalette.well : cardLift }
 
     private var hasMultipleQuestions: Bool {
         questions.count > 1
@@ -1016,7 +1016,7 @@ private struct ReadOnlyOptionFill: ViewModifier {
                 .padding(.horizontal, 11 * panelScale)
                 .padding(.vertical, 8 * panelScale)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(askCardLift, in: RoundedRectangle(cornerRadius: ThemeStore.shared.resolved.corners.radius(12) * panelScale, style: .continuous))
+                .background(cardLift, in: RoundedRectangle(cornerRadius: ThemeStore.shared.resolved.corners.radius(12) * panelScale, style: .continuous))
                 .contentShape(Rectangle())
         } else {
             content

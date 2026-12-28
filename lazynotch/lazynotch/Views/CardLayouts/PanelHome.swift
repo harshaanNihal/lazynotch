@@ -167,7 +167,7 @@ struct HomeRequest: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
             Text(lead.title)
-                .askCardHeadline()
+                .cardHeadline()
                 .lineLimit(1)
             SessionRequestCard(session: session, sessionStore: sessionStore)
                 .id(session.id)

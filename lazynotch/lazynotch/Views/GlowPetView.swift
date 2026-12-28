@@ -537,3 +537,13 @@ struct BlockedArc: View {
     .padding(30)
     .background(NightPalette.ground)
 }
+
+extension GlowPet {
+    /// A session's creature, in the mood it is in now.
+    init(session: SessionData, size: CGFloat) {
+        self.init(
+            mood: PetMood(task: session.task, isProcessing: session.isProcessing), size: size,
+            mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion
+        )
+    }
+}
