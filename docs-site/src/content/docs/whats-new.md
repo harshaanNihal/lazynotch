@@ -6,7 +6,7 @@ next: false
 
 The changes you can see, newest first.
 
-## Next release {#next-release}
+## 0.33.0 {#v0-33-0}
 
 - [Voice typing](/lazynotch/docs/extensions/voice.html), off by default: dictate, talk to agents, or control the Mac.
 - [Answer by voice](/lazynotch/docs/extensions/voice.html#answer-by-voice): hold right Command on a question card.
