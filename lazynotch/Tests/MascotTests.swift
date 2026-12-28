@@ -196,6 +196,18 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(settings.choice(for: .devin), .avatar(.dot))
     }
 
+    /// Mascots switched on before they were a part of the theme, with nothing picked, must survive a save and an Undo.
+    func testMascotsFromAnOlderVersionComeBackAsTheyWere() {
+        let settings = MascotSettings(defaults: mascotsOn("mascot-old-"))
+        let before = settings.snapshot
+        XCTAssertNotEqual(before, ThemeMascots())
+        settings.restore(ThemeMascots())
+        XCTAssertFalse(settings.enabled)
+        settings.restore(before)
+        XCTAssertEqual(settings.choice(for: .claude), .mascot(.claude))
+        XCTAssertEqual(settings.choice(for: .claude, themeMascot: .crab), .theme, "a theme with its own mascot still keeps it")
+    }
+
     func testAPresetKeepsTheMascotsUnlessToldNotTo() {
         let defaults = UserDefaults(suiteName: "mascot-keep-\(UUID())")!
         XCTAssertTrue(MascotSettings(defaults: defaults).keepsOnPreset)

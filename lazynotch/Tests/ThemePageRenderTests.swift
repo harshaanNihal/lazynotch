@@ -32,6 +32,10 @@ final class ThemePageRenderTests: XCTestCase {
         let page = CGSize(width: 362, height: 700)
         try draw(ThemesSettingsView(), "page-presets", size: page)
         for part in ThemeMixView.Part.allCases { try draw(ThemeMixView(part: part, onSave: {}), "page-mix-\(part)", size: page) }
+        // The room a settings page really has in the standard panel. Never PanelSettingsView itself: it polls real accounts.
+        let panel = CGSize(width: 362, height: 372)
+        try draw(ThemeMixView(part: .mascots, onSave: {}), "panel-mix-mascots", size: panel)
+        try draw(ThemeMixView(part: .window, onSave: {}), "panel-mix-window", size: panel)
         for id: ExtensionID in [.day, .shelf, .agentTools, .localServices, .voice, .edgeGlow] {
             try draw(ExtensionPicture(id: id), "picture-\(id)", size: CGSize(width: 362, height: 160))
         }

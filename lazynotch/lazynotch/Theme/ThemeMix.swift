@@ -1,8 +1,11 @@
 import Foundation
 import Observation
 
-/// Which creature each agent draws and what faces wear, as saved with a theme. `choices` is empty for the theme's own creature.
+/// Which creature each agent draws and what faces wear, as saved with a theme. Off is the theme's own creature for everyone.
+/// On without a choice for a slot is that agent's own mascot, except where the theme brings one, as it was before mascots
+/// were a part of the theme.
 struct ThemeMascots: Codable, Equatable, Sendable {
+    var isOn = false
     var choices: [String: String] = [:]
     var accessory: String?
 }
@@ -45,8 +48,15 @@ final class ThemeMixStore {
     }
 
     func mix(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots? = nil) -> ThemeMix? {
+        let same = mixes.filter { $0.packId == pack.id && $0.overrides == overrides }
+        guard let mascots else { return same.first }
+        return same.first { $0.mascots == mascots } ?? same.first { $0.mascots == nil }
+    }
+
+    /// The saved theme that already holds all of this. One saved without mascots doesn't hold a picked mascot.
+    func saved(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots?) -> ThemeMix? {
         mixes.first {
-            $0.packId == pack.id && $0.overrides == overrides && ($0.mascots == nil || mascots == nil || $0.mascots == mascots)
+            $0.packId == pack.id && $0.overrides == overrides && ($0.mascots ?? ThemeMascots()) == (mascots ?? ThemeMascots())
         }
     }
 
@@ -54,8 +64,8 @@ final class ThemeMixStore {
     @discardableResult
     func save(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots? = nil) -> ThemeMix? {
         let overrides = overrides.normalized(for: pack)
-        guard !overrides.isEmpty || !(mascots ?? ThemeMascots()).choices.isEmpty,
-              mix(pack: pack, overrides: overrides, mascots: mascots) == nil else { return nil }
+        guard !overrides.isEmpty || (mascots ?? ThemeMascots()) != ThemeMascots(),
+              saved(pack: pack, overrides: overrides, mascots: mascots) == nil else { return nil }
         let base = String(localized: "My \(pack.displayName)")
         var name = base
         var n = 2

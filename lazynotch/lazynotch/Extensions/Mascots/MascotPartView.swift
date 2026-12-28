@@ -8,6 +8,20 @@ struct MascotPartView: View {
 
     private var settings: MascotSettings { .shared }
     private var theme: ResolvedTheme { ThemeStore.shared.resolved }
+    /// A shape picked on the old Avatar row, from before mascots were a part. It counts as everyone's choice.
+    private var everyone: MascotChoice? {
+        settings.everyone == .theme ? ThemeStore.shared.overrides.avatar.map(MascotChoice.avatar) ?? .theme : settings.everyone
+    }
+    private var ownTheme: ResolvedTheme {
+        var overrides = ThemeStore.shared.overrides
+        overrides.avatar = nil
+        return .resolve(pack: ThemeStore.shared.currentPack, overrides: overrides)
+    }
+
+    private func pickForEveryone(_ pick: () -> Void) {
+        ThemeStore.shared.overrides.avatar = nil
+        pick()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10 * panelScale) {
@@ -21,9 +35,9 @@ struct MascotPartView: View {
             }
 
             PartGrid(columns: 5) {
-                option(.theme, name: String(localized: "Theme's own"), theme: theme)
+                option(.theme, name: String(localized: "Theme's own"), theme: ownTheme)
                 if slot == nil {
-                    PartCell(label: String(localized: "Each its own"), isSelected: settings.isEachItsOwn, height: 40, action: settings.pickEachItsOwn) {
+                    PartCell(label: String(localized: "Each its own"), isSelected: settings.isEachItsOwn, height: 40, action: { pickForEveryone(settings.pickEachItsOwn) }) {
                         HStack(spacing: 1) {
                             ForEach([MascotKind.claude, .codex]) { pet(with($0), size: 13) }
                         }
@@ -80,9 +94,9 @@ struct MascotPartView: View {
     }
 
     private func option(_ choice: MascotChoice, name: String, theme: ResolvedTheme) -> some View {
-        let isSelected = slot.map { settings.choice(for: $0) == choice } ?? (settings.everyone == choice)
+        let isSelected = slot.map { settings.choice(for: $0) == choice } ?? (everyone == choice)
         return PartCell(label: name, isSelected: isSelected, height: 40) {
-            if let slot { settings.pick(choice, for: slot) } else { settings.pickForEveryone(choice) }
+            if let slot { settings.pick(choice, for: slot) } else { pickForEveryone { settings.pickForEveryone(choice) } }
         } picture: {
             pet(theme, size: 18)
         }

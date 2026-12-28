@@ -73,6 +73,15 @@ final class ThemeFollowSystemTests: XCTestCase {
         XCTAssertNil(store.overrides.accent)
     }
 
+    func testSwitchingOffersUndoForEditsOnTheHalfThatIsHidden() {
+        let (store, _) = makeStore()
+        store.overrides = ThemeOverrides(colours: ["background": "#101010"])
+        store.setFollowsSystem(true)
+        store.systemAppearanceChanged(isDark: false)   // Daylight shown, and colours don't cross over
+        XCTAssertTrue(store.overrides.isEmpty)
+        XCTAssertTrue(store.select(.lab))
+    }
+
     func testRestoreBringsTheTwinsEditBack() {
         let (store, _) = makeStore()
         store.setFollowsSystem(true)

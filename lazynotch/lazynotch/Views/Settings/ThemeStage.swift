@@ -4,7 +4,7 @@ import SwiftUI
 /// and the mascot picks, so a hovered part shows before it is chosen.
 struct ThemeStage: View {
     let theme: ResolvedTheme
-    static let height: CGFloat = 150
+    static let height: CGFloat = 126
     /// Every window is drawn at its real size and scaled by the same amount, so a wider one is seen to be wider.
     private static let scale: CGFloat = 0.44
     @Environment(\.panelScale) private var panelScale
@@ -12,7 +12,7 @@ struct ThemeStage: View {
 
     private var palette: ThemePalette { theme.palette }
     private var size: CGSize {
-        CGSize(width: theme.layout.homeWidth(theme.look) ?? PanelBox.standard.width, height: theme.layout == .standard ? 330 : 308)
+        CGSize(width: theme.layout.homeWidth(theme.look) ?? PanelBox.standard.width, height: theme.layout == .standard ? 276 : 256)
     }
 
     var body: some View {
@@ -57,22 +57,22 @@ struct ThemeStage: View {
                     pet(agent, size: agent.mood == .idle ? 30 : 42).frame(maxWidth: .infinity)
                 }
             }
-            .padding(.top, 28)
-            .padding(.bottom, 14)
+            .padding(.top, 22)
+            .padding(.bottom, 6)
             ForEach(Self.agents.prefix(3)) { agent in
                 HStack(spacing: 10) {
                     text(agent.name, weight: .semibold)
                     Spacer()
                     status(agent)
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, 3)
             }
         }
     }
 
     private var focus: some View {
         HStack(alignment: .top, spacing: 14) {
-            card(height: 206) {
+            card(height: 172) {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack(spacing: 16) {
                         pet(Self.agents[0], size: 48)
@@ -84,7 +84,7 @@ struct ThemeStage: View {
             }
             VStack(spacing: 8) {
                 ForEach(Self.agents) { agent in
-                    card(height: 45, inset: 10) {
+                    card(height: 37, inset: 10) {
                         HStack(spacing: 10) {
                             pet(agent, size: 20)
                             text(agent.name, weight: .semibold)
@@ -98,7 +98,7 @@ struct ThemeStage: View {
 
     private var moment: some View {
         HStack(alignment: .top, spacing: 14) {
-            card(height: 214) {
+            card(height: 178) {
                 HStack(alignment: .top, spacing: 22) {
                     pet(Self.agents[0], size: 70).padding(.top, 10)
                     VStack(alignment: .leading, spacing: 7) {
@@ -106,10 +106,10 @@ struct ThemeStage: View {
                         task
                     }
                     Spacer(minLength: 0)
-                    VStack(spacing: 18) { ForEach(Self.agents.dropFirst()) { pet($0, size: 28) } }.padding(.top, 10)
+                    VStack(spacing: 14) { ForEach(Self.agents.dropFirst()) { pet($0, size: 28) } }.padding(.top, 10)
                 }
             }
-            card(height: 214) {
+            card(height: 178) {
                 VStack(alignment: .leading, spacing: 9) {
                     text("Limits", weight: .semibold)
                     limit("Session", 0.38)

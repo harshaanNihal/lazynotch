@@ -201,7 +201,7 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
         get { accent }
         set {
             accent = newValue
-            if newValue != nil { setColour(.alive, nil) }
+            setColour(.alive, nil)
         }
     }
 

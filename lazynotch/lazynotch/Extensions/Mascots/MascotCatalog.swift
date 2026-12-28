@@ -227,13 +227,11 @@ final class MascotSettings {
 
     var isEachItsOwn: Bool { MascotSlot.allCases.allSatisfy { choice(for: $0) == .mascot($0.defaultKind) } }
 
-    /// What a saved theme keeps. Every slot is written out, so a later change of defaults can't alter it.
+    /// What a saved theme keeps: the stored picks as they are.
     var snapshot: ThemeMascots {
-        let drawn = MascotSlot.allCases.map { ($0.rawValue, choice(for: $0)) }
-        let isTheme = drawn.allSatisfy { $0.1 == .theme }
-        return ThemeMascots(
-            choices: isTheme ? [:] : Dictionary(uniqueKeysWithValues: drawn.map { ($0.0, $0.1.rawValue) }), accessory: accessory?.rawValue
-        )
+        let isTheme = MascotSlot.allCases.allSatisfy { choices[$0] == MascotChoice.theme.rawValue }
+        guard enabled, !isTheme else { return ThemeMascots(accessory: accessory?.rawValue) }
+        return ThemeMascots(isOn: true, choices: Dictionary(uniqueKeysWithValues: choices.map { ($0.key.rawValue, $0.value) }), accessory: accessory?.rawValue)
     }
 
     func restore(_ saved: ThemeMascots) {
@@ -241,7 +239,7 @@ final class MascotSettings {
             choices[slot] = saved.choices[slot.rawValue]
             defaults.set(saved.choices[slot.rawValue], forKey: AppSettings.mascotChoiceKey(for: slot))
         }
-        setEnabled(!saved.choices.isEmpty)
+        setEnabled(saved.isOn)
         setAccessory(saved.accessory.flatMap(MascotAccessory.init))
     }
 

@@ -67,6 +67,9 @@ struct ThemeMixView: View {
             .panelScrollFade(scale: panelScale)
             .id(part)
         }
+        // A choice that goes away under the pointer never reports the exit.
+        .onChange(of: store.systemIsDark) { pending = nil }
+        .onChange(of: showsColours) { pending = nil }
     }
 
     @ViewBuilder
@@ -175,10 +178,10 @@ struct ThemeMixView: View {
     @ViewBuilder
     private var actions: some View {
         let mascots = Extensions.mascots.snapshot
-        let isMixed = !store.overrides.isEmpty || !mascots.choices.isEmpty
+        let isMixed = !store.overrides.isEmpty || mascots != ThemeMascots()
         if isMixed {
             HStack(spacing: 14 * panelScale) {
-                if let saved = ThemeMixStore.shared.mix(pack: pack, overrides: store.overrides, mascots: mascots) {
+                if let saved = ThemeMixStore.shared.saved(pack: pack, overrides: store.overrides, mascots: mascots) {
                     Text("Saved as \(saved.name)").panelFont(size: 11).foregroundColor(TerminalColors.secondaryText)
                 } else {
                     PanelTextAction(title: "Save as preset", role: .alive, size: .small) {

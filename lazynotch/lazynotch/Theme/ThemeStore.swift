@@ -223,10 +223,13 @@ extension ThemeStore {
         return seed.normalized(for: twin)
     }
 
+    /// Whether switching would lose anything mixed here, on either half of a followed pair.
+    var hasEdits: Bool { !overrides.isEmpty || !selection.overrides.isEmpty || twinSlot?.isEmpty == false }
+
     /// Switches to a preset: it fills in every part, so what was mixed before goes. Returns whether anything did.
     @discardableResult
     func select(_ pack: ThemePack) -> Bool {
-        let hadEdits = !overrides.isEmpty
+        let hadEdits = hasEdits
         apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides()))
         return hadEdits
     }

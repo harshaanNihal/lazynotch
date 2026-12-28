@@ -103,12 +103,24 @@ final class ThemeMixTests: XCTestCase {
 
     func testMascotsAreSavedWithTheTheme() throws {
         let (store, defaults) = makeStore()
-        let cats = ThemeMascots(choices: ["claude": "faceCat"], accessory: "crown")
+        let cats = ThemeMascots(isOn: true, choices: ["claude": "faceCat"], accessory: "crown")
         XCTAssertNil(store.save(pack: .night, overrides: ThemeOverrides(), mascots: ThemeMascots()), "nothing was mixed")
         let mix = try XCTUnwrap(store.save(pack: .night, overrides: ThemeOverrides(), mascots: cats))
         XCTAssertEqual(ThemeMixStore(defaults: defaults).mixes, [mix])
         XCTAssertEqual(store.mix(pack: .night, overrides: ThemeOverrides(), mascots: cats), mix)
         XCTAssertNil(store.mix(pack: .night, overrides: ThemeOverrides(), mascots: ThemeMascots()))
+        XCTAssertNotNil(store.save(pack: .night, overrides: ThemeOverrides(), mascots: ThemeMascots(accessory: "crown")), "a hat alone is worth saving")
+    }
+
+    func testAnOldSavedThemeDoesNotBlockSavingItsMascots() {
+        let (store, _) = makeStore()
+        let square = ThemeOverrides(corners: .square), owls = ThemeMascots(isOn: true, choices: ["claude": "owl"])
+        let old = store.save(pack: .night, overrides: square)
+        XCTAssertNil(store.save(pack: .night, overrides: square, mascots: ThemeMascots()), "the same look")
+        XCTAssertEqual(store.mix(pack: .night, overrides: square, mascots: owls), old, "it says nothing about mascots, so it still reads as in use")
+        let new = store.save(pack: .night, overrides: square, mascots: owls)
+        XCTAssertEqual(new?.name, "My Night 2")
+        XCTAssertEqual(store.mix(pack: .night, overrides: square, mascots: owls), new)
     }
 
     func testRowBodyHeightCoversMixIds() {

@@ -115,7 +115,8 @@ struct ThemesSettingsView: View {
 
     private func pick(_ mix: ThemeMix) {
         let before = before
-        let replacesEdits = !ThemeStore.shared.overrides.isEmpty && activeMix(ThemeStore.shared) == nil
+        let store = ThemeStore.shared
+        let replacesEdits = store.hasEdits && (store.showsTwin || activeMix(store) == nil)
         ThemeStore.shared.apply(mix.selection)
         if let mascots = mix.mascots { Extensions.mascots.restore(mascots) }
         undo = replacesEdits || Extensions.mascots.snapshot != before.mascots ? before : nil
@@ -166,6 +167,7 @@ struct ThemesSettingsView: View {
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(mix.name)
+        .accessibilityValue(Self.cardValue(modeNote: isHiddenPick ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil, customized: false))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityAction(named: Text("Delete theme")) { deletedMix = mixStore.delete(id: mix.id) }
         .contextMenu { Button("Delete theme", role: .destructive) { deletedMix = mixStore.delete(id: mix.id) } }
@@ -183,18 +185,18 @@ struct ThemesSettingsView: View {
                     let index = mixStore.mixes.count + offset
                     let isPair = store.followsSystem && (pack.id == store.packId || pack.id == ThemeTwins.twin(of: store.pickedPack)?.id)
                     Button {
-                        // While following, either card of the shown pair is already in play: nothing to pick.
-                        guard !isPair else { return }
+                        // While following, either card of an unchanged pair is already in play: nothing to pick.
+                        guard !isPair || store.hasEdits || activeMix(store) != nil else { return }
                         pick(pack)
                     } label: {
                         let isSelected = store.currentPack.id == pack.id && activeMix(store) == nil
                         ThemePackCard(
                             name: pack.displayName,
-                            moments: pack.layout.windowName,
+                            moments: ((isSelected ? store.overrides.layout : nil) ?? pack.layout).windowName,
                             theme: .resolve(pack: pack, overrides: isSelected ? store.overrides : ThemeOverrides()),
                             isSelected: isSelected,
                             isCustomized: isSelected && !store.overrides.isEmpty,
-                            modeNote: isPair && !isSelected ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
+                            modeNote: isPair && store.currentPack.id != pack.id ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
                             minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds(store), heights: cardBodyHeights),
                             onBodyHeight: { cardBodyHeights[pack.id] = $0 }
                         )
@@ -202,7 +204,7 @@ struct ThemesSettingsView: View {
                     .buttonStyle(PressableButtonStyle())
                     .help(pack.momentsLabel)
                     .accessibilityLabel(pack.displayName)
-                    .accessibilityValue(Self.cardValue(modeNote: isPair && store.currentPack.id != pack.id ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil, customized: store.currentPack.id == pack.id && !store.overrides.isEmpty))
+                    .accessibilityValue(Self.cardValue(modeNote: isPair && store.currentPack.id != pack.id ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil, customized: store.currentPack.id == pack.id && activeMix(store) == nil && !store.overrides.isEmpty))
                     .accessibilityAddTraits(store.currentPack.id == pack.id && activeMix(store) == nil ? .isSelected : [])
                 }
             }
