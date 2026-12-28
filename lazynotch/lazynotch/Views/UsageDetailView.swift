@@ -51,7 +51,10 @@ struct UsageDetailView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedRange: CostRange
     @State private var reportMemo = CostReportMemo()
+    /// Cards only: the day hovered or pinned in the chart, which the side figures then describe.
+    @State private var hoveredDay: DailyCostReport.DayEntry?
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
 
     init(
         claudeUsage: ClaudeUsageService,
@@ -449,11 +452,20 @@ struct UsageDetailView: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// The report the tab's chart draws.
+    private var chartReport: DailyCostReport? {
+        switch resolvedTab {
+        case .provider(let provider): costReport(for: provider)
+        case .antigravity: antigravityReport
+        case .all: showsAllTab ? allTabCostReport(splittingClaudeAccounts: isSplittingClaudeAccounts) : nil
+        }
+    }
+
     @ViewBuilder private var costDashboard: some View {
         switch resolvedTab {
         case .provider(let provider):
             CostDashboardView(
-                report: costReport(for: provider),
+                report: chartReport,
                 sizingPeerReports: (costsByProvider.filter { $0.provider != provider }.map(\.report)
                     + [combinedReport]).compactMap { $0 },
                 series: provider == .claude && isShowingAllClaudeAccounts ? claudeAccountSeries : [],
@@ -461,26 +473,29 @@ struct UsageDetailView: View {
                 range: selectedRange,
                 calendar: costStore.calendar,
                 onRangeChange: selectRange,
-                lastScan: costScan(for: resolvedTab))
+                lastScan: costScan(for: resolvedTab),
+                onDayChange: { hoveredDay = $0 })
         case .antigravity:
             CostDashboardView(
-                report: antigravityReport,
+                report: chartReport,
                 sizingPeerReports: [],
                 chartHeight: activeChartHeight,
                 range: selectedRange,
                 calendar: costStore.calendar,
                 onRangeChange: selectRange,
-                lastScan: costScan(for: resolvedTab))
+                lastScan: costScan(for: resolvedTab),
+                onDayChange: { hoveredDay = $0 })
         case .all:
             CostDashboardView(
-                report: showsAllTab ? allTabCostReport(splittingClaudeAccounts: isSplittingClaudeAccounts) : nil,
+                report: chartReport,
                 sizingPeerReports: costsByProvider.compactMap(\.report),
                 series: allTabSeries,
                 chartHeight: activeChartHeight,
                 range: selectedRange,
                 calendar: costStore.calendar,
                 onRangeChange: selectRange,
-                lastScan: costScan(for: resolvedTab))
+                lastScan: costScan(for: resolvedTab),
+                onDayChange: { hoveredDay = $0 })
         }
     }
 
@@ -496,7 +511,7 @@ struct UsageDetailView: View {
         resolvedProvider == .devin && devinUsage.hasNoQuota
     }
 
-    @ViewBuilder private var usageRows: some View {
+    @ViewBuilder private func usageRows(excluding shown: [String] = []) -> some View {
         if resolvedProvider == .claude, let summary = selectedClaudeUsage.claudeProfile?.summary {
             Text(summary)
                 .panelFont(size: 10)
@@ -506,7 +521,7 @@ struct UsageDetailView: View {
                 .accessibilityLabel(String(localized: "Claude account, \(summary)"))
         }
 
-        ForEach(periods, id: \.title) { period in
+        ForEach(periods.filter { !shown.contains($0.title) }, id: \.title) { period in
             UsagePeriodRowView(display: period)
         }
 
@@ -536,9 +551,9 @@ struct UsageDetailView: View {
         }
     }
 
-    @ViewBuilder private var antigravityRows: some View {
+    @ViewBuilder private func antigravityRows(excluding shown: [String] = []) -> some View {
         if let status = antigravity?.status {
-            ForEach(status.quotas) { window in
+            ForEach(status.quotas.filter { !shown.contains($0.title) }) { window in
                 UsagePeriodRowView(display: UsageMetrics.antigravityDisplay(window: window))
             }
             if let caption = Self.antigravityCaption(planTier: status.planTier, firstDayKey: showsSpend ? antigravity?.costStore.buckets.keys.min() : nil) {
@@ -557,6 +572,14 @@ struct UsageDetailView: View {
     }
 
     var body: some View {
+        Group {
+            if cardPage == nil { classicPage } else { cardsPage }
+        }
+        .onAppear { antigravity?.startPolling() }
+        .onDisappear { antigravity?.stopPolling() }
+    }
+
+    private var classicPage: some View {
         VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
             header
                 .padding(.bottom, -4 * panelScale)
@@ -575,32 +598,11 @@ struct UsageDetailView: View {
                             .padding(.bottom, 2)
                     }
 
-                    switch resolvedTab {
-                    case .provider(.claude) where isShowingAllClaudeAccounts:
-                        claudeAccountBreakdown
-                    case .provider:
-                        usageRows
-                    case .antigravity:
-                        antigravityRows
-                    case .all:
-                        providerBreakdown
-                    }
+                    tabRows()
 
                     if showsSpend {
-                        AgentHoursView(
-                            claudeProjectsRoots: agentHoursClaudeRoots,
-                            calendar: costStore.calendar,
-                            earliestLedgerDayInWindow: earliestLedgerDayInLastWeek,
-                            refreshToken: [
-                                Self.dataSignature(costStore),
-                                Self.dataSignature(codexCostStore),
-                                Self.dataSignature(devinCostStore),
-                                antigravity.map { Self.dataSignature($0.costStore) } ?? 0,
-                            ] + claudeAccounts.compactMap(\.cost).map { Self.dataSignature($0) },
-                            // Capture mode draws a sample week; the live view would scan the owner's transcripts.
-                            report: CaptureMode.isOn ? CaptureUsageSample.agentHours(calendar: costStore.calendar) : nil
-                        )
-                        .padding(.top, 2)
+                        agentHours
+                            .padding(.top, 2)
                     }
                 }
                 // Clears the bottom fade, so the last line (the cost disclaimer on a short page) is never dissolved.
@@ -611,8 +613,256 @@ struct UsageDetailView: View {
             .panelScrollFade(scale: panelScale, bottomClearance: 16 * panelScale)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .onAppear { antigravity?.startPolling() }
-        .onDisappear { antigravity?.stopPolling() }
+    }
+
+    @ViewBuilder private func tabRows(excluding shown: [String] = []) -> some View {
+        switch resolvedTab {
+        case .provider(.claude) where isShowingAllClaudeAccounts:
+            claudeAccountBreakdown
+        case .provider:
+            usageRows(excluding: shown)
+        case .antigravity:
+            antigravityRows(excluding: shown)
+        case .all:
+            providerBreakdown
+        }
+    }
+
+    private var agentHours: some View {
+        AgentHoursView(
+            claudeProjectsRoots: agentHoursClaudeRoots,
+            calendar: costStore.calendar,
+            earliestLedgerDayInWindow: earliestLedgerDayInLastWeek,
+            refreshToken: [
+                Self.dataSignature(costStore),
+                Self.dataSignature(codexCostStore),
+                Self.dataSignature(devinCostStore),
+                antigravity.map { Self.dataSignature($0.costStore) } ?? 0,
+            ] + claudeAccounts.compactMap(\.cost).map { Self.dataSignature($0) },
+            // Capture mode draws a sample week; the live view would scan the owner's transcripts.
+            report: CaptureMode.isOn ? CaptureUsageSample.agentHours(calendar: costStore.calendar) : nil
+        )
+    }
+
+    // MARK: Cards
+
+    /// One figure on a card: the big one in the main card, the small ones in the side card.
+    private struct Figure {
+        let title: String
+        let value: String
+        let line: String?
+        /// Set for a limit, which is spoken as "used" and reddens when nearly spent.
+        var limit: UsagePeriodDisplay? = nil
+
+        init(title: String, value: String, line: String?) {
+            self.title = title
+            self.value = value
+            self.line = line
+        }
+
+        init(_ period: UsagePeriodDisplay) {
+            title = period.title
+            value = UsageMetrics.percentFigureText(period.percentUsed)
+            line = period.isStale
+                ? String(localized: "stale data")
+                : period.resetText.map { UsageMetrics.resetCaption($0, isAheadOfPace: period.isAheadOfPace) }
+            limit = period
+        }
+
+        var ink: Color {
+            guard let limit, !limit.isStale, limit.percentUsed >= ThemePalette.usageCriticalPercent else { return NightPalette.ink }
+            return TerminalColors.usageColor(forPercentUsed: limit.percentUsed)
+        }
+    }
+
+    /// The main card leads with the first live limit (the session), else with spend, else a stale limit. The side card
+    /// takes the rest of the spend figures and the weekly limit.
+    private var cardFigures: (hero: Figure?, side: [Figure]) {
+        let limits = focalDisplays
+        let report = chartReport
+        var side: [Figure] = []
+        // A tab with neither spend nor limits is an empty state, not a row of zeros.
+        if showsSpend, let report, Self.hasSpend(in: report) || !limits.isEmpty {
+            side = CostDashboardView.statItems(report, selected: hoveredDay.flatMap { day in report.entries.first { $0.id == day.id } },
+                                               range: selectedRange, calendar: costStore.calendar)
+                .map { Figure(title: $0.title, value: $0.value, line: $0.subtitle) }
+        }
+        var hero = limits.first { !$0.isStale }.map(Figure.init)
+        if hero == nil, !side.isEmpty { hero = side.removeFirst() }
+        if hero == nil { hero = limits.first.map(Figure.init) }
+        let weekly = String(localized: "Weekly")
+        if hero?.limit?.title != weekly, let period = limits.first(where: { $0.title == weekly }) {
+            side.insert(Figure(period), at: max(side.count - 1, 0))
+        }
+        return (hero, side)
+    }
+
+    /// A figure in the headline face.
+    private func figureText(_ text: String, size: CGFloat) -> some View {
+        Text(text).panelFont(
+            size: size, weight: .semibold,
+            design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif, tabular: true)
+    }
+
+    private var cardsPage: some View {
+        let figures = cardFigures
+        let shown = ([figures.hero].compactMap { $0 } + figures.side).compactMap { $0.limit?.title }
+        let theme = ThemeStore.shared.resolved
+        return VStack(alignment: .leading, spacing: theme.material.gap * panelScale) {
+            CardSplit(hasSide: !figures.side.isEmpty) {
+                VStack(alignment: .leading, spacing: 12 * panelScale) {
+                    VStack(alignment: .leading, spacing: 2 * panelScale) {
+                        // Only the figure shares the switch's row: a long caption must not push the switch off it.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 10 * panelScale) {
+                                heroView(figures.hero)
+                                Spacer(minLength: 0)
+                                cardSwitch(alignment: .trailing)
+                                    .fixedSize()
+                            }
+                            VStack(alignment: .leading, spacing: 10 * panelScale) {
+                                cardSwitch(alignment: .leading)
+                                heroView(figures.hero)
+                            }
+                        }
+                        if let hero = figures.hero {
+                            heroCaption(hero)
+                        }
+                    }
+                    if let statusLine {
+                        statusLineView(statusLine)
+                    }
+                    if showsSpend {
+                        costDashboard
+                    }
+                }
+            } side: {
+                VStack(alignment: .leading, spacing: 13 * panelScale) {
+                    ForEach(figures.side, id: \.title) { sideFigure($0) }
+                }
+            }
+            if showsSpend || hasCardRows(excluding: shown) {
+                VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
+                    cardLimitsStrip
+                    tabRows(excluding: shown)
+                    if showsSpend {
+                        agentHours
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(HomeCard(radius: 18, padding: 15))
+            }
+        }
+    }
+
+    /// Whether the second card has anything to hold with spend off.
+    private func hasCardRows(excluding shown: [String]) -> Bool {
+        if !elsewhereEntries.isEmpty { return true }
+        switch resolvedTab {
+        case .provider:
+            return periods.contains { !shown.contains($0.title) } || extraUsage != nil || showsUnlimitedCredits
+                || codexCreditsUSD != nil || showsDevinNoQuotaPlan
+                || (resolvedProvider == .claude && selectedClaudeUsage.claudeProfile?.summary != nil)
+        case .antigravity:
+            guard let status = antigravity?.status else { return antigravity?.isConnected == true }
+            return status.planTier != nil || status.quotas.contains { !shown.contains($0.title) }
+        case .all:
+            return false
+        }
+    }
+
+    @ViewBuilder private func heroView(_ hero: Figure?) -> some View {
+        if let hero {
+            figureText(hero.value, size: 38)
+                .foregroundColor(hero.ink)
+                .lineLimit(1)
+                .fixedSize()
+                .contentTransition(.numericText())
+                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: hero.value)
+                .accessibilityLabel([Self.tabTitle(resolvedTab), hero.title].joined(separator: ", "))
+                .accessibilityValue([hero.limit.map { UsageMetrics.percentUsedText($0.percentUsed) } ?? hero.value, hero.line]
+                    .compactMap { $0 }.joined(separator: ", "))
+                .accessibilityAddTraits(.isHeader)
+        } else {
+            figureText(Self.tabTitle(resolvedTab), size: 18)
+                .foregroundColor(NightPalette.ink)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// What the big figure is and when it resets; VoiceOver hears both with the figure.
+    private func heroCaption(_ hero: Figure) -> some View {
+        // With one tab there is no switch to say whose page this is.
+        let name = showsToggle ? nil : Self.tabTitle(resolvedTab)
+        // A limit is a percent used; a plan's spend figure is a token count, not money.
+        let unit: String? = hero.limit != nil ? String(localized: "used")
+            : chartReport?.provider.isTokenBased == true ? String(localized: "Tokens") : nil
+        return VStack(alignment: .leading, spacing: 2 * panelScale) {
+            Text([name, hero.title, unit].compactMap { $0 }.joined(separator: " · "))
+            if let line = hero.line {
+                Text(line)
+            }
+        }
+        .panelFont(size: 11) { $0.monospacedDigit() }
+        .foregroundColor(TerminalColors.secondaryText)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityHidden(true)
+    }
+
+    private func sideFigure(_ figure: Figure) -> some View {
+        VStack(alignment: .leading, spacing: 1 * panelScale) {
+            Text(figure.title)
+                .panelFont(size: 11)
+                .foregroundColor(TerminalColors.secondaryText)
+                .lineLimit(1)
+            figureText(figure.value, size: 18)
+                .foregroundColor(figure.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .contentTransition(.numericText())
+                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: figure.value)
+            if let line = figure.line {
+                Text(line)
+                    .panelFont(size: 11) { $0.monospacedDigit() }
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(figure.limit.map { UsageMetrics.percentUsedText($0.percentUsed) } ?? "")
+    }
+
+    private func cardSwitch(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 4 * panelScale) {
+            if showsToggle {
+                SegmentedChoice(
+                    options: tabs,
+                    selection: Binding<UsageTab?>(get: { resolvedTab }, set: { if let tab = $0 { selectedTab = tab } }),
+                    name: Self.tabTitle,
+                    compact: true
+                )
+            }
+            if resolvedTab == .provider(.claude), showsClaudeAccountPicker {
+                claudeAccountPicker
+            }
+        }
+    }
+
+    /// The other providers' headroom: one line, else one under the other, never scrolled sideways.
+    @ViewBuilder private var cardLimitsStrip: some View {
+        let entries = elsewhereEntries
+        if !entries.isEmpty {
+            let buttons = ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+                let tab: UsageTab = entry.source == .antigravity ? .antigravity : .provider(entry.source)
+                LimitsStripButton(entry: entry, panelScale: panelScale) { selectedTab = tab }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12 * panelScale) { buttons }
+                VStack(alignment: .leading, spacing: 8 * panelScale) { buttons }
+            }
+            .panelFont(size: 11) { $0.monospacedDigit() }
+            .lineLimit(1)
+        }
     }
 
     private static let accountDotSize: CGFloat = 8
