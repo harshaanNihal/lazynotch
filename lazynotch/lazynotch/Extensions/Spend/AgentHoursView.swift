@@ -140,6 +140,8 @@ struct AgentHoursView: View {
                     .panelFont(size: 10) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.dimmedText)
                     .lineLimit(1)
+                    // A wide face shrinks the line on a Normal card rather than cutting it off.
+                    .minimumScaleFactor(0.75)
             }
         }
     }

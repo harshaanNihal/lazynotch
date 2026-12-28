@@ -106,6 +106,8 @@ struct CostDashboardView: View {
         }
         .onChange(of: selected) { _, day in onDayChange?(day) }
         .onAppear {
+            // A tab that brings a new chart starts with no day picked, and the page's figures must agree.
+            onDayChange?(selected)
             if settledRange == nil {
                 settledRange = range
             }

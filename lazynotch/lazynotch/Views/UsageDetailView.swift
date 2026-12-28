@@ -55,8 +55,6 @@ struct UsageDetailView: View {
     @State private var hoveredDay: DailyCostReport.DayEntry?
     @Environment(\.panelScale) private var panelScale
     @Environment(\.cardPage) private var cardPage
-    /// Stands in for the agent-hours scan, so a test picture never reads this Mac's transcripts.
-    private let agentHoursReport: AgentHoursReport?
 
     init(
         claudeUsage: ClaudeUsageService,
@@ -71,10 +69,8 @@ struct UsageDetailView: View {
         initialClaudeAccountId: String? = nil,
         initialTab: UsageTab? = nil,
         initialRange: CostRange = AppSettings.costRange,
-        showsSpend: Bool = true,
-        agentHoursReport: AgentHoursReport? = nil
+        showsSpend: Bool = true
     ) {
-        self.agentHoursReport = agentHoursReport
         self.showsSpend = showsSpend
         self.claudeUsage = claudeUsage
         self.codexUsage = codexUsage
@@ -644,7 +640,7 @@ struct UsageDetailView: View {
                 antigravity.map { Self.dataSignature($0.costStore) } ?? 0,
             ] + claudeAccounts.compactMap(\.cost).map { Self.dataSignature($0) },
             // Capture mode draws a sample week; the live view would scan the owner's transcripts.
-            report: agentHoursReport ?? (CaptureMode.isOn ? CaptureUsageSample.agentHours(calendar: costStore.calendar) : nil)
+            report: CaptureMode.isOn ? CaptureUsageSample.agentHours(calendar: costStore.calendar) : nil
         )
     }
 
@@ -715,16 +711,22 @@ struct UsageDetailView: View {
         return VStack(alignment: .leading, spacing: theme.material.gap * panelScale) {
             CardSplit(hasSide: !figures.side.isEmpty) {
                 VStack(alignment: .leading, spacing: 12 * panelScale) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 10 * panelScale) {
-                            heroView(figures.hero)
-                            Spacer(minLength: 0)
-                            cardSwitch(alignment: .trailing)
-                                .fixedSize()
+                    VStack(alignment: .leading, spacing: 2 * panelScale) {
+                        // Only the figure shares the switch's row: a long caption must not push the switch off it.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 10 * panelScale) {
+                                heroView(figures.hero)
+                                Spacer(minLength: 0)
+                                cardSwitch(alignment: .trailing)
+                                    .fixedSize()
+                            }
+                            VStack(alignment: .leading, spacing: 10 * panelScale) {
+                                cardSwitch(alignment: .leading)
+                                heroView(figures.hero)
+                            }
                         }
-                        VStack(alignment: .leading, spacing: 10 * panelScale) {
-                            cardSwitch(alignment: .leading)
-                            heroView(figures.hero)
+                        if let hero = figures.hero {
+                            heroCaption(hero)
                         }
                     }
                     if let statusLine {
@@ -751,7 +753,6 @@ struct UsageDetailView: View {
                 .modifier(HomeCard(radius: 18, padding: 15))
             }
         }
-        .onChange(of: resolvedTab) { hoveredDay = nil }
     }
 
     /// Whether the second card has anything to hold with spend off.
@@ -771,40 +772,41 @@ struct UsageDetailView: View {
     }
 
     @ViewBuilder private func heroView(_ hero: Figure?) -> some View {
-        // With one tab there is no switch to say whose page this is.
-        let name = showsToggle ? nil : Self.tabTitle(resolvedTab)
         if let hero {
-            // A limit is a percent used; a plan's spend figure is a token count, not money.
-            let unit: String? = hero.limit != nil ? String(localized: "used")
-                : chartReport?.provider.isTokenBased == true ? String(localized: "Tokens") : nil
-            let meaning = [name, hero.title, unit].compactMap { $0 }.joined(separator: " · ")
-            VStack(alignment: .leading, spacing: 2 * panelScale) {
-                figureText(hero.value, size: 38)
-                    .foregroundColor(hero.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .contentTransition(.numericText())
-                    .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: hero.value)
-                Group {
-                    Text(meaning)
-                    if let line = hero.line {
-                        Text(line)
-                    }
-                }
-                .panelFont(size: 11) { $0.monospacedDigit() }
-                .foregroundColor(TerminalColors.secondaryText)
+            figureText(hero.value, size: 38)
+                .foregroundColor(hero.ink)
                 .lineLimit(1)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel([Self.tabTitle(resolvedTab), hero.title].joined(separator: ", "))
-            .accessibilityValue([hero.limit.map { UsageMetrics.percentUsedText($0.percentUsed) } ?? hero.value, hero.line]
-                .compactMap { $0 }.joined(separator: ", "))
-            .accessibilityAddTraits(.isHeader)
+                .fixedSize()
+                .contentTransition(.numericText())
+                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: hero.value)
+                .accessibilityLabel([Self.tabTitle(resolvedTab), hero.title].joined(separator: ", "))
+                .accessibilityValue([hero.limit.map { UsageMetrics.percentUsedText($0.percentUsed) } ?? hero.value, hero.line]
+                    .compactMap { $0 }.joined(separator: ", "))
+                .accessibilityAddTraits(.isHeader)
         } else {
             figureText(Self.tabTitle(resolvedTab), size: 18)
                 .foregroundColor(NightPalette.ink)
                 .accessibilityAddTraits(.isHeader)
         }
+    }
+
+    /// What the big figure is and when it resets; VoiceOver hears both with the figure.
+    private func heroCaption(_ hero: Figure) -> some View {
+        // With one tab there is no switch to say whose page this is.
+        let name = showsToggle ? nil : Self.tabTitle(resolvedTab)
+        // A limit is a percent used; a plan's spend figure is a token count, not money.
+        let unit: String? = hero.limit != nil ? String(localized: "used")
+            : chartReport?.provider.isTokenBased == true ? String(localized: "Tokens") : nil
+        return VStack(alignment: .leading, spacing: 2 * panelScale) {
+            Text([name, hero.title, unit].compactMap { $0 }.joined(separator: " · "))
+            if let line = hero.line {
+                Text(line)
+            }
+        }
+        .panelFont(size: 11) { $0.monospacedDigit() }
+        .foregroundColor(TerminalColors.secondaryText)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityHidden(true)
     }
 
     private func sideFigure(_ figure: Figure) -> some View {
