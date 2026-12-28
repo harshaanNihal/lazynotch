@@ -11,6 +11,7 @@ struct AgentReplyField: View {
     @State private var isSending = false
     @FocusState private var isFocused: Bool
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2 * panelScale) {
@@ -41,14 +42,21 @@ struct AgentReplyField: View {
             Button(action: send) {
                 Image(systemName: "arrow.up")
                     .panelIcon(size: 11, weight: .bold)
-                    .foregroundColor(text.isEmpty ? NightPalette.slate : NightPalette.glowInk)
-                    .frame(width: 24 * panelScale, height: 24 * panelScale)
+                    .foregroundColor(sendInk)
+                    .frame(width: (cardPage == nil ? 24 : 28) * panelScale, height: (cardPage == nil ? 24 : 28) * panelScale)
+                    .background {
+                        if cardPage != nil, !text.isEmpty {
+                            RoundedRectangle(cornerRadius: themedRadius(9) * panelScale, style: .continuous)
+                                .fill(ThemeStore.shared.resolved.palette.aliveInk)
+                        }
+                    }
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())
             .disabled(text.isEmpty || isSending || isBlocked)
             .accessibilityLabel(String(localized: "Send to agent"))
         }
+        .modifier(ReplyWell(isOn: cardPage != nil, focus: { isFocused = true }))
             if sendFailed {
                 Text("Couldn't send. Open the terminal (⌘J).")
                     .panelFont(size: 10, weight: .medium)
@@ -57,10 +65,15 @@ struct AgentReplyField: View {
         }
         // Space, not a rule, sets it off from the feed.
         .padding(.top, 4 * panelScale)
-        .padding(.bottom, 6 * panelScale)
+        .padding(.bottom, cardPage == nil ? 6 * panelScale : 0)
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
             if !isBlocked { isFocused = true }
         }
+    }
+
+    private var sendInk: Color {
+        if text.isEmpty { return NightPalette.slate }
+        return cardPage == nil ? NightPalette.glowInk : ThemeStore.shared.resolved.palette.onAliveInk
     }
 
     private func send() {
@@ -73,6 +86,27 @@ struct AgentReplyField: View {
             isSending = false
             // Keep the typed text when the send fails, unless the user has already typed something new.
             if sent { if text == message { text = "" } } else { sendFailed = true }
+        }
+    }
+}
+
+/// On a card the reply line is a sunk field; the classic panel leaves it bare.
+private struct ReplyWell: ViewModifier {
+    let isOn: Bool
+    let focus: () -> Void
+    @Environment(\.panelScale) private var panelScale
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .padding(.leading, 12 * panelScale)
+                .padding(.trailing, 6 * panelScale)
+                .padding(.vertical, 5 * panelScale)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: focus)
+                .askSink(radius: 12)
+        } else {
+            content
         }
     }
 }

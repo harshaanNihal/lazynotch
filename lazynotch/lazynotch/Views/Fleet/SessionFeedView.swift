@@ -45,6 +45,26 @@ enum ActivityItem: Identifiable {
     }
 }
 
+extension View {
+    /// A card's one headline: 18pt, in New York unless the pack's headlines follow its own face.
+    func askCardHeadline() -> some View {
+        panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif)
+            .foregroundColor(ThemeStore.shared.resolved.palette.inkPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// A field sunk into a card: the card's own fill is the well, so the field takes the ground, edged for outline cards.
+    func askSink(radius: CGFloat) -> some View {
+        let theme = ThemeStore.shared.resolved
+        let shape = RoundedRectangle(cornerRadius: theme.corners.radius(radius), style: .continuous)
+        return background(shape.fill(theme.palette.ground))
+            .overlay(shape.strokeBorder(theme.palette.inkPrimary.opacity(0.08), lineWidth: 1).allowsHitTesting(false))
+    }
+}
+
+/// A filled row or box standing out from a card.
+@MainActor var askCardLift: Color { ThemeStore.shared.resolved.palette.inkPrimary.opacity(0.07) }
+
 /// One session's feed: its header row, the scrolling activity, and the pending question card.
 struct SessionFeedView: View {
     let session: SessionData
@@ -57,6 +77,7 @@ struct SessionFeedView: View {
     @State private var feedEdges = FeedEdges()
     /// Bumped by each answer sent from the card; switching sessions also changes the last answer, so it can't drive this.
     @State private var sentAnswers = 0
+    @Environment(\.cardPage) private var cardPage
 
     private struct FeedEdges: Equatable {
         var top = false
@@ -149,9 +170,10 @@ struct SessionFeedView: View {
                                     lineLimit: activityItems.count <= 1 ? 10 : 5
                                 )
                                 // Scrolled down to a strip too thin to read, it goes entirely; the last whole line keeps it.
-                                .visualEffect { [panelScale] content, proxy in
-                                    let shown = proxy.frame(in: .scrollView).maxY
-                                    let visible: CGFloat = (shown / panelScale - 32) / 8
+                                .visualEffect { [panelScale, onCard = cardPage != nil] content, proxy in
+                                    let frame = proxy.frame(in: .scrollView)
+                                    // On a card a one-line message that hasn't been scrolled stays, however short it is.
+                                    let visible: CGFloat = onCard && frame.minY >= 0 ? 1 : (frame.maxY / panelScale - 32) / 8
                                     return content.opacity(Double(min(max(visible, 0), 1)))
                                 }
                                 .padding(.bottom, 8 * panelScale)
@@ -189,7 +211,8 @@ struct SessionFeedView: View {
                         // Nearer than the strip's pop, so the card and its answer row move on select.
                         .animation(answerAnimation, value: sentAnswers)
                     }
-                    .frame(maxHeight: ExpandedPanelView.feedMaxHeight(panelScale: panelScale))
+                    // A card has a set height, so the feed takes what is left of it and the reply field stays at the bottom.
+                    .frame(maxHeight: cardPage == nil ? ExpandedPanelView.feedMaxHeight(panelScale: panelScale) : .infinity)
                     .onScrollGeometryChange(for: FeedEdges.self) { geo in
                         FeedEdges(
                             top: geo.contentOffset.y > 1,
@@ -248,6 +271,8 @@ struct SessionFeedView: View {
             }
             .transition(.opacity)
         }
+        // Over the spacer the host puts under the feed.
+        .layoutPriority(cardPage == nil ? 0 : 1)
         // Its feed is on screen: the finished turn is seen. A feed that only filled the panel by default among several
         // agents (nothing chosen) doesn't count, so opening the panel alone leaves the mark.
         .onAppear(perform: markSeenIfChosen)
@@ -420,9 +445,13 @@ private struct SessionFeedHeader: View {
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @Environment(\.panelScale) private var panelScale
     @State private var isDiffHovered = false
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2 * panelScale) {
+            if cardPage != nil {
+                cardTitle
+            } else {
             HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
                 Text(sessionStore.displaySessionLabel(for: session))
                     .panelSessionTitle()
@@ -437,17 +466,8 @@ private struct SessionFeedHeader: View {
                     Color.clear.frame(width: 0, height: 0)
                 }
                 Spacer(minLength: 0)
-                if let contextTokens = session.contextTokens {
-                    ContextUsageRing(
-                        usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens)
-                    )
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 * panelScale }
-                    .layoutPriority(2)
-                }
-                if let mode = session.currentModeDisplay {
-                    ModeBadgeView(mode: mode, rawMode: session.permissionMode)
-                        .layoutPriority(2)
-                }
+                badges
+            }
             }
             if let line = finishedLine {
                 Text(line)
@@ -457,6 +477,44 @@ private struct SessionFeedHeader: View {
             }
             if hasDetails { details }
         }
+    }
+
+    @ViewBuilder
+    private var badges: some View {
+        if let contextTokens = session.contextTokens {
+            ContextUsageRing(
+                usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens)
+            )
+            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 * panelScale }
+            .layoutPriority(2)
+        }
+        if let mode = session.currentModeDisplay {
+            ModeBadgeView(mode: mode, rawMode: session.permissionMode)
+                .layoutPriority(2)
+        }
+    }
+
+    private var cardTitle: some View {
+        AgentCardTitle(
+            mood: PetMood(task: session.task, isProcessing: session.isProcessing),
+            mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion,
+            name: sessionStore.displaySessionLabel(for: session),
+            // A cloud session has no terminal.
+            openTerminal: session.devinCloudSession == nil ? { TerminalJumpService.shared.jump(to: session) } : nil
+        ) {
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                Text(verbatim: kickerHead + " · " + elapsed(at: context.date))
+            }
+        } badges: {
+            badges
+        }
+    }
+
+    private func elapsed(at date: Date) -> String {
+        let minutes = max(0, Int(date.timeIntervalSince(session.sessionStartTime) / 60))
+        return minutes > 0
+            ? Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, zeroValueUnits: .hide))
+            : Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .narrow))
     }
 
     /// The second line exists only when git or helpers have something to say, or the prompt cache is about to cool.
@@ -482,10 +540,7 @@ private struct SessionFeedHeader: View {
     /// Provider · project · elapsed, minute by minute.
     private func kicker(head: String) -> some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
-            let minutes = max(0, Int(context.date.timeIntervalSince(session.sessionStartTime) / 60))
-            let elapsed = Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, zeroValueUnits: .hide))
-            let shown = minutes > 0 ? elapsed : Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .narrow))
-            PanelKickerLine(head: head, detail: " · " + shown)
+            PanelKickerLine(head: head, detail: " · " + elapsed(at: context.date))
                 .lineLimit(1)
         }
     }
@@ -556,6 +611,43 @@ private struct SessionFeedHeader: View {
                             .accessibilityLabel(Text("Prompt cache cools in \(mins) minutes \(secs) seconds"))
                     }
                 }
+            }
+        }
+    }
+}
+
+/// An agent's header on a card: creature, name over its provider and time, and the way to its terminal.
+struct AgentCardTitle<Detail: View, Badges: View>: View {
+    let mood: PetMood
+    let mascotSlot: MascotSlot?
+    var emotion: MascotEmotion.Kind = .neutral
+    let name: String
+    let openTerminal: (() -> Void)?
+    @ViewBuilder let detail: () -> Detail
+    @ViewBuilder let badges: () -> Badges
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        HStack(spacing: 9 * panelScale) {
+            GlowPet(mood: mood, size: 24 * panelScale, mascotSlot: mascotSlot, emotion: emotion)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name)
+                    .askCardHeadline()
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                detail()
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            badges()
+            if let openTerminal {
+                HomeCapsule(title: "Terminal", icon: "terminal", action: openTerminal)
+                    .fixedSize()
+                    .help(String(localized: "Open in terminal"))
+                    .accessibilityLabel(String(localized: "Open in terminal"))
             }
         }
     }
