@@ -426,13 +426,14 @@ struct PlannerTodayView: View {
             }
             .padding(.vertical, 4 * panelScale)
         } else if !PlannerStore.rollCandidates(store.tasks).isEmpty {
-            PanelTextAction(
-                title: "Move unfinished to tomorrow",
-                icon: "arrow.turn.down.right",
-                role: .quiet,
-                size: .small,
-                action: wrapUp
-            )
+            // Wraps in the narrow side card.
+            Button(action: wrapUp) {
+                PanelTextActionLabel(
+                    title: "Move unfinished to tomorrow", icon: "arrow.turn.down.right", role: .quiet, size: .small,
+                    wraps: cardPage != nil, trailing: { EmptyView() }
+                )
+            }
+            .buttonStyle(PressableButtonStyle())
             .padding(.vertical, 4 * panelScale)
         }
     }
@@ -704,8 +705,8 @@ private struct PlannerTaskRow: View {
                 .panelFont(size: 12)
                 .strikethrough(task.isCompleted, color: TerminalColors.dimmedText)
                 .foregroundColor(dimmed ? TerminalColors.dimmedText : TerminalColors.primaryText)
-                // The side card is narrow, so a title there takes a second line.
-                .lineLimit(cardPage == nil ? 1 : 2)
+                // The side card is narrow, so a title there takes more lines.
+                .lineLimit(cardPage == nil ? 1 : 3)
                 .truncationMode(.tail)
 
             Spacer(minLength: 4 * panelScale)

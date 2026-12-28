@@ -171,6 +171,7 @@ struct PlannerEmptyLabel: View {
 struct PlannerAccessDeniedView: View {
     let message: LocalizedStringKey
     let privacyAnchor: String
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -179,10 +180,13 @@ struct PlannerAccessDeniedView: View {
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            PanelTextAction(title: "Open System Settings") {
+            Button {
                 guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(privacyAnchor)") else { return }
                 NSWorkspace.shared.open(url)
+            } label: {
+                PanelTextActionLabel(title: "Open System Settings", wraps: cardPage != nil, trailing: { EmptyView() })
             }
+            .buttonStyle(PressableButtonStyle())
         }
     }
 }
