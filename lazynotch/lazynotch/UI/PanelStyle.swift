@@ -25,18 +25,14 @@ enum NotchConstants {
         sideWidth / 4 + closedCornerRadii.top
     }
 
-    static func expandedContentHeight(notchHeight: CGFloat) -> CGFloat {
-        expandedPanelSize.height - notchHeight - expandedPanelVerticalInset
+    static func expandedContentHeight(notchHeight: CGFloat, box: PanelBox = .standard) -> CGFloat {
+        box.height - notchHeight
     }
 
-    static var scalablePanelHeight: CGFloat {
-        expandedPanelSize.height - expandedPanelVerticalInset
-    }
-
-    static func panelSize(scale: CGFloat) -> CGSize {
+    static func panelSize(scale: CGFloat, box: PanelBox = .standard) -> CGSize {
         CGSize(
-            width: expandedPanelContentWidth * scale + expandedPanelHorizontalPadding + expandedPanelHitTestSlack,
-            height: scalablePanelHeight * scale + expandedPanelVerticalInset
+            width: box.width * scale + expandedPanelHorizontalPadding + expandedPanelHitTestSlack,
+            height: box.height * scale + expandedPanelVerticalInset
         )
     }
 }

@@ -44,6 +44,10 @@ struct UsageWindow: Equatable {
         usages.flatMap(\.windows)
     }
 
+    /// Every window the running app holds.
+    @MainActor
+    static func live() -> [UsageWindow] { all(Array(ProviderUsages.live.values)) }
+
     /// The same for the services a view holds: every Claude account passed, then Codex, Devin and Antigravity.
     @MainActor
     static func all(

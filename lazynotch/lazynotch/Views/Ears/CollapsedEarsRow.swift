@@ -44,7 +44,8 @@ struct EarRowLayout {
     var isCollapsedHovered: Bool
     var isStill: Bool
     var motionOff: Bool
-    var isIsland: Bool
+    /// The width of the island player or alert card hanging under the band; nil while neither shows.
+    var hungWidth: CGFloat?
     var isCompactIdle: Bool
     /// The island ears are drawn over the whole band and the slots step aside.
     var showsIslandEars: Bool
@@ -116,8 +117,8 @@ struct CollapsedEarsRow: View {
     }
 
     var body: some View {
-        if layout.isIsland {
-            Color.clear.frame(width: IslandPlayerLayout.width * layout.panelScale - NotchConstants.openedCornerRadii.top * 2)
+        if let hungWidth = layout.hungWidth {
+            Color.clear.frame(width: hungWidth * layout.panelScale - NotchConstants.openedCornerRadii.top * 2)
         } else if layout.isCompactIdle {
             Color.clear
                 .frame(width: layout.compactContentWidth)
@@ -177,6 +178,8 @@ struct CollapsedEarsRow: View {
                 .frame(width: sideWidth)
         case .latest, .claude, .codex, .devin:
             creatureSlot(side: side)
+        case .others:
+            othersSlot(side: side)
         }
     }
 
@@ -192,6 +195,26 @@ struct CollapsedEarsRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(ears.needsYouCount == 1 ? String(localized: "1 agent needs you") : String(localized: "\(ears.needsYouCount) agents need you"))
         .accessibilityHidden(ears.needsYouCount == 0)
+    }
+
+    /// Up to four of the other agents, two by two. One target for the panel: each is too small to aim at.
+    private func othersSlot(side: Side) -> some View {
+        EarAgentGrid(pets: ears.others.map { other in
+            GlowPet(
+                mood: PetMood(task: other.state.task, isProcessing: other.isProcessing), size: EarAgentGrid.petSize,
+                glowSpread: 0.1, onBand: true, label: other.label, labelNumber: other.labelNumber,
+                mascotSlot: other.provider.map(MascotSlot.init), emotion: other.emotion,
+                compacting: other.state.task == .compacting
+            )
+        })
+        .offset(x: ringOffsetX(side: side))
+        .frame(width: sideWidth)
+        .opacity(layout.isExpanded ? 0 : 1)
+        .animation(spriteVisibilityAnimation, value: layout.isExpanded)
+        .environment(\.isAnimationPaused, layout.headerSpritesPaused)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(NotchContentView.fleetSummary(ears.rollCallMoods) ?? "")
+        .accessibilityHidden(ears.others.isEmpty)
     }
 
     private func creatureSlot(side: Side) -> some View {
@@ -348,5 +371,21 @@ struct CollapsedEarsRow: View {
         }
         let over = MascotView.overhang(kind: kind, mood: mood, size: 15, emotion: content.emotion, compacting: content.state.task == .compacting)
         return EarArtFit.make(overhang: over, bandHeight: layout.notchSize.height)
+    }
+}
+
+/// Up to four small creatures, two by two.
+struct EarAgentGrid: View {
+    static let petSize: CGFloat = 10
+    let pets: [GlowPet]
+
+    var body: some View {
+        VStack(spacing: 3) {
+            ForEach(Array(stride(from: 0, to: min(pets.count, 4), by: 2)), id: \.self) { row in
+                HStack(spacing: 4) {
+                    ForEach(row..<min(row + 2, pets.count), id: \.self) { pets[$0].frame(width: 12, height: 11) }
+                }
+            }
+        }
     }
 }

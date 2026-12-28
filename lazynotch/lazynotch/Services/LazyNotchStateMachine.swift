@@ -187,7 +187,10 @@ final class LazyNotchStateMachine {
             case .attention(let moment):
                 if let session { AttentionDelivery.deliver(moment, session: session, store: sessionStore) }
             case .needsYouResolved:
-                if let session { EarReadoutController.shared.resolveNeedsYou(sessionId: session.id) }
+                if let session {
+                    EarReadoutController.shared.resolveNeedsYou(sessionId: session.id)
+                    AlertCardController.shared.resolveNeedsYou(sessionId: session.id)
+                }
             default:
                 break  // lookups on the store's own sessions never reach the runner
             }

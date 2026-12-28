@@ -233,7 +233,10 @@ struct SessionFeedView: View {
                 if !questions.isEmpty {
                     VStack(alignment: .leading, spacing: 0) {
                         ScrollsWhenTall {
-                            questionCard(questions)
+                            SessionRequestCard(session: session, sessionStore: sessionStore, answerNamespace: answerNamespace) { waitingBefore in
+                                sentAnswers += 1
+                                goToNextWaiting(after: session.id, waiting: waitingBefore)
+                            }
                         }
                         waitingFooter
                     }
@@ -261,15 +264,81 @@ struct SessionFeedView: View {
         !items.isEmpty || session.lastUserPrompt != nil || session.lastUserPromptHasAttachments
     }
 
+    /// A helper's card is headed by the helper's name, so you know which part of the work is asking.
+    static func headed(_ questions: [PendingQuestion], by helper: Subagent?) -> [PendingQuestion] {
+        guard let helper else { return questions }
+        return questions.map { question in
+            var headed = PendingQuestion(question: question.question, header: helper.label, options: question.options)
+            headed.planPreview = question.planPreview
+            headed.diffPreview = question.diffPreview
+            headed.decisions = question.decisions
+            return headed
+        }
+    }
+
+    static func waitingIds(_ sessionStore: SessionStore) -> [String] {
+        sessionStore.sortedSessions.filter { $0.state.task == .waiting }.map(\.id)
+    }
+
+    private var advancesAfterAnswer: Bool {
+        PanelOpenOrigin.shared.openedByNextWaiting && AppSettings.advanceToNextWaiting()
+    }
+
+    /// Only for a panel opened by the next-waiting shortcut: show the next waiting agent, or fold after the last unless it is pinned.
+    private func goToNextWaiting(after answeredId: String, waiting: [String]) {
+        guard advancesAfterAnswer else { return }
+        // Instant swap; Reduce Motion crossfades.
+        let swap = reduceMotion && ThemeStore.shared.resolved.motion != .still ? Animation.easeInOut(duration: 0.2) : nil
+        withAnimation(swap) {
+            if let next = GlobalShortcutService.nextWaitingAfterAnswer(waiting: waiting, answered: answeredId) {
+                sessionStore.selectSession(matchingStableId: next)
+            } else if !NotchPanelManager.shared.isPinned {
+                NotchPanelManager.shared.collapse()
+            }
+        }
+    }
+
     @ViewBuilder
-    private func questionCard(_ questions: [PendingQuestion]) -> some View {
+    private var waitingFooter: some View {
+        let waiting = Self.waitingIds(sessionStore)
+        if advancesAfterAnswer, waiting.count >= 2, let index = waiting.firstIndex(of: session.id) {
+            Text("\(index + 1) of \(waiting.count) waiting")
+                .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
+                .foregroundColor(TerminalColors.dimmedText)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.bottom, 4 * panelScale)
+        }
+    }
+
+    private func scrollActivityItem(_ id: String, expanded: Bool, proxy: ScrollViewProxy) {
+        Task { @MainActor in
+            await Task.yield()
+            let anchor: UnitPoint = expanded ? .top : .bottom
+            withAnimation(motionOff ? nil : .easeInOut(duration: 0.22)) {
+                proxy.scrollTo(id, anchor: anchor)
+            }
+        }
+    }
+}
+
+/// The pending request's card, wherever it shows: the session's feed, or a pack's own Fleet home.
+struct SessionRequestCard: View {
+    let session: SessionData
+    let sessionStore: SessionStore
+    /// The card's chosen option and the feed row it becomes share this; nil when the option should not morph.
+    var answerNamespace: Namespace.ID? = nil
+    /// An answer went out; the ids that were waiting before it.
+    var onSent: ([String]) -> Void = { _ in }
+
+    var body: some View {
+        let questions = session.pendingQuestions
         let sessionKey = session.sessionKey
         let questionProvider = session.provider
         let permissionRisk = session.pendingQuestionResponseContext?.permissionRiskClassification(
             fallbackCwd: session.cwd
         )
         let send: ([Int: Int], [Int: String], String?) -> Bool = { selectedOptionIndexesByQuestion, customAnswersByQuestion, denyReason in
-                let waitingBefore = waitingIds
+                let waitingBefore = SessionFeedView.waitingIds(sessionStore)
                 let sent = sessionStore.answerPendingQuestions(
                     in: sessionKey,
                     selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion,
@@ -277,18 +346,17 @@ struct SessionFeedView: View {
                     denyReason: denyReason
                 )
                 if sent {
-                    sentAnswers += 1
                     if let text = sessionStore.session(for: sessionKey)?.recentAnswers.last?.text {
                         AccessibilityNotification.Announcement(text).post()
                     }
-                    goToNextWaiting(after: session.id, waiting: waitingBefore)
+                    onSent(waitingBefore)
                 }
                 return sent
             }
         let hasContext = session.pendingQuestionResponseContext != nil
         let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? = hasContext ? { send($0, $1, nil) } : nil
-        QuestionPromptView(
-            questions: Self.headed(questions, by: session.pendingQuestionHelper),
+        return QuestionPromptView(
+            questions: SessionFeedView.headed(questions, by: session.pendingQuestionHelper),
             provider: questionProvider,
             responseHint: ExpandedPanelView.questionResponseHint(for: session),
             permissionRisk: permissionRisk,
@@ -325,62 +393,6 @@ struct SessionFeedView: View {
                   cwd: context.effectiveCwd(fallback: session.cwd)
               ) else { return nil }
         return String(localized: "Allowed \(count) times from the notch", comment: "Under Don't ask again on an approval card; the argument is how many times the user allowed this rule.")
-    }
-
-    /// A helper's card is headed by the helper's name, so you know which part of the work is asking.
-    static func headed(_ questions: [PendingQuestion], by helper: Subagent?) -> [PendingQuestion] {
-        guard let helper else { return questions }
-        return questions.map { question in
-            var headed = PendingQuestion(question: question.question, header: helper.label, options: question.options)
-            headed.planPreview = question.planPreview
-            headed.diffPreview = question.diffPreview
-            headed.decisions = question.decisions
-            return headed
-        }
-    }
-
-    private var waitingIds: [String] {
-        sessionStore.sortedSessions.filter { $0.state.task == .waiting }.map(\.id)
-    }
-
-    private var advancesAfterAnswer: Bool {
-        PanelOpenOrigin.shared.openedByNextWaiting && AppSettings.advanceToNextWaiting()
-    }
-
-    /// Only for a panel opened by the next-waiting shortcut: show the next waiting agent, or fold after the last unless it is pinned.
-    private func goToNextWaiting(after answeredId: String, waiting: [String]) {
-        guard advancesAfterAnswer else { return }
-        // Instant swap; Reduce Motion crossfades.
-        let swap = reduceMotion && ThemeStore.shared.resolved.motion != .still ? Animation.easeInOut(duration: 0.2) : nil
-        withAnimation(swap) {
-            if let next = GlobalShortcutService.nextWaitingAfterAnswer(waiting: waiting, answered: answeredId) {
-                sessionStore.selectSession(matchingStableId: next)
-            } else if !NotchPanelManager.shared.isPinned {
-                NotchPanelManager.shared.collapse()
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var waitingFooter: some View {
-        let waiting = waitingIds
-        if advancesAfterAnswer, waiting.count >= 2, let index = waiting.firstIndex(of: session.id) {
-            Text("\(index + 1) of \(waiting.count) waiting")
-                .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
-                .foregroundColor(TerminalColors.dimmedText)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.bottom, 4 * panelScale)
-        }
-    }
-
-    private func scrollActivityItem(_ id: String, expanded: Bool, proxy: ScrollViewProxy) {
-        Task { @MainActor in
-            await Task.yield()
-            let anchor: UnitPoint = expanded ? .top : .bottom
-            withAnimation(motionOff ? nil : .easeInOut(duration: 0.22)) {
-                proxy.scrollTo(id, anchor: anchor)
-            }
-        }
     }
 }
 

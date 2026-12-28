@@ -24,6 +24,8 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     var creature: ThemeCreature? = nil
     /// Optional card/well framing rules (hard outline or flat offset shadow). Legacy packs leave this `.none`.
     var framing: ThemeFraming = .none
+    /// The open panel's home page; a pack's own layout may bend the card and glow rules (`DESIGN.md`), the others may not.
+    var layout: PanelLayout = .standard
 
     /// The Accent option that is this pack's own alive colour, if the pack's alive colour is one of them.
     var accentChoice: AccentChoice? {
@@ -51,6 +53,9 @@ extension ThemePack {
         .swissCarbon,
         .prism,
         .quartz,
+        .omarchy,
+        .clawdius,
+        .clawdiusLight,
     ]
 
     static func pack(id: String) -> ThemePack? {
@@ -72,6 +77,8 @@ struct ResolvedTheme: Equatable, Sendable {
     var backdrop: ThemeEffect? = nil
     var creature: ThemeCreature? = nil
     var framing: ThemeFraming = .none
+    var layout: PanelLayout = .standard
+    var look: PanelLook = .soft
 
     func withAvatar(_ style: AvatarStyle) -> ResolvedTheme {
         var theme = self
@@ -111,7 +118,9 @@ struct ResolvedTheme: Equatable, Sendable {
             moments: pack.moments,
             backdrop: increaseContrast ? nil : pack.backdrop,
             creature: overrides.avatar == nil ? pack.creature : nil,
-            framing: pack.framing
+            framing: pack.framing,
+            layout: pack.layout,
+            look: overrides.look ?? .soft
         )
     }
 }

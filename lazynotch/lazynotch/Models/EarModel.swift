@@ -59,6 +59,8 @@ struct EarModel: Equatable {
     var rollCallMoods: [PetMood]
     /// Parallel to `rollCallMoods`: the finished-but-unseen mark each dot carries.
     var rollCallUnseen: [UnseenFinish?]
+    /// The up-to-four agents a side set to "Other agents" draws; empty when neither is.
+    var others: [Sprite] = []
     /// How many roll-call dots show: none while a readout shows or the panel is expanded.
     var rollCallShown: Int
     var leakSide: NotchEarSide
@@ -117,7 +119,9 @@ struct EarModel: Equatable {
         let lead = rollCallSide == .right ? right : left
         let others = sessions.filter { $0.id != lead?.sessionId }
         let moods = others.map { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) }
-        let showsRollCall = !isExpanded && readout == nil && lead != nil
+        // The small creatures say what the dots would.
+        let showsOthers = settings.left == .others || settings.right == .others
+        let showsRollCall = !isExpanded && readout == nil && lead != nil && !showsOthers
 
         let ringSession = left.flatMap { s in sessions.first { $0.id == s.sessionId } }
             ?? right.flatMap { s in sessions.first { $0.id == s.sessionId } }
@@ -130,6 +134,7 @@ struct EarModel: Equatable {
             rollCallSide: rollCallSide,
             rollCallMoods: moods,
             rollCallUnseen: others.map(\.unseen),
+            others: showsOthers ? SessionStore.needsYouFirst(others).prefix(4).compactMap(sprite(of:)) : [],
             rollCallShown: showsRollCall ? moods.count : 0,
             leakSide: leftWaits == rightWaits ? .both : (leftWaits ? .left : .right),
             showsSetupPlaceholder: isSetupShowing && sessions.isEmpty,
@@ -167,7 +172,7 @@ struct EarModel: Equatable {
             case .codex: lead(for: .codex)
             case .devin: lead(for: .devin)
             case .latest: readoutSession(readout, excluding: excluded) ?? lead(excluding: excluded)
-            case .nothing, .ring, .line, .agenda: nil
+            case .nothing, .ring, .line, .agenda, .others: nil
             }
         }
 

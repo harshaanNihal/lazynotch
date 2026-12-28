@@ -14,7 +14,7 @@ enum CaptureMode {
 
 extension CaptureMode {
     /// Capture mode ignores the owner's Focus run and Live ears switch: finishes are never held and ears are off, unless
-    /// `NOTCHDECK_FOCUS=1` / `NOTCHDECK_LIVE_EARS=1` turn them on (Live ears is on by default for users, but captures start neutral, so a "done" readout needs it).
+    /// `NOTCHDECK_FOCUS=1` / `NOTCHDECK_LIVE_EARS=1` / `NOTCHDECK_CARDS=1` turn them on (Live ears is on by default for users, but captures start neutral, so a "done" readout needs it).
     static func neutral(
         _ context: AttentionContext,
         captureMode: Bool = isOn,
@@ -24,6 +24,7 @@ extension CaptureMode {
         var context = context
         context.focusHoldsFinishes = environment["NOTCHDECK_FOCUS"] == "1"
         context.liveEars = environment["NOTCHDECK_LIVE_EARS"] == "1"
+        context.alertCards = environment["NOTCHDECK_CARDS"] == "1"
         return context
     }
 }

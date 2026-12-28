@@ -46,7 +46,7 @@ struct NotchContentView: View {
     var quiet: CallQuiet = .shared
     @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
     @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.latest.rawValue
-    @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw = NotchSlotContent.ring.rawValue
+    @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw: String?
     @AppStorage(AppSettings.ringProviderKey) private var chosenRingProvider: AgentProvider?
     @AppStorage(AppSettings.showDaySectionKey) private var dayOn = false
     @AppStorage(AppSettings.showMusicSectionKey) private var musicOn = false
@@ -65,6 +65,8 @@ struct NotchContentView: View {
     @AppStorage(AppSettings.isMutedKey) private var isMuted = false
     @State private var hoveredSessionId: String?
     @State private var headerSettleGeneration = 0
+    /// What a pack's own home measured, in screen points; the first open starts from a usual height.
+    @State private var homeHeight: CGFloat = 230
     // Set once the expanded panel has finished fading out the collapsed header sprites.
     @State private var hasExpandedPanelSettled = false
 
@@ -76,14 +78,17 @@ struct NotchContentView: View {
     private var isExpanded: Bool { panelManager.isExpanded }
     private var collapsedMode: NotchPanelManager.CollapsedMode { panelManager.collapsedMode }
     private var isIsland: Bool { panelManager.isIsland }
-    private var isCompactIdle: Bool { !isExpanded && !isIsland && collapsedMode == .compactIdle }
+    private var isCard: Bool { panelManager.isCard }
+    /// The island player or an alert card hangs under the band.
+    private var hangs: Bool { isIsland || isCard }
+    private var isCompactIdle: Bool { !isExpanded && !hangs && collapsedMode == .compactIdle }
     // While quiet the slots are a creature and nothing else: no ring, usage line or meeting.
     private var leftContent: NotchSlotContent {
         quiet.isQuiet ? .latest : NotchSlotContent(rawValue: leftContentRaw) ?? .latest
     }
 
     private var rightContent: NotchSlotContent {
-        quiet.isQuiet ? .nothing : NotchSlotContent(rawValue: rightContentRaw) ?? .ring
+        quiet.isQuiet ? .nothing : NotchSlotContent.right(rightContentRaw)
     }
 
     private var collapsedHoverHorizontalInset: CGFloat {
@@ -99,8 +104,8 @@ struct NotchContentView: View {
     }
 
     /// Signed: negative when an empty ear gave its width back (see `earShrinkLeft`).
-    private var signedGrowthLeft: CGFloat { isExpanded || isIsland ? 0 : panelManager.earGrowthLeft }
-    private var signedGrowthRight: CGFloat { isExpanded || isIsland ? 0 : panelManager.earGrowthRight }
+    private var signedGrowthLeft: CGFloat { isExpanded || hangs ? 0 : panelManager.earGrowthLeft }
+    private var signedGrowthRight: CGFloat { isExpanded || hangs ? 0 : panelManager.earGrowthRight }
     private var earGrowthLeft: CGFloat { max(0, signedGrowthLeft) }
     private var earGrowthRight: CGFloat { max(0, signedGrowthRight) }
     /// How much narrower the row draws an empty ear's slot.
@@ -134,7 +139,7 @@ struct NotchContentView: View {
     /// The island grows with the pop spring and shrinks with the select spring; Reduce Motion and Still show it instantly.
     private var islandAnimation: Animation? {
         let motion = ThemeStore.shared.resolved.motion
-        return isIsland ? Motion.pop(motion, reduceMotion: accessibilityReduceMotion) : Motion.select(motion, reduceMotion: accessibilityReduceMotion)
+        return hangs ? Motion.pop(motion, reduceMotion: accessibilityReduceMotion) : Motion.select(motion, reduceMotion: accessibilityReduceMotion)
     }
 
     private var collapsedHoverAnimation: Animation? {
@@ -223,11 +228,11 @@ struct NotchContentView: View {
     }
 
     private var topCornerRadius: CGFloat {
-        isExpanded || isIsland ? cornerRadiusInsets.opened.top : cornerRadiusInsets.closed.top
+        isExpanded || hangs ? cornerRadiusInsets.opened.top : cornerRadiusInsets.closed.top
     }
 
     private var bottomCornerRadius: CGFloat {
-        isExpanded || isIsland ? cornerRadiusInsets.opened.bottom : cornerRadiusInsets.closed.bottom
+        isExpanded || hangs ? cornerRadiusInsets.opened.bottom : cornerRadiusInsets.closed.bottom
     }
 
     /// Uses the system notch curve in collapsed mode when available.
@@ -235,7 +240,7 @@ struct NotchContentView: View {
         if isExpanded && panelManager.isFloating {
             return AnyShape(FloatingPanelShape(inset: cornerRadiusInsets.opened.top, radius: cornerRadiusInsets.opened.bottom))
         }
-        if !isExpanded && !isIsland {
+        if !isExpanded && !hangs {
             if panelManager.isPillMode {
                 return AnyShape(Capsule(style: .continuous))
             }
@@ -254,7 +259,7 @@ struct NotchContentView: View {
     }
 
     private var shouldShowBackButton: Bool {
-        nav.route.showsBackButton(sessionCount: sessionStore.activeSessionCount)
+        nav.route.showsBackButton(sessionCount: sessionStore.activeSessionCount, hasHome: hasHome)
     }
 
     /// Space above (and below) the header buttons: they sit centred in the 36 pt black band.
@@ -267,14 +272,14 @@ struct NotchContentView: View {
         PanelHeaderButton.baseSize + 2 * expandedHeaderTopPadding
     }
 
-    static func expandedPanelHeight(notchHeight: CGFloat) -> CGFloat {
-        NotchConstants.expandedContentHeight(notchHeight: notchHeight)
+    static func expandedPanelHeight(notchHeight: CGFloat, box: PanelBox = .standard) -> CGFloat {
+        NotchConstants.expandedContentHeight(notchHeight: notchHeight, box: box)
     }
 
     private var panelScale: CGFloat { panelManager.panelScale }
 
     private var expandedPanelHeight: CGFloat {
-        Self.expandedPanelHeight(notchHeight: notchSize.height)
+        Self.expandedPanelHeight(notchHeight: notchSize.height, box: panelManager.panelBox)
     }
 
     /// Where the header buttons end at `scale`; the black band must reach at least that far or flat packs show them hanging off it.
@@ -326,7 +331,7 @@ struct NotchContentView: View {
 
     private var shownIsland: ClosedNotchMode? {
         let mode = islandMode
-        return !isExpanded && !isIsland && mode.isIsland ? mode : nil
+        return !isExpanded && !hangs && mode.isIsland ? mode : nil
     }
 
     /// Now Playing only runs while the closed notch could still show music: nothing above it in the priority order is showing.
@@ -389,7 +394,7 @@ struct NotchContentView: View {
 
     /// True when a side's slot draws nothing at all (no creature, no ring, no label), so it can give its width back.
     private func earIsEmpty(side: EarModel.Side, ring: EarRingModel) -> Bool {
-        guard !isExpanded, !isIsland, shownIsland == nil else { return false }
+        guard !isExpanded, !hangs, shownIsland == nil else { return false }
         // The right slot holds only the count while quiet.
         if quiet.isQuiet { return side == .right && ears.needsYouCount == 0 }
         if side == .left && (ears.leftIsTemporary || ears.showsSetupPlaceholder) { return false }
@@ -444,17 +449,17 @@ struct NotchContentView: View {
         .modifier(IslandHooks(growth: islandGrowth, wantsNowPlaying: wantsNowPlaying, mode: islandMode, isIsland: isIsland, onIslandOpen: { updateKeyboardFocus(for: true) }))
         .padding(
             .leading,
-            isExpanded || isIsland
+            isExpanded || hangs
                 ? cornerRadiusInsets.opened.top
                 : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowthLeft
         )
         .padding(
             .trailing,
-            isExpanded || isIsland
+            isExpanded || hangs
                 ? cornerRadiusInsets.opened.top
                 : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowthRight
         )
-        .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : collapsedHoverBottomInset))
+        .padding(.bottom, isExpanded ? 12 : (hangs ? 0 : collapsedHoverBottomInset))
         .background {
             ZStack(alignment: .top) {
                 ThemeStore.shared.resolved.palette.bandBlack
@@ -486,7 +491,7 @@ struct NotchContentView: View {
             }
         }
         .shadow(
-            color: isExpanded || isIsland
+            color: isExpanded || hangs
                 ? .black.opacity(0.7)
                 : (panelManager.isCollapsedHovered ? .black.opacity(0.3) : .clear),
             radius: 6
@@ -497,6 +502,7 @@ struct NotchContentView: View {
         .allowsHitTesting(!isHiddenForFullscreen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(panelAnimation, value: isExpanded)
+        .animation(panelAnimation, value: panelManager.panelBox)
         .animation(islandAnimation, value: panelManager.presentation)
         .animation(motionOff ? nil : .easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
@@ -515,6 +521,7 @@ struct NotchContentView: View {
         let ringIsVisible = ring.isVisible
         chrome(ring: ring, growths: growths)
         .onChange(of: emptyEars, initial: true) { _, empty in panelManager.setEmptyEars(left: empty[0], right: empty[1]) }
+        .onChange(of: wantedBox, initial: true) { _, box in panelManager.setPanelBox(box) }
         .task { await playWakeGlow() }
         .task { settleLeakIfNeeded() }
         .onChange(of: ears.needsYouCount) { old, new in leakNeedsYouChanged(from: old, to: new) }
@@ -523,6 +530,7 @@ struct NotchContentView: View {
             guard isQuiet else { return }
             earReadouts.cancel()
             if panelManager.isIsland { panelManager.collapse() }
+            AlertCardController.shared.dismiss()
         }
         .onChange(of: panelManager.isCollapsedHovered) { _, hovered in
             // Reaching for a readout shouldn't erase it: hold it while the pointer is on the notch, clear it on the way out.
@@ -608,7 +616,8 @@ struct NotchContentView: View {
             #endif
         }
         .onChange(of: sessionStore.activeSessionCount) { _, count in
-            if count < 2 {
+            // A pack's own home is still there to return to, so an open conversation stays.
+            if count < 2, !hasHome || sessionStore.selectedSession == nil {
                 nav.sessionsBelowTwo()
             }
         }
@@ -637,6 +646,16 @@ struct NotchContentView: View {
                         .transition(expandedChromeTransition)
                 }
 
+                if isCard && !quiet.isQuiet, let card = AlertCardController.shared.current {
+                    AlertCardView(card: card, sessionStore: sessionStore, onOpen: openFromCard)
+                        .environment(\.panelScale, panelScale)
+                        .frame(
+                            width: AlertCardLayout.width * panelScale - cornerRadiusInsets.opened.top * 2,
+                            height: AlertCardLayout.bodyHeight * panelScale
+                        )
+                        .transition(expandedChromeTransition)
+                }
+
                 if isExpanded {
                     Spacer()
                         .frame(height: notchSize.height * (panelScale - 1) + headroom * panelScale)
@@ -652,12 +671,14 @@ struct NotchContentView: View {
                             codexUsageService: CodexUsageService.shared,
                             devinUsageService: DevinUsageService.shared,
                             nav: $nav,
-                            hoveredSessionId: $hoveredSessionId
+                            hoveredSessionId: $hoveredSessionId,
+                            home: showsHome ? ThemeStore.shared.resolved.layout : .standard,
+                            onHomeHeight: { homeHeight = $0 }
                         )
                     }
                     .environment(\.panelScale, panelScale)
                     .frame(
-                        width: NotchConstants.expandedPanelContentWidth * panelScale,
+                        width: panelManager.panelBox.width * panelScale,
                         height: (expandedPanelHeight - headroom) * panelScale
                     )
                     .transition(expandedChromeTransition)
@@ -673,6 +694,7 @@ struct NotchContentView: View {
                     isPinned: panelManager.isPinned,
                     isFloating: panelManager.isFloating,
                     panelScale: panelScale,
+                    width: panelManager.panelBox.width,
                     onBack: goBack,
                     onMute: toggleMute,
                     onPin: { panelManager.togglePin() },
@@ -711,6 +733,30 @@ struct NotchContentView: View {
         }
     }
 
+    /// A pack's own Fleet home, on its own page only: not under the quiet cover or over setup.
+    private var hasHome: Bool { ThemeStore.shared.resolved.layout != .standard }
+    private var showsHome: Bool {
+        hasHome && nav.route == .fleet && !quiet.isHidden && !SetupState.shared.isSetupShowing
+    }
+
+    /// The panel follows the home's own height; every other page has the standard box.
+    private var wantedBox: PanelBox {
+        let theme = ThemeStore.shared.resolved
+        guard showsHome, let width = theme.layout.homeWidth(theme.look) else { return .standard }
+        return .home(width: width, notchHeight: notchSize.height, contentHeight: homeHeight / panelScale + headroom)
+    }
+
+    /// The card's own click: the agent's page, or the home that already leads with it. Its terminal is left alone.
+    private func openFromCard(_ sessionId: String) {
+        AlertCardController.shared.dismiss()
+        nav.leaveAuxAndUsage()
+        if !hasHome {
+            sessionStore.selectSession(matchingStableId: sessionId)
+            nav.showSession()
+        }
+        panelManager.expand()
+    }
+
     private func openFromReadout(_ sessionId: String) {
         earReadouts.cancel()
         openSession(sessionId)
@@ -722,7 +768,7 @@ struct NotchContentView: View {
             left: leftContent, right: rightContent,
             isExpanded: isExpanded, isCollapsedHovered: panelManager.isCollapsedHovered,
             isStill: isStill, motionOff: motionOff,
-            isIsland: isIsland, isCompactIdle: isCompactIdle, showsIslandEars: shownIsland != nil, isQuiet: quiet.isQuiet,
+            hungWidth: isIsland ? IslandPlayerLayout.width : isCard ? AlertCardLayout.width : nil, isCompactIdle: isCompactIdle, showsIslandEars: shownIsland != nil, isQuiet: quiet.isQuiet,
             compactContentWidth: compactContentWidth, leftShrink: earShrinkLeft, rightShrink: earShrinkRight, headerSpritesPaused: isCollapsedHeaderSpriteAnimationPaused
         )
     }
@@ -899,7 +945,7 @@ struct NotchContentView: View {
         let store = LazyNotchStateMachine.shared.sessionStore
         return EarModel.current(
             sessions: store.fleetSessions, store: store, readout: EarReadoutController.shared.current,
-            left: slot(AppSettings.notchLeftContentKey, .latest), right: slot(AppSettings.notchRightContentKey, .ring),
+            left: slot(AppSettings.notchLeftContentKey, .latest), right: AppSettings.notchRightContent,
             chosenRingProvider: AppSettings.ringProvider,
             isExpanded: NotchPanelManager.shared.isExpanded
         )

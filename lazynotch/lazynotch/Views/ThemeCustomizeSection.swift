@@ -72,6 +72,14 @@ struct ThemeCustomizeSection: View {
                 hint: "Body text, kickers and headlines."
             )
 
+            if pack.layout == .moment {
+                CustomizeRow(
+                    title: "Look", defaultName: PanelLook.soft.label, options: PanelLook.allCases.filter { $0 != .soft },
+                    field: \.look, pending: $pending, name: { $0.label },
+                    hint: "How round and how tight the cards are."
+                )
+            }
+
             CustomizeRow(
                 title: "Corners", defaultName: pack.corners.label, options: CornerStyle.allCases.filter { $0 != pack.corners },
                 field: \.corners, pending: $pending, name: { $0.label },

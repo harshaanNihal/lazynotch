@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsAlertsView: View {
     @AppStorage(AppSettings.quietWhenTerminalFocusedKey) private var quietWhenTerminalFocused = true
     @AppStorage(AppSettings.liveEarsKey) private var liveEars = true
+    @AppStorage(AppSettings.alertCardsKey) private var alertCardsChoice: Bool?
     @AppStorage(AppSettings.stayQuietInPaneKey) private var stayQuietInPane = true
     @AppStorage(AppSettings.waitReminderEnabledKey) private var waitReminderEnabled = false
     @AppStorage(AppSettings.waitReminderMinutesKey) private var waitReminderMinutes = WaitReminderDelay.five.rawValue
@@ -11,6 +12,7 @@ struct SettingsAlertsView: View {
 
     @Environment(\.panelScale) private var panelScale
     private var quiet: CallQuiet { .shared }
+    private var alertCards: Bool { alertCardsChoice ?? ThemeStore.shared.resolved.layout.dropsAlertCards }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -54,6 +56,10 @@ struct SettingsAlertsView: View {
             SettingsRowView(icon: "play.circle", title: "Preview ears") {
                 PanelTextAction(title: "Preview", icon: "play.fill", role: .quiet) { EarReadoutController.shared.preview() }
             }
+
+            SettingsKicker("Cards")
+
+            SettingsToggleRow(icon: "rectangle.topthird.inset.filled", title: "Alert cards", hint: "A card drops from the notch when an agent needs you, finishes or fails, then leaves by itself.", isOn: alertCards, action: { alertCardsChoice = !alertCards })
         }
     }
 }

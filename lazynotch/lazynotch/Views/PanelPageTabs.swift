@@ -92,6 +92,16 @@ struct PanelPageTabs: View {
         return tabs
     }
 
+    /// The tabs as the settings stand now, for a page that is rebuilt whenever Settings closes.
+    static func currentTabs(in defaults: UserDefaults = .standard) -> [(page: AuxPage?, title: String)] {
+        visibleTabs(
+            showDay: defaults.bool(forKey: AppSettings.showDaySectionKey), showMusic: defaults.bool(forKey: AppSettings.showMusicSectionKey),
+            showClips: defaults.bool(forKey: AppSettings.showClipsSectionKey), showRewrite: defaults.bool(forKey: AppSettings.showRewriteSectionKey),
+            showDispatch: defaults.bool(forKey: AppSettings.showDispatchSectionKey), canDispatch: DispatchBackend.current != nil,
+            showShelf: defaults.bool(forKey: ExtensionID.shelf.key)
+        )
+    }
+
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = false
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false

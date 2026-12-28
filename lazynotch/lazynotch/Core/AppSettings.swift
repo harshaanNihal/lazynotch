@@ -29,6 +29,8 @@ struct AppSettings {
     static let quietWhenTerminalFocusedKey = "quietWhenTerminalFocused"
     static let isHapticFeedbackEnabledKey = "isHapticFeedbackEnabled"
     static let liveEarsKey = "liveEars"
+    /// Absent means "as the theme likes it", so it is never registered with a default.
+    static let alertCardsKey = "alertCards"
     static let quietDuringCallsKey = "quietDuringCalls"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
@@ -200,7 +202,7 @@ struct AppSettings {
     }
 
     static var notchRightContent: NotchSlotContent {
-        get { NotchSlotContent(rawValue: UserDefaults.standard.string(forKey: notchRightContentKey) ?? "") ?? .ring }
+        get { NotchSlotContent.right(UserDefaults.standard.string(forKey: notchRightContentKey)) }
         set {
             writeNotchSlot(
                 newValue,
@@ -353,6 +355,11 @@ struct AppSettings {
     static var hideInFullscreen: Bool {
         get { hideInFullscreen(in: .standard) }
         set { UserDefaults.standard.set(newValue, forKey: hideInFullscreenKey) }
+    }
+
+    /// The user's own choice, else the shown theme's: packs with their own layout drop cards, the others do not.
+    static func alertCards(in defaults: UserDefaults = .standard, layout: PanelLayout? = nil) -> Bool {
+        defaults.object(forKey: alertCardsKey) as? Bool ?? (layout ?? ThemeStore.shared.resolved.layout).dropsAlertCards
     }
 
     static var liveEars: Bool {

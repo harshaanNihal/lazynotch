@@ -22,14 +22,17 @@ struct AttentionContext {
     var glow = EdgeGlowSettings()
     var liveEars = true
     var hiddenForFullscreen = false
+    var alertCards = false              // the "Alert cards" switch, or the theme's own default
     var isQuiet = false                 // CallQuiet: in a call, or "Quiet now"
 }
 
-/// What to do about a moment. There is deliberately no "open the panel" field: attention never opens the panel.
+/// What to do about a moment. There is deliberately no "open the panel" field: attention never opens the panel. The most
+/// it may do is drop a small card that leaves by itself and never takes the keyboard.
 struct AttentionDecision: Equatable {
     var sound = false
     var glow: EarReadout.Status?        // fired through EdgeGlowController.fire (rate limit, pane check, display asleep)
     var ear: EarReadout.Status?         // offered to EarReadoutController (queue, dwell, suppression while open or hovered)
+    var card: EarReadout.Status?        // offered to AlertCardController (queue, dwell, refused while the panel is open)
     var announce = false                // AttentionAnnouncer (grouping, 10 s cooldown)
     var holdFinish = false              // QuietFocus.hold
     var holdForFullscreen = false       // the glow was skipped under fullscreen: replay it when fullscreen ends
@@ -56,6 +59,10 @@ enum AttentionPolicy {
     static func decide(_ moment: AttentionMoment, _ context: AttentionContext) -> AttentionDecision {
         var decision = AttentionDecision()
         let audible = context.isInteractive && context.soundSelected && !context.isMuted && !context.terminalFocused
+        // Focus holds cards as it holds finishes.
+        func card(_ status: EarReadout.Status) -> EarReadout.Status? {
+            context.alertCards && !context.focusHoldsFinishes && !context.hiddenForFullscreen ? status : nil
+        }
         func glow(_ status: EarReadout.Status) -> EarReadout.Status? {
             context.glow.shouldFire(status, isMuted: context.isMuted, holdFinishes: context.focusHoldsFinishes) ? status : nil
         }
@@ -65,10 +72,12 @@ enum AttentionPolicy {
             decision.sound = audible
             decision.glow = glow(.needsYou)
             decision.ear = context.liveEars ? .needsYou : nil
+            decision.card = card(.needsYou)
             decision.announce = true            // a fresh wait is always announced once, interactive or not
 
         case .anotherRequest:
             decision.sound = audible
+            decision.card = card(.needsYou)
 
         case .finished(let failed, let wasBusy):
             if context.isInteractive && context.focusHoldsFinishes {
@@ -80,11 +89,12 @@ enum AttentionPolicy {
             guard wasBusy, !context.focusHoldsFinishes else { break }
             let status: EarReadout.Status = failed ? .failed : .done
             if context.hiddenForFullscreen {
-                decision.holdForFullscreen = glow(status) != nil || context.liveEars
+                decision.holdForFullscreen = glow(status) != nil || context.liveEars || context.alertCards
             } else {
                 decision.glow = glow(status)
             }
             decision.ear = context.liveEars ? status : nil
+            decision.card = card(status)
 
         case .fullscreenReplay(let failed):
             // No sound: the chime played when the turn ended.
@@ -92,6 +102,7 @@ enum AttentionPolicy {
             let status: EarReadout.Status = failed ? .failed : .done
             decision.glow = glow(status)
             decision.ear = context.liveEars ? status : nil
+            decision.card = card(status)
 
         case .reminder:
             // A Focus run holds the reminder for good, whatever the hold-sounds setting says; the caller passes that in.
@@ -111,10 +122,11 @@ enum AttentionPolicy {
         case .focusReleased:
             decision.sound = context.soundSelected && !context.isMuted && !context.terminalFocused
         }
-        // Held for good, not replayed: no sound, and no ear readout since it carries a name and the ask.
+        // Held for good, not replayed: no sound, and no ear readout or card since they carry a name and the ask.
         if context.isQuiet {
             decision.sound = false
             decision.ear = nil
+            decision.card = nil
         }
         return decision
     }
@@ -161,6 +173,7 @@ enum AttentionDelivery {
             glow: EdgeGlowSettings.load(),
             liveEars: AppSettings.liveEars,
             hiddenForFullscreen: NotchPanelManager.shared.isHiddenForFullscreen,
+            alertCards: AppSettings.alertCards(),
             isQuiet: CallQuiet.shared.isQuiet
         ))
     }
@@ -223,6 +236,23 @@ enum AttentionDelivery {
             var isNewWait = false
             if case .needsYou = moment { isNewWait = true }
             AttentionAnnouncer.shared.recordWaiting(session: session, isNewWait: isNewWait)
+        }
+        if let status = decision.card {
+            var ask: String?
+            if case .needsYou(let text) = moment { ask = text }
+            let dwell = status == .needsYou ? nil : AlertCardController.finishDwell
+            let card = EarReadout(sessionId: session.id, name: name, status: status, ask: ask, dwell: dwell, now: Date())
+            if AppSettings.stayQuietInPane() {
+                // Nothing drops over the agent you are already looking at.
+                Task { @MainActor in
+                    if await FocusedPane.shouldStayQuiet(session: session) { return }
+                    // Answered while the pane was being looked up.
+                    if status == .needsYou, session.task != .waiting { return }
+                    AlertCardController.shared.offer(card)
+                }
+            } else {
+                AlertCardController.shared.offer(card)
+            }
         }
         if let status = decision.ear {
             let readout: EarReadout

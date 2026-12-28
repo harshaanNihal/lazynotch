@@ -296,7 +296,7 @@ final class CallQuietTests: XCTestCase {
         func label(isQuiet: Bool) -> String {
             let layout = EarRowLayout(
                 notchSize: CGSize(width: 200, height: 32), screenHasNotch: true, panelScale: 1, left: .latest, right: .nothing,
-                isExpanded: false, isCollapsedHovered: false, isStill: false, motionOff: false, isIsland: false,
+                isExpanded: false, isCollapsedHovered: false, isStill: false, motionOff: false, hungWidth: nil,
                 isCompactIdle: false, showsIslandEars: false, isQuiet: isQuiet, compactContentWidth: 200, headerSpritesPaused: false
             )
             let ring = EarRingModel.make(

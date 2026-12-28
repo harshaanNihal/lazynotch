@@ -22,6 +22,8 @@ extension EarLayout {
         case .nothing, .line: true
         case .ring: !hasRing
         case .agenda: false
+        // Nobody else is about: the side keeps its width, so agents coming and going never move the notch.
+        case .others: false
         case .latest, .claude, .codex, .devin: !hasCreature
         }
     }

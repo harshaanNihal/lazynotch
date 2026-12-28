@@ -295,6 +295,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: .lazyNotchPanelExpansionDidChange,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(resizeFloatingWindow),
+            name: .lazyNotchPanelBoxDidChange,
+            object: nil
+        )
         defaultsObserverToken = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification,
             object: nil,
@@ -404,6 +410,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    @objc private func resizeFloatingWindow() {
+        MainActor.assumeIsolated {
+            // A slide still running settles on the new size by itself.
+            if !isSliding { settleWindow() }
+        }
+    }
+
     /// Puts the window where the manager says it belongs now. Through the animator, so it also replaces a slide still running.
     private func settleWindow() {
         guard let panel = notchPanel, let screen = ScreenSelector.shared.selectedScreen else { return }
@@ -422,7 +435,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return NotchPanelManager.windowFrame(around: manager.panelRect, topInset: manager.windowTopInset)
         }
         let screenFrame = screen.frame
-        let windowHeight = NotchPanelManager.shared.panelRect.height
+        // The tallest page, not the one on screen, so changing pages never moves the window.
+        let windowHeight = NotchConstants.panelSize(scale: manager.panelScale).height
             + NotchPanelManager.shared.windowTopInset
             + windowHeightSlack
         return NSRect(

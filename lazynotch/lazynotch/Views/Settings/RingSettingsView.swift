@@ -4,7 +4,7 @@ import SwiftUI
 struct RingSettingsView: View {
     @AppStorage(AppSettings.ringProviderKey) private var ringProvider: AgentProvider?
     @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.latest.rawValue
-    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.ring.rawValue
+    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw: String?
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
@@ -36,7 +36,7 @@ struct RingSettingsView: View {
             window: UsageWindow.tightest(defaultClaude: .shared, codex: .shared, devin: .shared, preferring: provider, only: ringProvider),
             provider: provider,
             choice: ringProvider,
-            slots: [NotchSlotContent(rawValue: leftRaw) ?? .latest, NotchSlotContent(rawValue: rightRaw) ?? .ring]
+            slots: [NotchSlotContent(rawValue: leftRaw) ?? .latest, NotchSlotContent.right(rightRaw)]
         )
     }
 

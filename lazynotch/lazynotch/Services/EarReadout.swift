@@ -29,17 +29,20 @@ nonisolated struct EarReadout: Equatable, Sendable {
     let until: Date
     /// The wait reminder's "waiting 5m": it shows on the right ear in place of the ask, never as the count and ring.
     let isReminder: Bool
+    /// How long it shows; an alert card stays longer than a readout.
+    let dwell: TimeInterval
 
     /// How long "needs you" holds before the ask replaces it.
     static let askDelay: TimeInterval = 1.5
 
-    init(sessionId: String, name: String, status: Status, ask: String? = nil, isReminder: Bool = false, now: Date) {
+    init(sessionId: String, name: String, status: Status, ask: String? = nil, isReminder: Bool = false, dwell: TimeInterval? = nil, now: Date) {
+        self.dwell = dwell ?? status.dwell
         self.isReminder = isReminder
         self.sessionId = sessionId
         self.name = name
         self.status = status
         self.ask = status == .needsYou || status == .quiet ? ask : nil
-        self.until = now.addingTimeInterval(status.dwell)
+        self.until = now.addingTimeInterval(self.dwell)
     }
 
     /// D3: while the agent waits, its name carries the needs-you amber, as the Flock's does. Amber means nothing else in the ear.
@@ -48,7 +51,7 @@ nonisolated struct EarReadout: Equatable, Sendable {
     func nameColor(_ palette: ThemePalette) -> Color { nameUsesNeedsYou ? palette.bandNeedsYou : palette.bandInkSecondary }
 
     fileprivate func restamped(now: Date) -> EarReadout {
-        EarReadout(sessionId: sessionId, name: name, status: status, ask: ask, isReminder: isReminder, now: now)
+        EarReadout(sessionId: sessionId, name: name, status: status, ask: ask, isReminder: isReminder, dwell: dwell, now: now)
     }
 }
 
@@ -233,7 +236,7 @@ final class EarReadoutController {
     private func tickTime(_ now: Date) -> Date { isFrozen ? .distantPast : now }
 
     private var isSuppressed: Bool {
-        panelManager.isExpanded || panelManager.isCollapsedHovered || panelManager.isHiddenForFullscreen
+        panelManager.isExpanded || panelManager.isCard || panelManager.isCollapsedHovered || panelManager.isHiddenForFullscreen
     }
 
     private func apply(now: Date) {

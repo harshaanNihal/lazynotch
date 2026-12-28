@@ -24,6 +24,8 @@ nonisolated struct ThemeExtension: Identifiable, Sendable {
         ThemeExtension(id: "volt", packIds: ["volt-brutal", "volt-paper"]),
         ThemeExtension(id: "swiss", packIds: ["swiss-signal", "swiss-carbon"]),
         ThemeExtension(id: "prism-quartz", packIds: ["prism", "quartz"]),
+        ThemeExtension(id: "omarchy", packIds: ["omarchy"]),
+        ThemeExtension(id: "clawdius", packIds: ["clawdius", "clawdius-light"]),
     ]
 
     static func owning(packId: String) -> ThemeExtension? { all.first { $0.packIds.contains(packId) } }

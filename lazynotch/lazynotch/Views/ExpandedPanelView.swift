@@ -8,6 +8,9 @@ struct ExpandedPanelView: View {
     let devinUsageService: DevinUsageService
     @Binding var nav: PanelNavigation
     @Binding var hoveredSessionId: String?
+    /// The pack's own Fleet home while it is on screen, `.standard` otherwise.
+    let home: PanelLayout
+    let onHomeHeight: (CGFloat) -> Void
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = false
@@ -49,8 +52,12 @@ struct ExpandedPanelView: View {
         codexUsageService: CodexUsageService,
         devinUsageService: DevinUsageService,
         nav: Binding<PanelNavigation>,
-        hoveredSessionId: Binding<String?>
+        hoveredSessionId: Binding<String?>,
+        home: PanelLayout = .standard,
+        onHomeHeight: @escaping (CGFloat) -> Void = { _ in }
     ) {
+        self.home = home
+        self.onHomeHeight = onHomeHeight
         self.sessionStore = sessionStore
         self.usageService = usageService
         self.codexUsageService = codexUsageService
@@ -228,6 +235,9 @@ struct ExpandedPanelView: View {
                     SetupView(sessionStore: sessionStore)
                         .frame(width: geometry.size.width)
                         .transition(primaryContentTransition)
+                } else if home != .standard {
+                    homePage(members: members, banners: banners)
+                        .transition(primaryContentTransition)
                 } else if !nav.route.isSettings {
                     VStack(alignment: .leading, spacing: 0) {
                         if nav.route.showsPageTabs {
@@ -270,36 +280,11 @@ struct ExpandedPanelView: View {
                             .padding(.top, fleetHeadline?.isNeedsYou == true && !showsFeed ? 8 : 0)
                             .transition(.opacity)
 
-                            if dayOn, !QuietFocus.shared.held.isEmpty || !QuietFocus.shared.summary.isEmpty {
-                                QuietFocusPill()
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.bottom, 4)
-                                    .transition(.opacity)
-                            }
+                            quietFocusPill
                         }
 
-                        if auxPage == nil && !isShowingUsageDetail,
-                           let bannerCollision = banners.first {
-                            CollisionBanner(
-                                collision: bannerCollision,
-                                moreCount: banners.count - 1,
-                                onShowBoth: { showCollidingSessions(bannerCollision.sessionIds) },
-                                onMute: { repoRoot in
-                                    MergeGuard.muteRepo(repoRoot)
-                                    mutedRepoRoots.insert(repoRoot)
-                                },
-                                onHover: { tetherHop += 1 }
-                            )
-                                .panelContentInset()
-                                .padding(.bottom, 4)
-                                .transition(.opacity)
-                        }
-
-                        if auxPage == nil && !isShowingUsageDetail && agentToolsOn && !SignalStore.shared.signals.isEmpty {
-                            SignalPills(signals: SignalStore.shared.signals)
-                                .panelContentInset()
-                                .padding(.bottom, 4)
-                                .transition(.opacity)
+                        if auxPage == nil && !isShowingUsageDetail {
+                            fleetNotices(banners)
                         }
 
                         if auxPage == nil && !isShowingUsageDetail && showMusicSection && nav.route.showsMusicStrip(sessionCount: sessionStore.activeSessionCount) {
@@ -416,7 +401,7 @@ struct ExpandedPanelView: View {
         .background { PanelPageShortcuts(onJump: jumpToPage) }
         // On the body, not on activityContent: that view is the opposite branch to the session list this answers.
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
-            _ = Self.openLeadCard(sessions: sessionStore.stableSessions, pickerShowing: shouldShowSessionPicker, route: nav.route, select: selectFlockSession)
+            _ = Self.openLeadCard(sessions: sessionStore.stableSessions, pickerShowing: shouldShowSessionPicker && home == .standard, route: nav.route, select: selectFlockSession)
         }
         .onChange(of: nav.route.isSettings) { _, isShowing in
             if isShowing { pendingLiveQuotaConfirmation = nil }
@@ -452,6 +437,67 @@ struct ExpandedPanelView: View {
         }
     }
 
+    @ViewBuilder
+    private var quietFocusPill: some View {
+        if dayOn, !QuietFocus.shared.held.isEmpty || !QuietFocus.shared.summary.isEmpty {
+            QuietFocusPill()
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 4)
+                .transition(.opacity)
+        }
+    }
+
+    /// Two agents in one file, and what scripts pushed: said on every pack's Fleet page.
+    @ViewBuilder
+    private func fleetNotices(_ banners: [MergeGuard.Collision]) -> some View {
+        if let bannerCollision = banners.first {
+            CollisionBanner(
+                collision: bannerCollision,
+                moreCount: banners.count - 1,
+                onShowBoth: { showCollidingSessions(bannerCollision.sessionIds) },
+                onMute: { repoRoot in
+                    MergeGuard.muteRepo(repoRoot)
+                    mutedRepoRoots.insert(repoRoot)
+                },
+                onHover: { tetherHop += 1 }
+            )
+                .panelContentInset()
+                .padding(.bottom, 4)
+                .transition(.opacity)
+        }
+
+        if agentToolsOn && !SignalStore.shared.signals.isEmpty {
+            SignalPills(signals: SignalStore.shared.signals)
+                .panelContentInset()
+                .padding(.bottom, 4)
+                .transition(.opacity)
+        }
+    }
+
+    /// The pack's own Fleet home, as tall as it needs; past the panel's tallest it scrolls.
+    private func homePage(members: [FlockMember], banners: [MergeGuard.Collision]) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                FleetMasthead(headline: nil, isNeedsYou: false, sessionStore: sessionStore, onOpenProviders: openProviders)
+                    .panelContentInset()
+                quietFocusPill
+                fleetNotices(banners)
+                PanelHome(
+                    layout: home, members: members, sessionStore: sessionStore,
+                    windows: UsageWindow.live(), readHooklessAgentActivity: readHooklessAgentActivity,
+                    actions: HomeActions(
+                        openConversation: openConversation, openPage: selectPage,
+                        openUsage: { nav.openUsage(.init(provider: $0)) }, openProviders: openProviders
+                    )
+                )
+                if localServicesOn { LocalServiceLightsView() }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHomeHeight($0) }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .panelScrollFade(scale: panelScale)
+    }
+
     private func pageTabsHeader(members: [FlockMember], roster: FlockRoster, hasFleetHeadline: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             PanelPageTabs(
@@ -470,6 +516,13 @@ struct ExpandedPanelView: View {
     }
 
     /// Hook problems live in Settings › Providers; the Fleet banner and the empty state both land there, not on the Settings root.
+    /// A home's card has its own terminal button, so opening the conversation leaves the terminal where it is.
+    private func openConversation(_ rawId: String) {
+        guard sessionStore.selectSession(matchingStableId: rawId) != nil else { return selectFlockMember(rawId) }
+        if dayOn { QuietFocus.shared.clear(sessionId: rawId) }
+        nav.showSession()
+    }
+
     private func openProviders() {
         nav.openSettings(keepingSession: true)
         nav.setSettingsPath([.providers])

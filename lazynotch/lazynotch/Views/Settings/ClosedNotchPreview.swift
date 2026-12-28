@@ -12,7 +12,7 @@ struct ClosedNotchPreview: View {
     static let defaultPreviewNotchSize = CGSize(width: NSScreen.nonNotchWidth, height: ThemePalette.defaultBandHeight)
 
     @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.latest.rawValue
-    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.ring.rawValue
+    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw: String?
     @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
     @AppStorage(AppSettings.isUsageEnabledKey) private var claudeUsageOn = false
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
@@ -26,7 +26,7 @@ struct ClosedNotchPreview: View {
     private static let samplePercent = 42
 
     private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .latest }
-    private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .ring }
+    private var right: NotchSlotContent { NotchSlotContent.right(rightRaw) }
 
     /// The real ring also shows for Codex or Devin usage alone, and hides when the provider it is set to has nothing to show.
     private var usageOn: Bool {
@@ -198,6 +198,9 @@ struct ClosedNotchPreview: View {
                         }
                         .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth))
                 }
+            case .others:
+                EarAgentGrid(pets: Array(repeating: GlowPet(mood: .idle, size: EarAgentGrid.petSize, glowSpread: 0.1, onBand: true), count: 4))
+                    .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth))
             case .latest, .claude, .codex, .devin:
                 // The sample creature is idle, so "Show ears when no agent is running" off hides it, as the real ear does.
                 if showSpriteWhenIdle {

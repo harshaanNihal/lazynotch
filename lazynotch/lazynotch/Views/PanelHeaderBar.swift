@@ -8,6 +8,7 @@ struct PanelHeaderBar: View {
     let isPinned: Bool
     let isFloating: Bool
     let panelScale: CGFloat
+    var width: CGFloat = PanelBox.standard.width
     let onBack: () -> Void
     let onMute: () -> Void
     let onPin: () -> Void
@@ -79,7 +80,7 @@ struct PanelHeaderBar: View {
         .environment(\.panelScale, panelScale)
         .environment(\.onBand, true)
         .frame(
-            width: NotchConstants.expandedPanelContentWidth * panelScale,
+            width: width * panelScale,
             height: NotchContentView.expandedHeaderRowHeight * panelScale,
             alignment: .top
         )

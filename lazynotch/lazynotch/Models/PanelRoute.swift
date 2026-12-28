@@ -93,10 +93,11 @@ extension PanelRoute {
         }
     }
 
-    func showsBackButton(sessionCount: Int) -> Bool {
+    /// `hasHome`: the pack's own Fleet home never turns into the lone session's page, so that page always has a way back.
+    func showsBackButton(sessionCount: Int, hasHome: Bool = false) -> Bool {
         switch self {
         case .settings, .usage, .hookless: true
-        case .session: sessionCount >= 2
+        case .session: sessionCount >= 2 || hasHome
         case .fleet, .aux: false
         }
     }

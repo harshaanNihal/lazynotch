@@ -1,0 +1,109 @@
+import AppKit
+import SwiftUI
+import XCTest
+@testable import lazynotch
+
+/// The packs' own Fleet homes: who leads, what the panel's box does, what the limits card shows.
+@MainActor
+final class CardLayoutTests: XCTestCase {
+    private func member(_ id: String, _ mood: PetMood, unseen: UnseenFinish? = nil) -> FlockMember {
+        FlockMember(id: id, title: id, mood: mood, startedAt: nil, unseen: unseen)
+    }
+
+    private func window(_ source: AgentProvider, weekly: Bool, _ percent: Double) -> UsageWindow {
+        UsageWindow(source: source, title: weekly ? "Weekly" : "Session", isWeekly: weekly, period: QuotaPeriod(utilization: percent, resetsAt: nil), isStale: false)
+    }
+
+    func testTheMostUrgentAgentLeads() {
+        let all = [
+            member("asleep", .asleep), member("working", .working), member("finished", .idle, unseen: .finished),
+            member("failed", .idle, unseen: .failed), member("waiting", .needsYou), member("waiting-2", .needsYou),
+        ]
+        var left = all
+        for expected in ["waiting", "waiting-2", "failed", "finished", "working", "asleep"] {
+            XCTAssertEqual(HomeFocus().lead(of: left)?.id, expected)
+            left.removeAll { $0.id == expected }
+        }
+        XCTAssertNil(HomeFocus().lead(of: []))
+    }
+
+    func testAPickHoldsUntilAnotherAgentStartsWaiting() {
+        var focus = HomeFocus()
+        focus.pick("b", waiting: ["a"])
+        XCTAssertEqual(focus.lead(of: [member("a", .needsYou), member("b", .working)])?.id, "b")
+        XCTAssertEqual(focus.lead(of: [member("a", .needsYou), member("b", .working), member("c", .needsYou)])?.id, "a")
+        // A picked agent that is gone hands the card back.
+        XCTAssertEqual(focus.lead(of: [member("a", .working)])?.id, "a")
+    }
+
+    func testTheHomeBoxFollowsItsContentUpToTheStandardHeight() {
+        XCTAssertEqual(PanelBox.standard.width, NotchConstants.expandedPanelContentWidth)
+        XCTAssertEqual(PanelBox.home(width: 580, notchHeight: 32, contentHeight: 200), PanelBox(width: 580, height: 232))
+        XCTAssertEqual(PanelBox.home(width: 580, notchHeight: 32, contentHeight: 2000).height, PanelBox.standard.height)
+        XCTAssertNil(PanelLayout.standard.homeWidth(.soft))
+        for scale in [1, 1.25] as [CGFloat] {
+            for layout in [PanelLayout.focusCard, .moment] {
+                for look in PanelLook.allCases {
+                    let width = layout.homeWidth(look)!
+                    XCTAssertLessThan(NotchConstants.panelSize(scale: scale, box: PanelBox(width: width, height: 300)).width, 1280)
+                }
+            }
+        }
+    }
+
+    func testAChangeOfBoxKeepsTheTopCentre() {
+        let manager = NotchPanelManager.shared
+        let before = manager.dockedPanelRect
+        defer { manager.setPanelBox(.standard) }
+        manager.setPanelBox(PanelBox(width: 780, height: 260))
+        XCTAssertEqual(manager.dockedPanelRect.midX, before.midX, accuracy: 0.5)
+        XCTAssertEqual(manager.dockedPanelRect.maxY, before.maxY, accuracy: 0.5)
+        XCTAssertEqual(manager.dockedPanelRect.width, NotchConstants.panelSize(scale: manager.panelScale, box: manager.panelBox).width, accuracy: 0.5)
+    }
+
+    func testLimitsShowTheAgentsOwnWindowsElseTheFullest() {
+        let windows = [window(.claude, weekly: true, 40), window(.claude, weekly: false, 10), window(.codex, weekly: false, 80)]
+        XCTAssertEqual(LimitsCard.shown(windows, provider: .claude).map(\.percentage), [10, 40])
+        XCTAssertEqual(LimitsCard.shown(windows, provider: .codex).map(\.percentage), [80])
+        XCTAssertEqual(LimitsCard.shown(windows, provider: .devin).map(\.percentage), [80])
+        XCTAssertTrue(LimitsCard.shown([], provider: .claude).isEmpty)
+    }
+
+    func testTheOtherAgentsTakeTheRightEarOnlyUntilTheUserChooses() {
+        XCTAssertEqual(NotchSlotContent.right(nil, layout: .focusCard), .others)
+        XCTAssertEqual(NotchSlotContent.right(nil, layout: .standard), .ring)
+        XCTAssertEqual(NotchSlotContent.right("ring", layout: .focusCard), .ring)
+    }
+
+    func testTheLookIsKeptOnlyWhereItMeansSomething() {
+        var overrides = ThemeOverrides()
+        overrides.look = .dense
+        XCTAssertEqual(overrides.normalized(for: .clawdius).look, .dense)
+        XCTAssertNil(overrides.normalized(for: .night).look)
+        XCTAssertEqual(ResolvedTheme.resolve(pack: .clawdius, overrides: overrides, increaseContrast: false).look, .dense)
+        XCTAssertEqual(PanelLook.dense.radius(24), 12)
+        XCTAssertEqual(PanelLook.soft.radius(24), 24)
+        XCTAssertEqual(PanelLook.dense.space(1), 1)
+    }
+
+    func testTimesReadInOneUnit() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let en = Locale(identifier: "en_US")
+        XCTAssertEqual(HomeTime.short(since: now, now: now, locale: en), "1m")
+        XCTAssertEqual(HomeTime.short(since: now.addingTimeInterval(-179), now: now, locale: en), "2m")
+        XCTAssertEqual(HomeTime.short(since: now.addingTimeInterval(-7300), now: now, locale: en), "2h")
+    }
+
+    /// The card's light must not cost any ink its contrast.
+    func testInksKeepTheirContrastOverTheCardGlow() {
+        for pack in ThemePack.allPacks where pack.layout != .standard {
+            let p = pack.palette
+            for glow in [p.needsYouFill, p.aliveFill, p.fault] {
+                let ground = ThemePalette.mix(p.well, glow, HomeCard.glowOpacity)
+                for ink in [p.inkPrimary, p.inkSecondary, p.inkDimText, p.aliveInk, p.needsYouInk, p.fault] {
+                    XCTAssertGreaterThanOrEqual(ThemePalette.contrastRatio(ink, ground), 4.5, "\(pack.id)")
+                }
+            }
+        }
+    }
+}

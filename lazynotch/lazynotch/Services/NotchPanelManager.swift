@@ -63,6 +63,7 @@ final class NotchPanelManager {
     /// The full panel is open. The island player is not "expanded".
     var isExpanded: Bool { presentation == .full }
     var isIsland: Bool { presentation == .island }
+    var isCard: Bool { presentation == .card }
     private var isOpen: Bool { presentation != .closed }
     /// What the closed ears show, reported by the notch view; a click reads it to pick the island or the full panel.
     private(set) var closedMode = ClosedNotchMode.slots
@@ -145,6 +146,8 @@ final class NotchPanelManager {
     /// Where the panel hangs from the notch, kept while it floats so docking returns there.
     private(set) var dockedPanelRect: CGRect = .zero
     private(set) var panelScale: CGFloat = 1
+    /// The box of the page the open panel shows, before scaling (`setPanelBox`).
+    private(set) var panelBox = PanelBox.standard
     private(set) var visibleScreenHeight: CGFloat = 0
     /// The exact notch shape from the system bezel path, or nil if unavailable
     private(set) var systemNotchPath: CGPath?
@@ -168,11 +171,20 @@ final class NotchPanelManager {
         return CGRect(x: panelRect.midX - size.width / 2, y: panelRect.maxY - size.height, width: size.width, height: size.height)
     }
 
+    /// The alert card's rect, hung like the island.
+    var cardRect: CGRect {
+        let size = AlertCardLayout.size(notchHeight: notchSize.height, scale: panelScale)
+        return CGRect(x: dockedPanelRect.midX - size.width / 2, y: dockedPanelRect.maxY - size.height, width: size.width, height: size.height)
+    }
+
+    var isPointerOnCard: Bool { isCard && cardRect.contains(mouseLocationProvider()) }
+
     /// What a click can land on right now. Closed, that includes the width the ears grew: it is drawn black, so it takes the click.
     var interactiveRect: CGRect {
         switch presentation {
         case .full: panelRect
         case .island: islandRect
+        case .card: cardRect
         case .closed: visibleCollapsedRect
         }
     }
@@ -387,7 +399,7 @@ final class NotchPanelManager {
             .multiplier
         SettingsLayout.scale = panelScale
 
-        let panelSize = NotchConstants.panelSize(scale: panelScale)
+        let panelSize = NotchConstants.panelSize(scale: panelScale, box: panelBox)
         setDockedPanelRect(CGRect(
             x: notchCenterX - panelSize.width / 2,
             y: screenFrame.maxY - topOffset - panelSize.height,
@@ -404,6 +416,18 @@ final class NotchPanelManager {
     private func setDockedPanelRect(_ rect: CGRect) {
         dockedPanelRect = rect
         panelRect = isFloating ? floatingRect(size: rect.size) : rect
+    }
+
+    /// The page on screen wants another box. The panel keeps its top centre at the notch, or its top-left corner while floating.
+    func setPanelBox(_ box: PanelBox) {
+        guard panelBox != box else { return }
+        panelBox = box
+        let size = NotchConstants.panelSize(scale: panelScale, box: box)
+        setDockedPanelRect(CGRect(
+            x: dockedPanelRect.midX - size.width / 2, y: dockedPanelRect.maxY - size.height, width: size.width, height: size.height
+        ))
+        onTrackingRectInvalidated?()
+        if isFloating { notificationCenter.post(name: .lazyNotchPanelBoxDidChange, object: self) }
     }
 
     private func floatingRect(size: CGSize) -> CGRect {
@@ -502,10 +526,23 @@ final class NotchPanelManager {
 
     /// Opens the compact player under the closed notch. A user click takes keyboard focus like the full panel does.
     func showIsland(reason: PanelOpenReason = .user) {
-        guard presentation == .closed else { return }
+        guard presentation == .closed || isCard else { return }
         openReason = reason
         open(.island)
         scheduleIslandExitIfOutside()
+    }
+
+    /// Drops the alert card. Never over an open panel, player or hovered notch, and never while the notch is hidden. False when refused.
+    func showCard() -> Bool {
+        guard presentation == .closed, !isCollapsedHovered, !isHiddenForFullscreen else { return isCard }
+        // Not the user's doing, so nothing takes the keyboard.
+        openReason = .hover
+        open(.card)
+        return true
+    }
+
+    func hideCard() {
+        if isCard { collapse() }
     }
 
     /// Starts the grace timer that closes the island once the pointer has been away from it. The tracking area's enter and
@@ -581,7 +618,7 @@ final class NotchPanelManager {
     }
 
     func toggle() {
-        if isOpen {
+        if isOpen, !isCard {
             collapse()
         } else {
             expand()
@@ -794,6 +831,9 @@ final class NotchPanelManager {
             if !isPinned && (activeCollapsedRect.contains(location) || !islandRect.contains(location)) && !Self.systemPanelIsOpen() {
                 collapse()
             }
+        case .card:
+            // The card answers its own clicks and leaves by itself; the notch above it still opens the panel.
+            if activeCollapsedRect.contains(location) { openFromClick() }
         case .closed:
             guard !isHiddenForFullscreen else { return }
             if activeCollapsedRect.contains(location) {
@@ -963,4 +1003,6 @@ final class NotchPanelManager {
 
 extension Notification.Name {
     static let lazyNotchPanelExpansionDidChange = Notification.Name("lazyNotchPanelExpansionDidChange")
+    /// A floating panel changed size with its page, so its window must follow.
+    static let lazyNotchPanelBoxDidChange = Notification.Name("lazyNotchPanelBoxDidChange")
 }

@@ -70,7 +70,7 @@ final class EdgeGlowController {
         let radii = NotchConstants.openedCornerRadii
         // A floating panel has left the notch: the light hugs the bare notch, with no ears.
         guard !manager.isFloating else { return nil }
-        if let size = openBand(manager.presentation, notchHeight: manager.notchSize.height, scale: manager.panelScale) {
+        if let size = openBand(manager.presentation, notchHeight: manager.notchSize.height, scale: manager.panelScale, box: manager.panelBox) {
             let panel = manager.panelRect
             let rect = CGRect(x: panel.midX - size.width / 2, y: panel.maxY - size.height, width: size.width, height: size.height)
             guard screen.frame.contains(CGPoint(x: rect.midX, y: rect.midY)) else { return nil }
@@ -87,15 +87,16 @@ final class EdgeGlowController {
     /// The open panel's or island's black band as `NotchContentView` lays it out: content width plus the opened top
     /// radius each side; a header the notch's height (scaled with the panel) above the body, and 12 pt of bottom padding
     /// under the full panel. Nil while closed.
-    static func openBand(_ presentation: PanelPresentation, notchHeight: CGFloat, scale: CGFloat) -> CGSize? {
+    static func openBand(_ presentation: PanelPresentation, notchHeight: CGFloat, scale: CGFloat, box: PanelBox = .standard) -> CGSize? {
         let inset = NotchConstants.openedCornerRadii.top * 2
         switch presentation {
         case .closed: return nil
         case .island: return IslandPlayerLayout.size(notchHeight: notchHeight, scale: scale)
+        case .card: return AlertCardLayout.size(notchHeight: notchHeight, scale: scale)
         case .full:
             return CGSize(
-                width: NotchConstants.expandedPanelContentWidth * scale + inset,
-                height: (notchHeight + NotchConstants.expandedContentHeight(notchHeight: notchHeight)) * scale + 12
+                width: box.width * scale + inset,
+                height: (notchHeight + NotchConstants.expandedContentHeight(notchHeight: notchHeight, box: box)) * scale + 12
             )
         }
     }
