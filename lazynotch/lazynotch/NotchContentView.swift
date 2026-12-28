@@ -376,6 +376,7 @@ struct NotchContentView: View {
             dotsReach: side == ears.rollCallSide
                 ? RollCallDots.reach(others: ears.rollCallShown, extraOffset: MascotSettings.shared.earSpread(provider: (side == .left ? ears.left : ears.right)?.provider, size: 15))
                 : 0,
+            showsOthers: slot == .others,
             sideWidth: sideWidth, closedTop: cornerRadiusInsets.closed.top, closedBottom: cornerRadiusInsets.closed.bottom,
             spriteOffset: 15, ringOffset: sideWidth / 4 + cornerRadiusInsets.closed.top,
             ringHalf: ring.content.map { UsageRingView.outerRadius(for: $0, percentLabelOutside: true) } ?? 9

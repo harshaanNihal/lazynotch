@@ -102,10 +102,11 @@ struct ClosedNotchPreview: View {
         let percent = EarLayout.visiblePercent(Self.percent(of: ring), readoutShowing: false)
         // Each ear grows for its own ring percentage, as the real notch does (`NotchContentView.earLabelGrowth(side:ring:)`).
         let labelGrowth = { (slot: NotchSlotContent) -> CGFloat in
-            guard let ring, slot == .ring || slot == .agenda else { return 0 }
+            let ring = slot == .ring || slot == .agenda ? ring : nil
+            guard ring != nil || slot == .others else { return 0 }
             return EarLayout.labelGrowth(
-                count: nil, percentText: percent.map(EarLayout.percentText), sideWidth: sideWidth, closedTop: radii.top, closedBottom: radii.bottom,
-                spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: ring, percentLabelOutside: true)
+                count: nil, percentText: ring == nil ? nil : percent.map(EarLayout.percentText), showsOthers: slot == .others, sideWidth: sideWidth, closedTop: radii.top, closedBottom: radii.bottom,
+                spriteOffset: 15, ringOffset: sideOffset, ringHalf: ring.map { UsageRingView.outerRadius(for: $0, percentLabelOutside: true) } ?? 9
             )
         }
         let islandGrowth = IslandLayout.growth(for: island, timeWidth: IslandLayout.focusTimeWidth)
@@ -200,7 +201,7 @@ struct ClosedNotchPreview: View {
                 }
             case .others:
                 EarAgentGrid(pets: Array(repeating: GlowPet(mood: .idle, size: EarAgentGrid.petSize, glowSpread: 0.1, onBand: true), count: 4))
-                    .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth))
+                    .offset(x: side * (NotchConstants.earIconOffset(sideWidth: sideWidth) + EarAgentGrid.shift))
             case .latest, .claude, .codex, .devin:
                 // The sample creature is idle, so "Show ears when no agent is running" off hides it, as the real ear does.
                 if showSpriteWhenIdle {

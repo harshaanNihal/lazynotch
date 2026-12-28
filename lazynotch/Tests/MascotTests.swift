@@ -162,6 +162,8 @@ final class MascotTests: XCTestCase {
         defaults.set("owl", forKey: "mascot.claude")
         defaults.set("bot", forKey: "mascot.antigravity")
         let settings = MascotSettings(defaults: defaults)
+        XCTAssertEqual(settings.choice(for: .claude, themeMascot: .crab), .mascot(.owl), "a picked mascot beats the theme's")
+        XCTAssertEqual(settings.choice(for: .devin, themeMascot: .crab), .theme, "an unpicked slot leaves the theme its own")
         XCTAssertEqual(settings.choice(for: .claude), .mascot(.owl))
         XCTAssertEqual(settings.choice(for: .antigravity), .mascot(.bot))
     }

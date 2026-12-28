@@ -193,8 +193,12 @@ final class MascotSettings {
 
     /// What a creature of this slot draws; `.theme` when the slot is unknown or mascots are off.
     /// In the closed-notch ear a mascot also needs "Use in the notch"; a picked avatar style is the user's own choice and stays.
-    func choice(for slot: MascotSlot?, inNotch ear: Bool = false) -> MascotChoice {
+    /// A theme that brings its own mascot shows it until the user picks one for the slot.
+    func choice(
+        for slot: MascotSlot?, inNotch ear: Bool = false, themeMascot: MascotKind? = ThemeStore.shared.resolved.mascot
+    ) -> MascotChoice {
         guard enabled, let slot else { return .theme }
+        if choices[slot] == nil, themeMascot != nil { return .theme }
         let choice = Self.resolve(choice: choices[slot], slot: slot)
         if ear, !inNotch, case .mascot = choice { return .theme }
         return choice

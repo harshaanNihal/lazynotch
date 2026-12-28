@@ -207,7 +207,7 @@ struct CollapsedEarsRow: View {
                 compacting: other.state.task == .compacting
             )
         })
-        .offset(x: ringOffsetX(side: side))
+        .offset(x: ringOffsetX(side: side) + (side == .left ? -EarAgentGrid.shift : EarAgentGrid.shift))
         .frame(width: sideWidth)
         .opacity(layout.isExpanded ? 0 : 1)
         .animation(spriteVisibilityAnimation, value: layout.isExpanded)
@@ -377,6 +377,9 @@ struct CollapsedEarsRow: View {
 /// Up to four small creatures, two by two.
 struct EarAgentGrid: View {
     static let petSize: CGFloat = 10
+    static let width: CGFloat = 28
+    /// Wider than the ring it stands in for, so it sits this much further out to clear the camera.
+    static let shift: CGFloat = 3
     let pets: [GlowPet]
 
     var body: some View {

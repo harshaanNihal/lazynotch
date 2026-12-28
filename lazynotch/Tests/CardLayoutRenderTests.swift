@@ -139,6 +139,67 @@ final class CardLayoutRenderTests: XCTestCase {
         }
     }
 
+    /// The app's own root view, open and closed, in a window that is never on screen: the wiring, not only the cards.
+    func testTheRealPanelTakesTheHomesSizeAndGivesItBack() async throws {
+        let manager = NotchPanelManager.shared
+        let original = ThemeStore.shared.selection
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        let sizes = (manager.notchSize, manager.notchRect, manager.dockedPanelRect)
+        defer {
+            UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+            ThemeStore.shared.apply(original)
+            manager.collapse()
+            manager.setPanelBox(.standard)
+            manager.setGeometryForTesting(notchSize: sizes.0, notchRect: sizes.1, panelRect: sizes.2)
+        }
+        // A MacBook's notch; the test host may have no screen with one.
+        manager.setGeometryForTesting(
+            notchSize: CGSize(width: 185, height: 32), notchRect: CGRect(x: 400, y: 900, width: 185, height: 32),
+            panelRect: CGRect(x: 250, y: 482, width: 488, height: 450)
+        )
+        fill("request")
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 1100, height: 620), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: NotchContentView().frame(width: 1100, height: 620, alignment: .top).background(Color.gray))
+        window.orderBack(nil)
+        defer { window.close() }
+        for (pack, width) in [(ThemePack.night, PanelBox.standard.width), (.omarchy, 580), (.clawdius, 780), (.clawdiusLight, 780)] {
+            ThemeStore.shared.apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides()))
+            // The theme's own ear, whatever this Mac has stored.
+            UserDefaults.standard.setVolatileDomain(
+                arguments.merging([AppSettings.notchRightContentKey: NotchSlotContent.right(nil, layout: pack.layout).rawValue]) { $1 },
+                forName: UserDefaults.argumentDomain
+            )
+            manager.expand()
+            // Pinned, so this Mac's pointer cannot close it.
+            if !manager.isPinned { manager.togglePin() }
+            try await Task.sleep(for: .seconds(1.5))
+            XCTAssertTrue(manager.isExpanded, pack.id)
+            try picture(window, "root-\(pack.id)-open")
+            guard !SetupState.shared.isSetupShowing else { throw XCTSkip("the setup page is showing on this Mac") }
+            XCTAssertEqual(manager.panelBox.width, width, pack.id)
+            XCTAssertLessThanOrEqual(manager.panelBox.height, PanelBox.standard.height, pack.id)
+            if pack.layout != .standard { XCTAssertLessThan(manager.panelBox.height, PanelBox.standard.height, pack.id) }
+            manager.collapse()
+            try await Task.sleep(for: .seconds(0.8))
+            try picture(window, "root-\(pack.id)-closed")
+            let docs = try XCTUnwrap(store.sortedSessions.first { $0.rawSessionId == "docs" })
+            AlertCardController.shared.offer(EarReadout(sessionId: docs.id, name: "docs", status: .done, dwell: 7, now: Date()))
+            try await Task.sleep(for: .seconds(0.8))
+            try picture(window, "root-\(pack.id)-card")
+            AlertCardController.shared.dismiss()
+            XCTAssertEqual(manager.presentation, .closed)
+        }
+    }
+
+    private func picture(_ window: NSWindow, _ name: String) throws {
+        guard let dir = ProcessInfo.processInfo.environment["NOTCHFLY_CARD_PREVIEWS"], !dir.isEmpty else { return }
+        let view = try XCTUnwrap(window.contentView)
+        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+    }
+
     private func render(_ view: some View, to url: URL) throws {
         let renderer = ImageRenderer(content: view.environment(\.isAnimationPaused, true))
         renderer.scale = 2

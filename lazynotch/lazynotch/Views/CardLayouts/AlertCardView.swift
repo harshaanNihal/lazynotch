@@ -31,7 +31,8 @@ struct AlertCardView: View {
                 GlowPet(
                     mood: card.status == .needsYou ? .needsYou : .idle, size: 34 * panelScale, glowSpread: 0.15, onBand: true, label: card.name,
                     mascotSlot: session.map { MascotSlot($0.provider) },
-                    emotion: card.status == .failed ? .sad : card.status == .done ? .happy : .neutral
+                    emotion: card.status == .failed ? .sad : card.status == .done ? .happy : .neutral,
+                    tint: card.status == .failed ? theme.palette.bandFault : card.status == .done ? theme.palette.bandAlive : nil
                 )
                 .frame(width: 44 * panelScale, height: 42 * panelScale)
                 .padding(.top, 8 * panelScale)

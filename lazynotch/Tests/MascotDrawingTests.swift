@@ -197,7 +197,7 @@ final class MascotDrawingTests: XCTestCase {
         }
         let out = URL(fileURLWithPath: dir, isDirectory: true)
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-        for size in [CGFloat(64), 18] {
+        for size in [CGFloat(64), 18, 15] {
             try png(moodSheet(size: size)).write(to: out.appendingPathComponent("moods-\(Int(size)).png"))
             try png(accessorySheet(size: size)).write(to: out.appendingPathComponent("accessories-\(Int(size)).png"))
             try png(crabSheet(size: size)).write(to: out.appendingPathComponent("crab-\(Int(size)).png"))

@@ -81,4 +81,16 @@ final class EarStatusGapTests: XCTestCase {
         let wordStart = EarLayout.innerInset - EarLayout.statusPull(room: room)
         XCTAssertEqual(room + wordStart, EarLayout.labelGap, accuracy: 0.01)
     }
+
+    /// The group of other agents is wider than an ear: the ear grows until the group keeps the same edge inset as a label.
+    @MainActor
+    func testTheOtherAgentsStayInsideTheBlack() {
+        let growth = EarLayout.labelGrowth(
+            count: nil, percentText: nil, showsOthers: true, sideWidth: 44, closedTop: 6, closedBottom: 14, spriteOffset: 15, ringOffset: 17, ringHalf: 9
+        )
+        let room = EarLayout.outerRoom(
+            sideWidth: 44, closedTop: 6, closedBottom: 14, iconOffset: 17 + EarAgentGrid.shift, iconHalf: EarAgentGrid.width / 2
+        )
+        XCTAssertGreaterThanOrEqual(room + growth, EarLayout.labelEdgeInset)
+    }
 }

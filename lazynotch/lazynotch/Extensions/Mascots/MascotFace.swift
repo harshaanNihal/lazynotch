@@ -84,7 +84,7 @@ enum MascotFaceArt {
         case .working:
             lookX = sin(t * 6) * 0.08 * s; bobY = sin(t * 9) * 0.02 * s; open = 0.85
         case .needsYou:
-            lookY = -0.07 * s; bobY = -abs(sin(t * 3.2)) * 0.07 * s; tilt = sin(t * 6.4) * 3
+            lookY = -0.07 * s; tilt = sin(t * 6.4) * 3
         case .done:
             bobY = -abs(sin(t * 2.5)) * 0.05 * s
         case .asleep:
