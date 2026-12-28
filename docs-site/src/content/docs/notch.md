@@ -140,6 +140,8 @@ A small player drops from the notch while music shows: [Closed notch and compact
 
 With **Hide in fullscreen apps** on (off by default), the closed notch and its hover area are hidden while a fullscreen window is on the notch’s screen. It stays hidden when an agent needs you; sounds and the [edge glow](/lazynotch/docs/extensions/edge-glow.html) still tell you. It comes back when lazyNotch is the frontmost app. A window that is only zoomed, such as a maximised browser, does not count as fullscreen.
 
+To keep the notch in fullscreen apps and lose it only for video, leave that off and switch on **Hide while a video plays in fullscreen**. The notch goes when a video plays, muted or not, and comes back when it pauses. Music alone does not hide it. A video call or a slideshow that keeps the screen awake counts as a video.
+
 ## Screens without a notch {#screens}
 
 On a display with no hardware notch, lazyNotch draws its own, as a band or a pill: [Choose the shape](/lazynotch/docs/guides/no-notch-or-several-screens.html#shape). Everything else on this page works the same on both.

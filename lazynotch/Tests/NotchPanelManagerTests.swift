@@ -1064,6 +1064,45 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertEqual(cleared, 1)
     }
 
+    func testVideoSwitchHidesOnlyWhileAFullscreenVideoPlays() {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.hideDuringFullscreenVideoKey)
+        final class State: @unchecked Sendable { var fullscreen = true, video = false }
+        let state = State()
+        let manager = NotchPanelManager(
+            notificationCenter: NotificationCenter(),
+            userDefaults: defaults,
+            frontmostIsSelfProvider: { false },
+            fullscreenWindowDetector: { _ in state.fullscreen },
+            fullscreenVideoDetector: { _ in state.video },
+            startEventMonitors: false,
+            observeExternalState: false
+        )
+        var cleared = 0
+        manager.onFullscreenCleared = { cleared += 1 }
+        XCTAssertFalse(manager.isHiddenForFullscreen)
+
+        state.video = true
+        manager.refreshFullscreenState()
+        XCTAssertTrue(manager.isHiddenForFullscreen)
+
+        state.video = false
+        manager.refreshFullscreenState()
+        XCTAssertFalse(manager.isHiddenForFullscreen)
+        XCTAssertEqual(cleared, 1)
+
+        state.video = true
+        state.fullscreen = false
+        manager.refreshFullscreenState()
+        XCTAssertFalse(manager.isHiddenForFullscreen)
+
+        state.fullscreen = true
+        manager.refreshFullscreenState()
+        defaults.set(false, forKey: AppSettings.hideDuringFullscreenVideoKey)
+        manager.refreshHideInFullscreenIfPreferenceChanged()
+        XCTAssertFalse(manager.isHiddenForFullscreen)
+    }
+
     private func makeManager(
         sessionCount: SessionCountBox,
         defaults: UserDefaults,

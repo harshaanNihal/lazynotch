@@ -22601,6 +22601,40 @@
         }
       }
     },
+    "Hide while a video plays in fullscreen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルスクリーンで動画の再生中は非表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 화면에서 동영상 재생 중 숨기기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn khi video phát ở chế độ toàn màn hình"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全屏播放视频时隐藏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全螢幕播放影片時隱藏"
+          }
+        }
+      }
+    },
     "Hides the details": {
       "localizations": {
         "ja": {

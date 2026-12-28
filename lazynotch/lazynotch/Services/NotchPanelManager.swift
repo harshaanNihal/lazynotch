@@ -43,6 +43,7 @@ final class NotchPanelManager {
     private let collapsedRingVisibleProvider: @MainActor () -> Bool
     private let frontmostIsSelfProvider: @MainActor () -> Bool
     private let fullscreenWindowDetector: @MainActor (NSScreen?) -> Bool
+    private let fullscreenVideoDetector: @MainActor (NSScreen?) -> Bool
     private let mouseLocationProvider: @MainActor () -> CGPoint
     private let collapsedHoverEnterFeedback: @MainActor () -> Void
     private let pinToggleFeedback: @MainActor () -> Void
@@ -93,6 +94,11 @@ final class NotchPanelManager {
     private(set) var hasFullscreenWindowOnScreen = false
     private(set) var frontmostAppIsSelf = false
     private(set) var hideInFullscreenEnabled = false
+    private(set) var hideDuringFullscreenVideoEnabled = false
+    private(set) var isFullscreenVideoPlaying = false
+    /// No notification says a video started or paused, so it is asked while a fullscreen window is up.
+    private var videoPollTask: Task<Void, Never>?
+    private let observesExternalState: Bool
     private(set) var notchRect: CGRect = .zero
     private(set) var compactNotchRect: CGRect = .zero
     nonisolated static let earExtraWidth: CGFloat = 16
@@ -145,7 +151,9 @@ final class NotchPanelManager {
 
     var isHiddenForFullscreen: Bool {
         _ = hideInFullscreenEnabled
-        return AppSettings.hideInFullscreen(in: userDefaults)
+        _ = hideDuringFullscreenVideoEnabled
+        return (AppSettings.hideInFullscreen(in: userDefaults)
+            || AppSettings.hideDuringFullscreenVideo(in: userDefaults) && isFullscreenVideoPlaying)
             && hasFullscreenWindowOnScreen
             && !frontmostAppIsSelf
     }
@@ -258,6 +266,9 @@ final class NotchPanelManager {
                 selfPID: ProcessInfo.processInfo.processIdentifier
             )
         },
+        fullscreenVideoDetector: @escaping @MainActor (NSScreen?) -> Bool = { screen in
+            screen.map { DisplayPolicy.playsVideo(onScreenBounds: NotchPanelManager.cgBounds(for: $0)) } ?? false
+        },
         mouseLocationProvider: @escaping @MainActor () -> CGPoint = { NSEvent.mouseLocation },
         isTextEditingActive: @escaping @MainActor () -> Bool = {
             (NSApp.keyWindow as? NotchPanel)?.firstResponder is NSTextView
@@ -284,12 +295,15 @@ final class NotchPanelManager {
         self.collapsedRingVisibleProvider = collapsedRingVisibleProvider
         self.frontmostIsSelfProvider = frontmostIsSelfProvider
         self.fullscreenWindowDetector = fullscreenWindowDetector
+        self.fullscreenVideoDetector = fullscreenVideoDetector
+        self.observesExternalState = observeExternalState
         self.mouseLocationProvider = mouseLocationProvider
         self.collapsedHoverEnterFeedback = collapsedHoverEnterFeedback
         self.pinToggleFeedback = pinToggleFeedback
         self.screenFramesProvider = screenFramesProvider
         self.observedShowSpriteWhenIdle = AppSettings.showSpriteWhenIdle(in: userDefaults)
         self.hideInFullscreenEnabled = AppSettings.hideInFullscreen(in: userDefaults)
+        self.hideDuringFullscreenVideoEnabled = AppSettings.hideDuringFullscreenVideo(in: userDefaults)
 
         if startEventMonitors {
             setupEventMonitors()
@@ -306,6 +320,7 @@ final class NotchPanelManager {
         MainActor.assumeIsolated {
             observerTokens.forEach { notificationCenter.removeObserver($0) }
             workspaceObserverTokens.forEach { workspaceNotificationCenter.removeObserver($0) }
+            videoPollTask?.cancel()
             pendingHoverExitTask?.cancel()
             pendingHoverExpandTask?.cancel()
             pendingHoverCollapseTask?.cancel()
@@ -635,23 +650,44 @@ final class NotchPanelManager {
         refreshIdleMode()
     }
 
-    /// Called when fullscreen ends (`AttentionDelivery` replays held finishes).
+    /// Called when the notch shows again (`AttentionDelivery` replays held finishes).
     var onFullscreenCleared: (() -> Void)?
 
     func refreshFullscreenState() {
         let wasHidden = isHiddenForFullscreen
         frontmostAppIsSelf = frontmostIsSelfProvider()
         hasFullscreenWindowOnScreen = fullscreenWindowDetector(currentScreen)
+        let watchesVideo = hasFullscreenWindowOnScreen && hideDuringFullscreenVideoEnabled && !hideInFullscreenEnabled
+        isFullscreenVideoPlaying = watchesVideo && fullscreenVideoDetector(currentScreen)
+        pollVideo(watchesVideo)
         if isHiddenForFullscreen && isCollapsedHovered {
             setCollapsedHovered(false)
         }
         if wasHidden && !isHiddenForFullscreen { onFullscreenCleared?() }
     }
 
-    private func refreshHideInFullscreenIfPreferenceChanged() {
+    private func pollVideo(_ on: Bool) {
+        guard on, observesExternalState else {
+            videoPollTask?.cancel()
+            videoPollTask = nil
+            return
+        }
+        guard videoPollTask == nil else { return }
+        videoPollTask = Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self else { return }
+                if fullscreenVideoDetector(currentScreen) != isFullscreenVideoPlaying { refreshFullscreenState() }
+            }
+        }
+    }
+
+    func refreshHideInFullscreenIfPreferenceChanged() {
         let current = AppSettings.hideInFullscreen(in: userDefaults)
-        guard current != hideInFullscreenEnabled else { return }
+        let duringVideo = AppSettings.hideDuringFullscreenVideo(in: userDefaults)
+        guard current != hideInFullscreenEnabled || duringVideo != hideDuringFullscreenVideoEnabled else { return }
         hideInFullscreenEnabled = current
+        hideDuringFullscreenVideoEnabled = duringVideo
         refreshFullscreenState()
     }
 

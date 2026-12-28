@@ -1,6 +1,7 @@
 import ColorSync
 import CoreGraphics
 import Foundation
+import IOKit.pwr_mgt
 
 nonisolated enum DisplayPolicy {
     static let followHysteresis: TimeInterval = 1.5
@@ -124,6 +125,41 @@ nonisolated enum DisplayPolicy {
                     && abs(strip.bounds.maxY - content.bounds.minY) < 1
             }
         }
+    }
+
+    /// Players keep the display awake while a video plays, muted or not, and let go when it pauses; audio alone keeps only
+    /// the Mac awake. The app asking must own a window that fills the screen, so `caffeinate` and the like don't count.
+    static func fillsScreen(
+        in windows: [[String: Any]],
+        screenBounds: CGRect,
+        keepingDisplayAwake pids: Set<pid_t>
+    ) -> Bool {
+        windows.contains { window in
+            guard let pid = (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value, pids.contains(pid),
+                  (window[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+                  let boundsDict = window[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: boundsDict) else { return false }
+            let shown = bounds.intersection(screenBounds)
+            return !shown.isNull && shown.width * shown.height > screenBounds.width * screenBounds.height / 2
+        }
+    }
+
+    static func pidsKeepingDisplayAwake() -> Set<pid_t> {
+        var copied: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsByProcess(&copied) == kIOReturnSuccess,
+              let byProcess = copied?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return [] }
+        let types = [kIOPMAssertionTypeNoDisplaySleep, kIOPMAssertionTypePreventUserIdleDisplaySleep]
+        return Set(byProcess.filter { _, assertions in
+            assertions.contains { types.contains($0[kIOPMAssertionTypeKey] as? String ?? "") }
+        }.keys.map(\.int32Value))
+    }
+
+    static func playsVideo(onScreenBounds screenBounds: CGRect) -> Bool {
+        let pids = pidsKeepingDisplayAwake()
+        guard !pids.isEmpty,
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+              as? [[String: Any]] else { return false }
+        return fillsScreen(in: windows, screenBounds: screenBounds, keepingDisplayAwake: pids)
     }
 
     static func hasFullscreenWindow(

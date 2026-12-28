@@ -255,6 +255,25 @@ final class DisplayPolicyTests: XCTestCase {
 
         XCTAssertFalse(AppSettings.usePillOnNotchlessScreens(in: defaults))
         XCTAssertFalse(AppSettings.hideInFullscreen(in: defaults))
+        XCTAssertFalse(AppSettings.hideDuringFullscreenVideo(in: defaults))
+    }
+
+    func testOnlyAnAppFillingTheScreenAndKeepingItAwakePlaysVideo() {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        func window(_ pid: pid_t, layer: Int = 0, _ rect: CGRect) -> [String: Any] {
+            [kCGWindowOwnerPID as String: NSNumber(value: pid), kCGWindowLayer as String: NSNumber(value: layer),
+             kCGWindowBounds as String: rect.dictionaryRepresentation]
+        }
+        let filling = CGRect(x: 0, y: 33, width: 1512, height: 949)
+        func plays(_ windows: [[String: Any]], awake: Set<pid_t>) -> Bool {
+            DisplayPolicy.fillsScreen(in: windows, screenBounds: screen, keepingDisplayAwake: awake)
+        }
+        XCTAssertTrue(plays([window(7, filling)], awake: [7]))
+        XCTAssertFalse(plays([window(7, filling)], awake: []))
+        XCTAssertFalse(plays([window(7, filling)], awake: [8]))
+        XCTAssertFalse(plays([window(7, filling), window(8, CGRect(x: 0, y: 0, width: 400, height: 300))], awake: [8]))
+        XCTAssertFalse(plays([window(8, layer: 25, filling)], awake: [8]))
+        XCTAssertFalse(plays([window(7, filling.offsetBy(dx: 1512, dy: 0))], awake: [7]))
     }
 
     @MainActor
