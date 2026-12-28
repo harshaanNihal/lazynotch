@@ -107,9 +107,10 @@ struct DayMasthead<Content: View, Trailing: View>: View {
 /// The head of a Day main card: the headline, and the section switch in the same place in every section.
 struct DayCardHead: View {
     let title: String
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
             Text(title)
                 .panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif) { $0.monospacedDigit() }
                 .foregroundStyle(NightPalette.ink)
@@ -187,6 +188,7 @@ struct PlannerAccessDeniedView: View {
                 PanelTextActionLabel(title: "Open System Settings", wraps: cardPage != nil, trailing: { EmptyView() })
             }
             .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel(Text("Open System Settings"))
         }
     }
 }

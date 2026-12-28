@@ -434,6 +434,7 @@ struct PlannerTodayView: View {
                 )
             }
             .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel(Text("Move unfinished to tomorrow"))
             .padding(.vertical, 4 * panelScale)
         }
     }
