@@ -299,7 +299,7 @@ private struct ClipRow: View {
         switch ThemeStore.shared.resolved.size {
         case .normal: 16 / 7.6
         case .expanded: 16 / 10
-        case .large: 16 / 8
+        case .large: 16 / 7
         }
     }
     private static let ageFormatter = RelativeDateTimeFormatter()
