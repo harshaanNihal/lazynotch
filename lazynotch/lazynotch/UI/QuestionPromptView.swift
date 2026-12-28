@@ -3,6 +3,7 @@ import SwiftUI
 
 struct QuestionPromptView: View {
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
 
     let questions: [PendingQuestion]
     let provider: AgentProvider
@@ -87,6 +88,9 @@ struct QuestionPromptView: View {
         questions[clampedIndex]
     }
 
+    /// A card's own fill is the well, so boxes on it need another.
+    private var boxFill: Color { cardPage == nil ? NightPalette.well : askCardLift }
+
     private var hasMultipleQuestions: Bool {
         questions.count > 1
     }
@@ -135,12 +139,14 @@ struct QuestionPromptView: View {
                     .modifier(QuestionHintShake(animatableData: responseHintShakePhase))
             }
         }
-        .padding(.leading, 12 * panelScale)
+        .padding(.leading, cardPage == nil ? 12 * panelScale : 0)
         .padding(.vertical, 2 * panelScale)
         .frame(maxWidth: .infinity, alignment: .leading)
         // The needs-you rule frames the request in place of a card.
         .overlay(alignment: .leading) {
-            Rectangle().fill(accentColor).frame(width: 2)
+            if cardPage == nil {
+                Rectangle().fill(accentColor).frame(width: 2)
+            }
         }
         .padding(.vertical, 8 * panelScale)
         .onChange(of: questions.map(\.question)) {
@@ -341,7 +347,7 @@ struct QuestionPromptView: View {
                 .padding(6 * panelScale)
         }
         .frame(maxHeight: 110 * panelScale)
-        .background(NightPalette.well)
+        .background(boxFill)
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(6)))
     }
 
@@ -362,7 +368,7 @@ struct QuestionPromptView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(6 * panelScale)
         // Added lines in green are 4.26:1 on Daylight's well; its ground holds 4.9:1.
-        .background(ThemeStore.shared.resolved.colorScheme == .light ? ThemeStore.shared.resolved.palette.ground : NightPalette.well)
+        .background(ThemeStore.shared.resolved.colorScheme == .light ? ThemeStore.shared.resolved.palette.ground : boxFill)
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(6)))
         .accessibilityElement(children: .contain)
     }
@@ -384,7 +390,7 @@ struct QuestionPromptView: View {
     }
 
     private var optionsList: some View {
-        VStack(alignment: .leading, spacing: 8 * panelScale) {
+        VStack(alignment: .leading, spacing: (cardPage == nil ? 8 : 6) * panelScale) {
             optionsLayout {
                 ForEach(Array(current.options.enumerated()), id: \.offset) { index, option in
                     let isFreeTextOption = PendingQuestion.isFreeTextOptionLabel(option.label)
@@ -571,11 +577,11 @@ struct QuestionPromptView: View {
                 // Yes, No and Open terminal don't fit one line in every language; stack them rather than let the row
                 // widen the card past the panel.
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 24 * panelScale) { content() }
-                    VStack(alignment: .leading, spacing: 8 * panelScale) { content() }
+                    HStack(alignment: cardPage == nil ? .firstTextBaseline : .center, spacing: (cardPage == nil ? 24 : 8) * panelScale) { content() }
+                    VStack(alignment: .leading, spacing: (cardPage == nil ? 8 : 6) * panelScale) { content() }
                 }
             } else {
-                VStack(alignment: .leading, spacing: 8 * panelScale) { content() }
+                VStack(alignment: .leading, spacing: (cardPage == nil ? 8 : 6) * panelScale) { content() }
             }
         }
         .padding(.top, 8 * panelScale)
@@ -623,7 +629,7 @@ struct QuestionPromptView: View {
         .padding(.horizontal, 8 * panelScale)
         .padding(.vertical, 6 * panelScale)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NightPalette.well)
+        .background(boxFill)
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous))
         .onAppear {
             focusedFreeTextQuestionIndex = questionIndex
@@ -656,7 +662,7 @@ struct QuestionPromptView: View {
         .padding(.horizontal, 8 * panelScale)
         .padding(.vertical, 6 * panelScale)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NightPalette.well)
+        .background(boxFill)
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous))
     }
 
@@ -929,11 +935,12 @@ struct QuestionPromptView: View {
 
     /// The options as text. "Type something" is left out: it only means something where you can type.
     private func readOnlyOptions(_ question: PendingQuestion) -> some View {
-        VStack(alignment: .leading, spacing: 8 * panelScale) {
+        VStack(alignment: .leading, spacing: (cardPage == nil ? 8 : 6) * panelScale) {
             ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in
                 if !PendingQuestion.isFreeTextOptionLabel(option.label) {
                     // A remembered permission rule can be a whole command, so only a question's text runs free.
                     optionRow(index: index, option: option, descriptionLines: question.decisions == nil ? nil : 3)
+                        .modifier(ReadOnlyOptionFill(isOn: cardPage != nil))
                         .onTapGesture { wiggleResponseHint() }
                 }
             }
@@ -995,5 +1002,24 @@ private struct QuestionTextRole: ViewModifier {
     let isCommand: Bool
     func body(content: Content) -> some View {
         if isCommand { content.panelFont(size: 16, weight: .medium, design: .monospaced) } else { content.panelFont(size: 12, weight: .medium) }
+    }
+}
+
+/// On a card an option is a filled row, whether or not it can be pressed.
+private struct ReadOnlyOptionFill: ViewModifier {
+    let isOn: Bool
+    @Environment(\.panelScale) private var panelScale
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .padding(.horizontal, 11 * panelScale)
+                .padding(.vertical, 8 * panelScale)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(askCardLift, in: RoundedRectangle(cornerRadius: ThemeStore.shared.resolved.corners.radius(12) * panelScale, style: .continuous))
+                .contentShape(Rectangle())
+        } else {
+            content
+        }
     }
 }
