@@ -78,6 +78,8 @@ final class CostHistoryStore {
                   pricingClock: pricingClock, ledgerURL: resolvedLedgerURL, legacyLedgerURL: legacyLedgerURL,
                   additionalBuckets: additionalBuckets) { now in
             await Task.detached(priority: .utility) {
+                // A first scan peaks at hundreds of MB; without this the allocator keeps the freed pages.
+                defer { malloc_zone_pressure_relief(nil, 0) }
                 let timeZoneID = calendar.timeZone.identifier
                 let (latest, saved) = caches.withLock { $0 } ?? {
                     let loaded = CostUsageCacheStore.load(url: cacheURL)
