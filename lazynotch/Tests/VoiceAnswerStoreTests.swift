@@ -8,7 +8,12 @@ final class VoiceAnswerStoreTests: XCTestCase {
     private var created: [ProviderSessionKey] = []
 
     override func tearDown() async throws {
-        created.forEach { store.cancelPendingQuestion(in: $0) }
+        // The store is shared: a session left here shows up in any roster test later in this process.
+        for key in created {
+            store.cancelPendingQuestion(in: key)
+            store.dismissSession(key)
+            XCTAssertNil(store.sessions[key])
+        }
         created = []
     }
 
