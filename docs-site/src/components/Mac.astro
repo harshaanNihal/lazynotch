@@ -1,0 +1,111 @@
+---
+// The Mac beside the 5-minute start: the home page's panel (site/notch.js), a terminal, and the two setup screens.
+const rows = [['Claude Code', '~/.claude/settings.json'], ['Codex', '~/.codex/hooks.json', '~/.codex/config.toml']];
+---
+
+<div class="try" data-pagefind-ignore>
+  <div class="mac" data-s="term" role="group" aria-label="A picture of lazyNotch you can try">
+    <div class="screen">
+      <div class="tw">
+        <b>Terminal</b>
+        <pre data-on="term">$ curl -fsSL …/install.sh | bash
+Downloading lazyNotch…
+<em>Installed lazyNotch</em></pre>
+        <pre data-on="setup connected">$ </pre>
+        <pre data-on="working">$ cd ~/my-project
+$ claude
+&gt; </pre>
+        <pre data-on="wire seen">$ claude
+&gt; Run the tests
+<em>Working…</em></pre>
+        <pre data-on="needs">$ claude
+&gt; Run the tests
+<em class="am">Allow npm test?</em></pre>
+        <pre data-on="done">$ claude
+&gt; Run the tests
+<em>All tests pass.</em></pre>
+        <pre data-on="refused">$ claude
+&gt; Run the tests
+<em>Refused. The agent is told.</em></pre>
+      </div>
+      <div class="ln kit" data-scene="closed-working"></div>
+      <div class="su">
+        <div class="shell">
+          <div class="in s1">
+            <h3>Watch your agents from the notch</h3>
+            <p class="m">Each one gets a small hook, written to the files below its name.</p>
+            {rows.map(([name, ...files]) => (
+              <div class="rw"><span class="pet sleep" style="--s:26"></span><div><b>{name}</b>{files.map((f) => <code>{f}</code>)}</div><i class="sw" role="img" aria-label="On"></i></div>
+            ))}
+            <p class="ac ft"><button type="button" class="li" data-go="connected">Connect</button><span>Customize</span><span class="e">Not now</span></p>
+            <p class="m">Connect agents later in Settings › Providers.</p>
+          </div>
+          <div class="in s2">
+            <h3>Claude Code is connected</h3>
+            <p class="m">One step left for Codex.</p>
+            <p class="two"><span class="pet work" style="--s:28"></span><b>Claude</b><span class="pet sleep" style="--s:28"></span><span>Codex</span></p>
+            <p class="cap">Approve Codex hooks</p>
+            <p class="m">Approve lazyNotch’s hooks to show your Codex agents.</p>
+            <p class="ac"><span class="li">Open in Terminal</span><span>Check again</span></p>
+            <p class="cap">Check the connection</p>
+            <p class="li m">Event received: Claude’s hook reached lazyNotch.</p>
+            <p class="ac ft"><button type="button" data-go="working">Done</button><span class="e">Check my setup</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p>Try it: click Connect, Done or the notch. Sample data.</p>
+</div>
+<!-- The published copy, not a bundled one: it finds its pictures next to its own address. -->
+<script is:inline src="/lazynotch/notch.js"></script>
+
+<script>
+  const mac = document.querySelector<HTMLElement>('.mac')!;
+  const kit = mac.querySelector<HTMLElement>('.kit')!;
+  const su = mac.querySelector<HTMLElement>('.su')!;
+  // Only now a panel, so notch.js has not drawn over it. Its header is the panel's own, as a picture.
+  su.classList.add('ln');
+  const bar = kit.querySelector('.bar')?.cloneNode(true) as HTMLElement | undefined;
+  if (bar) {
+    bar.querySelectorAll('button').forEach((b) => { b.removeAttribute('data-go'); b.removeAttribute('data-pin'); });
+    bar.inert = true;
+    su.querySelector('.shell')!.prepend(bar);
+  }
+
+  const panel: Record<string, string> = { seen: 'done', working: 'closed-working', wire: 'closed-working', needs: 'ask', done: 'done', refused: 'refused' };
+  const show = (scene: string) => {
+    if (mac.dataset.s === scene) return;
+    mac.dataset.s = scene;
+    if (panel[scene]) kit.dataset.scene = panel[scene];
+  };
+  su.addEventListener('click', (e) => {
+    const go = (e.target as Element).closest<HTMLElement>('[data-go]');
+    if (!go) return;
+    e.stopPropagation();
+    show(go.dataset.go!);
+    // The pressed button is gone now: a key press moves on to the next one.
+    if (!e.detail) mac.querySelector<HTMLElement>('.su [data-go]:not([hidden]), .kit button')?.focus({ preventScroll: true });
+  }, true);
+  kit.addEventListener('ln:scene', (e) => {
+    const to = (e as CustomEvent<string>).detail;
+    if (to === 'ask') mac.dataset.s = 'needs';
+    else if (to === 'done') mac.dataset.s = ['needs', 'done', 'refused'].includes(mac.dataset.s!) ? 'done' : 'seen';
+    else if (to === 'refused') mac.dataset.s = 'refused';
+  });
+
+  // Which scene a heading, or a data-at mark in the text, stands for.
+  const scenes: Record<string, string> = { connect: 'setup', check: 'working', answer: 'needs', next: 'needs' };
+  const marks = [...document.querySelectorAll<HTMLElement>('.sl-markdown-content h2[id], .sl-markdown-content [data-at]')];
+  let at = 'term';
+  const pick = () => {
+    // Someone tabbing through the Mac keeps their scene.
+    if (mac.querySelector(':focus-visible')) return;
+    const m = marks.filter((x) => x.getBoundingClientRect().top < innerHeight * 0.6).at(-1);
+    const next = m ? (m.dataset.at ?? scenes[m.id] ?? 'term') : 'term';
+    if (next !== at) show((at = next));
+  };
+  addEventListener('scroll', pick, { passive: true });
+  addEventListener('resize', pick);
+  pick();
+</script>

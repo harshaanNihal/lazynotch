@@ -29,6 +29,10 @@ struct Uninstaller {
         var uninstallCodex: StepAction
         var isDevinInstalled: @MainActor () -> Bool
         var uninstallDevin: StepAction
+        // Off by default, like Antigravity below: a test's fake dependencies never reach the real ~/.cursor.
+        var hasCursorHooks: @MainActor () -> Bool = { false }
+        var uninstallCursor: StepAction = {}
+        var cursorBackupURL: () -> URL? = { nil }
         // Off by default so a test's fake dependencies never reach the real Antigravity settings.
         var isAntigravityConnected: @MainActor () -> Bool = { false }
         var disconnectAntigravity: StepAction = {}
@@ -70,6 +74,12 @@ struct Uninstaller {
                     DevinHookInstaller.uninstall()
                     AppSettings.setHooksEnabled(false, for: .devin)
                 },
+                hasCursorHooks: { CursorHookInstaller.hasLeftovers() },
+                uninstallCursor: {
+                    CursorHookInstaller.uninstall()
+                    AppSettings.setHooksEnabled(false, for: .cursor)
+                },
+                cursorBackupURL: { CursorHookInstaller.removableBackupURL() },
                 isAntigravityConnected: {
                     let statusline = AntigravityStatusline()
                     return statusline.isInstalled || FileManager.default.fileExists(atPath: statusline.backupURL.path)
@@ -94,6 +104,7 @@ struct Uninstaller {
                         CostHistoryStore.sharedDevin.stop()
                     }
                     AntigravityUsageStore.shared.stop()
+                    Extensions.feature(.shelf)?.deactivate()
                 },
                 deleteKeychainItem: { service, account in
                     KeychainManager.deleteItem(service: service, account: account)
@@ -154,11 +165,18 @@ struct Uninstaller {
 
         // 1. Remove hooks only from non-excluded accounts and providers that have lazyNotch hooks.
         performHookRemoval(into: &report)
+        // Full uninstall only: removing hooks alone keeps the user's copy of hooks.json.
+        if let backup = dependencies.cursorBackupURL() {
+            let backupPath = Dependencies.abbreviate(backup)
+            runStep(label: "Delete \(backupPath)", removedItem: backupPath, into: &report) {
+                try dependencies.removeFile(backup)
+            }
+        }
 
         // 2. Delete lazyNotch's own Keychain items only (never "Claude Code-credentials").
         performKeychainCleanup(into: &report)
 
-        // 3. Stop socket server and delete ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.lazynotch/.
+        // 3. Stop socket server and delete ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/ and Notchfly/, ~/.lazynotch/.
         runStep(label: "Stop background services", into: &report) {
             try dependencies.stopServices()
         }
@@ -213,6 +231,13 @@ struct Uninstaller {
             }
         }
 
+        if dependencies.hasCursorHooks() {
+            let cursorPath = Dependencies.abbreviate(CursorHookInstaller.configURL())
+            runStep(label: "Remove Cursor hooks (\(cursorPath))", removedItem: cursorPath, into: &report) {
+                try dependencies.uninstallCursor()
+            }
+        }
+
         if dependencies.isAntigravityConnected() {
             let antigravityPath = Dependencies.abbreviate(AntigravityStatusline().settingsURL)
             runStep(label: "Restore Antigravity statusline (\(antigravityPath))", removedItem: antigravityPath, into: &report) {
@@ -225,7 +250,8 @@ struct Uninstaller {
     private func performKeychainCleanup(into report: inout UninstallReport) {
         let service = LegacyCleanup.legacyKeychainService
         var removedAny = false
-        for account in LegacyCleanup.legacyKeychainAccounts + [KeychainManager.devinCloudTokenAccount] {
+        for account in LegacyCleanup.legacyKeychainAccounts
+            + [KeychainManager.devinCloudTokenAccount, KeychainManager.claudeAPIKeyAccount] {
             if runStep(label: "Delete Keychain item (\(service): \(account))", into: &report, {
                 let ok = try dependencies.deleteKeychainItem(service, account)
                 if !ok {
@@ -246,6 +272,7 @@ struct Uninstaller {
             Self.validatedApplicationSupportLazyNotchURL(in: dependencies.applicationSupportDirectory()),
             Self.validatedApplicationSupportNotchDeckURL(in: dependencies.applicationSupportDirectory()),
             Self.validatedCachesCostUsageURL(in: dependencies.cachesDirectory()),
+            Self.validatedCachesNotchflyURL(in: dependencies.cachesDirectory()),
             Self.validatedFallbackLazyNotchURL(in: dependencies.homeDirectory()),
             Self.validatedChildURL(named: ".notchdeck", in: dependencies.homeDirectory()),
         ].compactMap { $0 }
@@ -293,6 +320,11 @@ struct Uninstaller {
         validatedChildURL(named: "CostUsage", in: caches)
     }
 
+    /// Holds the link to the bundled media helper.
+    nonisolated static func validatedCachesNotchflyURL(in caches: URL?) -> URL? {
+        validatedChildURL(named: "Notchfly", in: caches)
+    }
+
     nonisolated static func validatedFallbackLazyNotchURL(in home: URL) -> URL? {
         validatedChildURL(named: ".lazynotch", in: home)
     }
@@ -314,11 +346,13 @@ struct Uninstaller {
         excludedKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
         isClaudeHookInstalled: (URL) -> Bool = { HookInstaller.isHookInstalled(inAccount: $0) },
         isCodexInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .codex) },
-        isDevinInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .devin) }
+        isDevinInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .devin) },
+        isCursorInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .cursor) }
     ) -> [String] {
         hookConfigPaths(
             accounts: accounts, excludedKeys: excludedKeys,
-            isClaudeHookInstalled: isClaudeHookInstalled, isCodexInstalled: isCodexInstalled, isDevinInstalled: isDevinInstalled
+            isClaudeHookInstalled: isClaudeHookInstalled, isCodexInstalled: isCodexInstalled, isDevinInstalled: isDevinInstalled,
+            isCursorInstalled: isCursorInstalled
         )
     }
 
@@ -328,7 +362,8 @@ struct Uninstaller {
             accounts: accounts, excludedKeys: excludedKeys,
             isClaudeHookInstalled: { HookInstaller.isHookInstalled(inAccount: $0) },
             isCodexInstalled: { IntegrationCoordinator.shared.isInstalled(for: .codex) },
-            isDevinInstalled: { IntegrationCoordinator.shared.isInstalled(for: .devin) }
+            isDevinInstalled: { IntegrationCoordinator.shared.isInstalled(for: .devin) },
+            isCursorInstalled: { IntegrationCoordinator.shared.isInstalled(for: .cursor) }
         )
     }
 
@@ -337,7 +372,8 @@ struct Uninstaller {
         excludedKeys: Set<String>,
         isClaudeHookInstalled: (URL) -> Bool,
         isCodexInstalled: () -> Bool,
-        isDevinInstalled: () -> Bool
+        isDevinInstalled: () -> Bool,
+        isCursorInstalled: () -> Bool
     ) -> [String] {
         var paths: [String] = []
         for account in accounts where !excludedKeys.contains(account.key) {
@@ -350,6 +386,9 @@ struct Uninstaller {
         }
         if isDevinInstalled() {
             paths.append(Dependencies.abbreviate(DevinHookInstaller.configURL))
+        }
+        if isCursorInstalled() {
+            paths.append(Dependencies.abbreviate(CursorHookInstaller.configURL()))
         }
         return paths
     }

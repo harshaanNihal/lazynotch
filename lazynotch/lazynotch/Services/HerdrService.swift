@@ -67,7 +67,8 @@ final class HerdrService {
     private(set) var unhookedAgents: [HerdrAgent] = []
 
     /// Agent kinds lazyNotch tracks via hooks; shown from Herdr only when matched by a non-excluded scan session.
-    nonisolated static let hookedKinds = Set(AgentProvider.hooked.map(\.rawValue))
+    /// Cursor's hooks come from its app, not from the `cursor-agent` a Herdr pane runs, so that pane stays listed.
+    nonisolated static let hookedKinds = Set(AgentProvider.hooked.filter { $0 != .cursor }.map(\.rawValue))
 
     nonisolated static let executablePath: String? = {
         let home = FileManager.default.homeDirectoryForCurrentUser.path

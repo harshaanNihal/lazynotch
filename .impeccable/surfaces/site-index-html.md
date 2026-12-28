@@ -2,16 +2,15 @@
 version: 1
 slug: "site-index-html"
 primary_target: "site/index.html"
-related_targets: []
+related_targets: ["docs-site/src/styles/docs.css"]
 ---
 
-Scope: lazyNotch landing page (site/index.html). Persuade mode. Code-led; owner-pinned structure (W1-W4).
-Audience: developers on notched MacBooks running several coding agents. Job: believe the notch can tell them which agent needs them, then build from source.
+Scope: lazyNotch home page (site/index.html). Persuade mode. Design approved by the owner on 2026-12-27 (round "h", the sewn evening). It shares site/base.css with the docs, which are Read mode.
+Audience: developers on MacBooks running several coding agents. Job: believe the notch can tell them which agent needs them, then install, or open the docs.
 
 ## Direction contract
-THESIS: The page is the notch at night: a pure black band with the real panel hanging from it. Refuses the category default of a centred hero over a laptop mockup and a feature-icon grid.
-OWN-WORLD: Night palette only: notch black band into night-field blue, moon and mist inks, firefly lime for alive and actions, amber only where a real screenshot shows an agent needing you. SF Pro Rounded stack, tabular numerals, separation by tone, no borders, offset glows.
-STORY: Visitor sees the real panel asking for a permission, reads one promise, learns requirements and three steps, scans six real crops, then reads exactly what the app reads and never touches, and builds from source.
-FIRST VIEWPORT: Black band across the top with a notch shape; on desktop the panel screenshot hangs from the notch at right, promise and actions at left; on mobile promise first, panel under it.
-FORM: seed: none (pinned) "W1: one promise in the hero + a REAL screenshot of the panel"
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+THESIS: Evening is sewn in as you scroll, and one creature in the picture and in the notch needs you at the same moment. Refuses a centred hero over a laptop mockup and a grid of feature icons.
+OWN-WORLD: A quilt landscape with mountain, lake and grass; stitches; one glowing creature; a black band with the app's real panel hanging from it. Tokens and rules: DESIGN.md, "Website".
+STORY: See who needs you, answer from the notch, watch it carry on. Then which agents work, the extensions, the looks, what stays on your Mac, the one command, the docs.
+FIRST VIEWPORT: Promise, Install and "Read the docs" on the left; the panel open from the band in the middle; the creature that needs you in the grass. Up to 1110px wide the notch starts closed.
+FINISH: Refinement keeps this look. New colours, fonts, pictures or decoration are the owner's call.

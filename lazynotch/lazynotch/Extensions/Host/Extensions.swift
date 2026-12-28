@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// One feature extension: what the Extensions screen lists, and how it starts and stops.
 struct FeatureExtension: Identifiable {
@@ -108,7 +109,40 @@ enum Extensions {
             activate: { LocalServiceMonitor.shared.start() },
             deactivate: { LocalServiceMonitor.shared.stop() }
         ),
+        FeatureExtension(
+            id: .voice, name: String(localized: "Voice typing"),
+            summary: String(localized: "Hold right Option, speak, and your words are typed at the cursor."),
+            symbol: "mic",
+            isAvailable: { if #available(macOS 26, *) { true } else { false } },
+            requirement: String(localized: "Needs macOS 26"),
+            settings: .extension(.voice),
+            activate: { VoiceStore.shared.start() },
+            deactivate: { VoiceStore.stopIfCreated() }
+        ),
+        FeatureExtension(
+            id: .shelf, name: String(localized: "Shelf"),
+            summary: String(localized: "Keep files at the notch, to AirDrop or give to an agent."),
+            symbol: "tray", page: .shelf,
+            activate: { ShelfDropController.shared.start() },
+            deactivate: { ShelfDropController.stopIfCreated() }
+        ),
     ]
+
+    /// Hot keys an extension holds only while it needs them; the shortcut service's handler passes them on.
+    static let escapeHotKeySignature: OSType = 0x4E545658
+
+    /// Esc, or Return while spoken words wait for it.
+    static func handleEscapeHotKey(id: UInt32 = 0) {
+        if id >= VoiceEscapeKey.returnID { VoiceStore.confirmIfCreated() } else { VoiceStore.escapeIfCreated() }
+    }
+
+    /// Rewrite's one-shot Claude call, for another extension to use.
+    static func askClaude(system: String, user: String) async throws -> String {
+        try await ClaudeAskRunner.run(ClaudeAskRequest(systemPrompt: system, userMessage: user))
+    }
+
+    /// The Shelf tab, so core views need not name the extension's types.
+    static var shelfPage: some View { ShelfView() }
 
     static func feature(_ id: ExtensionID) -> FeatureExtension? { all.first { $0.id == id } }
 

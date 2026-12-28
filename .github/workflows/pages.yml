@@ -3,9 +3,9 @@ name: Site
 on:
   push:
     branches: [planner]
-    paths: ["site/**", "scripts/check-site.py", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs-site/**", "scripts/build-site.sh", "scripts/check-site.py", "scripts/site-addresses.txt", ".github/workflows/pages.yml"]
   pull_request:
-    paths: ["site/**", "scripts/check-site.py", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs-site/**", "scripts/build-site.sh", "scripts/check-site.py", "scripts/site-addresses.txt", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -18,14 +18,22 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - name: Install the docs tools
+        run: npm ci
+        working-directory: docs-site
+      - name: Build the site
+        run: scripts/build-site.sh
       - name: Check links, anchors and personal details
-        run: python3 scripts/check-site.py site
-      - name: Leave out the page templates
-        run: find site -name '_*' -delete
+        run: python3 scripts/check-site.py build/site
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
-          path: site
+          path: build/site
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/planner'

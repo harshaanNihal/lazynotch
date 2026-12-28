@@ -472,6 +472,18 @@ struct GlowPet: View {
     }
 }
 
+extension GlowPet {
+    /// A session's creature in its real mood, with no name or letter.
+    init(nameless session: SessionData, size: CGFloat) {
+        self.init(
+            mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
+            size: size, waitingSince: session.waitingSince,
+            mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion,
+            compacting: session.state.task == .compacting
+        )
+    }
+}
+
 /// A 1pt arc that closes around a needs-you badge over the first five minutes of waiting, in 10s steps, then stays full.
 /// The steps are the same with Reduce Motion: nothing eases.
 struct BlockedArc: View {

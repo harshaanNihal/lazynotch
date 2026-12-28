@@ -134,6 +134,7 @@ final class UninstallerTests: XCTestCase {
             "keychain:com.lazynotch.app:anthropicApiKey",
             "keychain:com.lazynotch.app:openAIApiKey",
             "keychain:com.lazynotch.app:devinCloudToken",
+            "keychain:com.lazynotch.app:claudeAPIKey",
             "stopServices",
             "dir:lazyNotch",
             "dir:NotchDeck",
@@ -205,6 +206,7 @@ final class UninstallerTests: XCTestCase {
             "keychain:anthropicApiKey",
             "keychain:openAIApiKey",
             "keychain:devinCloudToken",
+            "keychain:claudeAPIKey",
             "stopServices",
             "dir:lazyNotch",
             "dir:CostUsage",
@@ -241,6 +243,39 @@ final class UninstallerTests: XCTestCase {
         XCTAssertNil(Uninstaller.validatedCachesCostUsageURL(in: nil))
     }
 
+    func testUninstallRemovesOnlyTheNotchflyCacheFolderAndNotWhatItLinksTo() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("uninstall-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let caches = root.appendingPathComponent("Caches")
+        let notchfly = caches.appendingPathComponent("Notchfly")
+        let neighbour = caches.appendingPathComponent("NotchflyOther")
+        let helper = root.appendingPathComponent("App/MediaRemoteAdapter.framework")
+        for url in [notchfly, neighbour, helper] {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
+        try FileManager.default.createSymbolicLink(
+            at: notchfly.appendingPathComponent("MediaRemoteAdapter.framework"), withDestinationURL: helper)
+        let nowhere = root.appendingPathComponent("nothing")
+        let dependencies = Uninstaller.Dependencies(
+            refreshClaudeAccounts: { [] }, excludedAccountKeys: { [] }, isClaudeHookInstalled: { _ in false },
+            removeClaudeHooks: { _ in }, sharedHookScriptURL: { nowhere },
+            fileExists: { FileManager.default.fileExists(atPath: $0.path) }, removeFile: { _ in },
+            setClaudeHooksDisabled: {}, isCodexInstalled: { false }, uninstallCodex: {},
+            isDevinInstalled: { false }, uninstallDevin: {}, stopServices: {},
+            deleteKeychainItem: { _, _ in true }, applicationSupportDirectory: { nowhere },
+            cachesDirectory: { caches }, homeDirectory: { nowhere },
+            deleteDirectory: { try FileManager.default.removeItem(at: $0) },
+            bundleIdentifier: { nil }, removeUserDefaultsDomain: { _ in }
+        )
+
+        let report = Uninstaller(dependencies: dependencies, captureMode: false).uninstall()
+
+        XCTAssertTrue(report.succeeded)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: notchfly.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: neighbour.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: helper.path))
+    }
+
     func testCodexFeatureFlagRemovalDropsOnlyNotchDeckAddedFeaturesSection() {
         let addedByNotchDeck = """
         model = "gpt-5.4"
@@ -269,4 +304,44 @@ final class UninstallerTests: XCTestCase {
         """
         XCTAssertEqual(CodexHookInstaller.removeFeatureFlag(in: otherSectionOnly), otherSectionOnly)
     }
+
+    func testUninstallRemovesCursorHooksAndTheBackupButRemovingHooksKeepsTheBackup() {
+        var events: [String] = []
+        let home = URL(fileURLWithPath: "/tmp/uninstaller-cursor-home", isDirectory: true)
+        let backup = home.appendingPathComponent(".cursor/hooks.json.lazynotch-bak")
+        var dependencies = Uninstaller.Dependencies(
+            refreshClaudeAccounts: { [] },
+            excludedAccountKeys: { [] },
+            isClaudeHookInstalled: { _ in false },
+            removeClaudeHooks: { _ in },
+            sharedHookScriptURL: { home },
+            fileExists: { _ in false },
+            removeFile: { events.append("file:\($0.lastPathComponent)") },
+            setClaudeHooksDisabled: {},
+            isCodexInstalled: { false },
+            uninstallCodex: {},
+            isDevinInstalled: { false },
+            uninstallDevin: {},
+            stopServices: {},
+            deleteKeychainItem: { _, _ in false },
+            applicationSupportDirectory: { home },
+            cachesDirectory: { home },
+            homeDirectory: { home },
+            deleteDirectory: { _ in },
+            bundleIdentifier: { nil },
+            removeUserDefaultsDomain: { _ in }
+        )
+        dependencies.hasCursorHooks = { true }
+        dependencies.uninstallCursor = { events.append("cursor") }
+        dependencies.cursorBackupURL = { backup }
+        let uninstaller = Uninstaller(dependencies: dependencies, captureMode: false)
+
+        uninstaller.removeAllHooks()
+        XCTAssertEqual(events, ["cursor"])
+
+        events = []
+        uninstaller.uninstall()
+        XCTAssertEqual(events, ["cursor", "file:hooks.json.lazynotch-bak"])
+    }
+
 }

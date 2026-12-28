@@ -23,14 +23,14 @@ nonisolated enum TerminalTarget: Equatable, Sendable {
 }
 
 nonisolated enum TerminalBackends {
-    private static let herdrPanePattern = /w[0-9]+:p[0-9]+/
+    private static let herdrPanePattern = /w[0-9A-Za-z]+:p[0-9A-Za-z]+/
     private static let tmuxPanePattern = /%[0-9]+/
     private static let numericIdPattern = /[0-9]+/
     private static let itermUniqueIdPattern = /[0-9A-Fa-f-]{8,64}/
     private static let ttyPattern = /\/dev\/ttys[0-9]+/
 
     private static let kittyExtraPaths = ["/Applications/kitty.app/Contents/MacOS/kitty"]
-    private static let weztermExtraPaths = ["/Applications/WezTerm.app/Contents/MacOS/wezterm"]
+    static let weztermExtraPaths = ["/Applications/WezTerm.app/Contents/MacOS/wezterm"]
 
     static func target(
         herdrPaneId: String?,

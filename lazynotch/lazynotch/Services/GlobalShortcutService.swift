@@ -241,6 +241,7 @@ final class GlobalShortcutService {
     }
 
     func handleHotKey(signature: OSType, id: UInt32) {
+        if signature == Extensions.escapeHotKeySignature { return Extensions.handleEscapeHotKey(id: id) }
         guard signature == Self.hotKeySignature, let hotkey = Hotkey(rawValue: id) else { return }
         switch hotkey {
         case .togglePanel: togglePanel()

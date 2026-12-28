@@ -1,0 +1,45 @@
+---
+// Puts the cover and page list on the Overview, and the drawing inside How it works.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import { currentSlug } from '../look/site';
+import Drawing from './Drawing.astro';
+import Overview from './Overview.astro';
+
+const slug = currentSlug(Astro.locals.starlightRoute.sidebar);
+const marker = /<div data-drawing(?:="")?><\/div>/;
+const [before, after] = slug === 'concepts/how-it-works' ? (await Astro.slots.render('default')).split(marker) : [];
+if (slug === 'concepts/how-it-works' && after === undefined) throw new Error(`${slug} lost its drawing marker`);
+---
+
+{after !== undefined ? (
+  <Default><Fragment set:html={before} /><Drawing /><Fragment set:html={after} /></Default>
+) : (
+  <Default>{slug === 'index' && <Overview />}<slot /></Default>
+)}
+
+<script>
+  // A block or table that really scrolls sideways can be reached and named; one that fits is left alone.
+  const heads = [...document.querySelectorAll<HTMLElement>('.sl-markdown-content :is(h2, h3)')];
+  const about = (el: Element) => {
+    const head = heads.filter((h) => h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1);
+    return head ? `: ${head.textContent!.trim()}` : '';
+  };
+  const kinds = [['.expressive-code pre', 'Code'], ['.tablewrap', 'Table']] as const;
+  kinds.forEach(([selector, name]) => {
+    document.querySelectorAll<HTMLElement>(`.sl-markdown-content ${selector}`).forEach((el, i) => {
+      const check = () => {
+        const over = el.scrollWidth > el.clientWidth;
+        // All three together: the code blocks' own script sets two of them.
+        const attrs = { tabindex: '0', role: 'region', 'aria-label': `${name} ${i + 1}${about(el)}` };
+        for (const [key, value] of Object.entries(attrs)) over ? el.setAttribute(key, value) : el.removeAttribute(key);
+        fade();
+      };
+      // The right-edge fade on code, while there is more to scroll to.
+      const fade = () => el.closest('.frame')?.classList.toggle('more', el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+      el.addEventListener('scroll', fade, { passive: true });
+      const sizes = new ResizeObserver(check);
+      sizes.observe(el);
+      if (el.firstElementChild) sizes.observe(el.firstElementChild);
+    });
+  });
+</script>

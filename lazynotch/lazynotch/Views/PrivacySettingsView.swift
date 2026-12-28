@@ -108,7 +108,11 @@ struct PrivacySettingsView: View {
             spendLogsRow
             clipboardRow
             screenshotsRow
+            shelfRow
+            microphoneRow
+            frontWindowRow
             calendarRow
+            callWatchRow
             processDiscoveryRow
             readReceipt(showHooklessAgents, String(localized: "\(hooklessFoundCount) found"))
             hooklessAgentActivityRow
@@ -267,8 +271,24 @@ struct PrivacySettingsView: View {
         extensionRead(.screens, icon: "photo.on.rectangle.angled", title: "Screenshots · Screens", hint: "Reads your screenshot folder (names and thumbnails, memory only).", receipt: String(localized: "\(ClipStore.shared.clips.count) listed"))
     }
 
+    private var shelfRow: some View {
+        extensionRead(.shelf, icon: "tray", title: "Dragged files · Shelf", hint: "Notices when you drag a file, so the notch can offer places to drop it. Keeps bookmarks, names and dates of the files you keep, never copies.")
+    }
+
+    private var microphoneRow: some View {
+        extensionRead(.voice, icon: "mic", title: "Microphone · Voice typing", hint: "Listens only while you hold right Option, right Command with Talk to agents, or both with Control the Mac, on this Mac. Audio and words are never saved or logged.")
+    }
+
+    private var frontWindowRow: some View {
+        extensionRead(.voice, icon: "cursorarrow.click.2", title: "Front window · Control the Mac", hint: "Only with Control the Mac on: when you ask, reads the text of the front window of TextEdit, Notes, Reminders, Calendar or a new Mail message, and presses buttons there.")
+    }
+
     private var calendarRow: some View {
         extensionRead(.day, icon: "calendar", title: "Calendar · Day", hint: "Reads Calendar and Reminders.", receipt: String(localized: "\(PlannerStore.shared.events.count + PlannerStore.shared.tasks.count) in memory"))
+    }
+
+    private var callWatchRow: some View {
+        SettingsHint("Quiet during calls: reads which apps are using the microphone. Nothing is listened to or recorded.")
     }
 
     private var processDiscoveryRow: some View {
@@ -287,7 +307,7 @@ struct PrivacySettingsView: View {
 
     @ViewBuilder
     private var terminalTabsRow: some View {
-        SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Terminal tabs", hint: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once.", isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
+        SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Terminal tabs", hint: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. With Type into iTerm2 on, spoken messages are typed there too. Asks for Automation permission once.", isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
         if !TerminalJumpService.automationDenied.isEmpty {
             SettingsHint("macOS refused Automation for your terminal, so lazyNotch can't pick the exact tab. Allow it under Privacy & Security › Automation.")
             PanelTextAction(title: "Open System Settings") {
@@ -328,6 +348,8 @@ struct PrivacySettingsView: View {
             ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.secondaryText)
             ledgerPath("~/Library/Caches/Notchfly/", "link to the bundled media helper, while Music is on", color: TerminalColors.secondaryText)
             ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.secondaryText)
+            ledgerPath("~/Library/Application Support/lazyNotch/shelf.json", "the files you put on the Shelf, only once you keep one", color: TerminalColors.secondaryText)
+            ledgerPath("~/.cursor/", "hooks.json, its backup and lazyNotch's hook script, only if Cursor is connected", color: TerminalColors.secondaryText)
             SettingsHint("Notchfly and NotchDeck are lazyNotch's older names; the folders keep them.")
         }
     }
@@ -358,8 +380,13 @@ struct PrivacySettingsView: View {
                 receiptLine("• models.dev/api.json", "model pricing catalog, only while Spend is on", host: "models.dev", now: context.date)
                 receiptLine("• api.devin.ai/v3", "Devin Cloud sessions, only once you connect an API key", host: "api.devin.ai", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
+                Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there; a spoken answer to a question goes back through its card instead. Only with Talk to agents on")
+                Text("• Voice typing: the dictated text, to Anthropic through your Claude CLI, only when Tidy with Claude is on")
+                receiptLine("• api.anthropic.com/v1/messages", "Control the Mac: what you asked and the front window's text, with your own API key, only while it is on", host: "api.anthropic.com", now: context.date)
+                Text("• Voice typing: Apple's speech model, downloaded from Apple when you switch it on or change language")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 Text("• Spotify artwork: the image URL Spotify reports, only when Music falls back to Spotify")
+                receiptLine("• api.github.com/repos/harshaanNihal/lazynotch/releases/latest", "latest version, once a day, only when Tell me about new versions is on", host: "api.github.com", now: context.date)
                 receiptLine("• lrclib.net/api/get", "song title, artist and album, only when Show lyrics is on", host: "lrclib.net", now: context.date)
                 if localServiceCount > 0 {
                     Text("• \(localServicesCountLabel) configured in Local Services")
@@ -404,9 +431,10 @@ struct PrivacySettingsView: View {
                 .foregroundColor(TerminalColors.primaryText)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("• lazyNotch hooks from Claude, Codex, and Devin configs (never touches profiles or Claude Code logins)")
+                Text("• lazyNotch hooks from Claude, Codex, Devin, and Cursor configs (never touches profiles or Claude Code logins)")
+                Text("• lazyNotch's Cursor hook script and the backup of ~/.cursor/hooks.json, if present")
                 Text("• lazyNotch's own Keychain entries (com.lazynotch.app)")
-                Text("• ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.lazynotch/, and ~/.notchdeck/ if present")
+                Text("• ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/ and Notchfly/, ~/.lazynotch/, and ~/.notchdeck/ if present")
                 Text("• App preferences (com.lazynotch.app)")
             }
             .panelFont(size: 10)

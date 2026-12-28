@@ -1,6 +1,6 @@
 # Adding a theme
 
-The step-by-step guide with the full checklist is [Build a theme](../../../../site/docs/develop/theme.html). This file is the short reference.
+The step-by-step guide with the full checklist is [Build a theme](../../../../docs-site/src/content/docs/develop/theme.md). This file is the short reference.
 
 Start with the scaffolder (one file in `Extensions/Themes/` plus one line in the registry; no Xcode project edit because the folders are synchronised):
 

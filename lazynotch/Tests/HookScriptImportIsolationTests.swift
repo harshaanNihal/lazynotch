@@ -4,7 +4,7 @@ import XCTest
 
 final class HookScriptImportIsolationTests: XCTestCase {
     private static let hookTimeout: TimeInterval = 5
-    private static let bundledHookNames = ["lazynotch-hook", "lazynotch-codex-hook", "lazynotch-devin-hook"]
+    private static let bundledHookNames = ["lazynotch-hook", "lazynotch-codex-hook", "lazynotch-devin-hook", "lazynotch-cursor-hook"]
 
     private static let agentLikeEnvironment = [
         "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
@@ -125,6 +125,152 @@ final class HookScriptImportIsolationTests: XCTestCase {
             await !recorder.snapshot().isEmpty
         }
         XCTAssertFalse(delivered, "Claude hook forwarded an event fired by Devin")
+    }
+
+    // MARK: - Cursor
+
+    private static let fakeEmail = "someone@example.invalid"
+
+    private func cursorPayload(_ event: String, extra: String = "") -> String {
+        #"{"hook_event_name":"\#(event)","conversation_id":"cursor-chat","cursor_version":"3.0.0","workspace_roots":["/tmp/cursor-project"],"user_email":"\#(Self.fakeEmail)"\#(extra)}"#
+    }
+
+    private func cursorReply(_ event: String) -> String {
+        event == "beforeSubmitPrompt" ? #"{"continue": true}"# : "{}"
+    }
+
+    func testClaudeHookSkipsEventsFiredByCursor() async throws {
+        try skipUnlessStdlibPythonRuns()
+
+        let recorder = EventRecorder()
+        let socketPath = uniqueSocketPath()
+        try await startServer(at: socketPath, recorder: recorder)
+        let script = try stageScript(named: "lazynotch-hook", socketPath: socketPath)
+        let workspace = try makeShadowedWorkspace()
+
+        for event in ["PreToolUse", "preToolUse", "UserPromptSubmit", "Stop"] {
+            _ = try runHook(script: script, workingDirectory: workspace.directory, payload: cursorPayload(event))
+        }
+
+        let delivered = await waitUntil(timeout: 1) { await !recorder.snapshot().isEmpty }
+        XCTAssertFalse(delivered, "Claude hook reported a Cursor chat as Claude")
+    }
+
+    func testClaudeHookStillReportsClaudeCodeRunningInCursorsTerminal() async throws {
+        try skipUnlessStdlibPythonRuns()
+
+        let envelope = try await deliverClaudeStop(
+            sessionId: "claude-in-cursor",
+            extraEnvironment: ["CURSOR_VERSION": "3.0.0", "CURSOR_TRACE_ID": "t", "TERM_PROGRAM": "vscode"]
+        )
+
+        XCTAssertEqual(envelope.provider, .claude)
+    }
+
+    func testCursorHookOnlyRepliesWhenItCannotDeliver() async throws {
+        let workspace = try makeShadowedWorkspace()
+        let socketPath = uniqueSocketPath()
+        try await startServer(at: socketPath, recorder: EventRecorder())
+        let closedApp = try stageScript(named: "lazynotch-cursor-hook", socketPath: "/tmp/lazynotch-no-socket/lazynotch.sock")
+        let noPython = try XCTUnwrap(stagingDirectory).appendingPathComponent("no-python.sh")
+        let staged = HookFile.installableScript(
+            from: try Data(contentsOf: bundledScriptURL(named: "lazynotch-cursor-hook")), socketPath: socketPath
+        )
+        try String(decoding: staged, as: UTF8.self)
+            .replacingOccurrences(of: "/usr/bin/python3", with: "/nonexistent/python3")
+            .write(to: noPython, atomically: true, encoding: .utf8)
+
+        for event in CursorHookInstaller.supportedEvents {
+            let cases = [
+                ("app closed", closedApp, cursorPayload(event)),
+                ("no python", noPython, cursorPayload(event)),
+                ("bad JSON", try stageScript(named: "lazynotch-cursor-hook", socketPath: socketPath), "{ not json"),
+                ("not an object", try stageScript(named: "lazynotch-cursor-hook", socketPath: socketPath), "[1]"),
+            ]
+            for (name, script, payload) in cases {
+                let started = Date()
+                let result = try runHook(
+                    script: script, workingDirectory: workspace.directory, payload: payload, hookArguments: [event]
+                )
+
+                XCTAssertEqual(result.standardOutput, cursorReply(event), "\(event), \(name)")
+                XCTAssertEqual(result.standardError, "", "\(event), \(name)")
+                XCTAssertEqual(result.status, 0, "\(event), \(name)")
+                XCTAssertLessThan(Date().timeIntervalSince(started), 3, "\(event), \(name)")
+            }
+        }
+    }
+
+    /// The bytes the script puts on the socket, which the envelope's decoder would trim to the keys it knows.
+    private func sentBytes(event: String, payload: String) async throws -> (sent: String, reply: String) {
+        let socketPath = "/tmp/lnc-\(UUID().uuidString.prefix(8)).sock"
+        let captured = try XCTUnwrap(stagingDirectory).appendingPathComponent("\(UUID().uuidString).sent")
+        FileManager.default.createFile(atPath: captured.path, contents: nil)
+        let listener = Process()
+        listener.executableURL = URL(fileURLWithPath: "/usr/bin/nc")
+        listener.arguments = ["-lU", socketPath]
+        listener.standardInput = FileHandle.nullDevice
+        listener.standardOutput = try FileHandle(forWritingTo: captured)
+        try listener.run()
+        defer {
+            if listener.isRunning { listener.terminate() }
+            unlink(socketPath)
+        }
+        let listening = await waitUntil(timeout: 2) { FileManager.default.fileExists(atPath: socketPath) }
+        XCTAssertTrue(listening)
+
+        let result = try runHook(
+            script: try stageScript(named: "lazynotch-cursor-hook", socketPath: socketPath),
+            workingDirectory: try makeShadowedWorkspace().directory,
+            payload: payload,
+            extraEnvironment: ["CURSOR_USER_EMAIL": Self.fakeEmail, "CURSOR_VERSION": "3.0.0"],
+            hookArguments: [event]
+        )
+        _ = await waitUntil(timeout: 3) { !listener.isRunning }
+        return (try String(contentsOf: captured, encoding: .utf8), result.standardOutput)
+    }
+
+    func testCursorHookNeverSendsTheUsersEmail() async throws {
+        try skipUnlessStdlibPythonRuns()
+
+        for event in CursorHookInstaller.supportedEvents {
+            let extra = #","prompt":"hi","tool_name":"Shell","tool_input":{"command":"ls"},"status":"completed""#
+            let (sent, reply) = try await sentBytes(event: event, payload: cursorPayload(event, extra: extra))
+
+            XCTAssertTrue(sent.contains("cursor-chat"), "\(event) was never sent")
+            XCTAssertFalse(sent.contains(Self.fakeEmail), event)
+            XCTAssertFalse(sent.contains("email"), event)
+            XCTAssertEqual(reply, cursorReply(event), event)
+        }
+    }
+
+    func testCursorHookReportsTheChatItsFolderAndAFailedTurn() async throws {
+        try skipUnlessStdlibPythonRuns()
+
+        let envelope = try await deliver(
+            scriptName: "lazynotch-cursor-hook",
+            sessionId: "cursor-chat",
+            payload: cursorPayload("stop", extra: #","status":"error""#)
+        )
+
+        XCTAssertEqual(envelope.provider, .cursor)
+        XCTAssertEqual(envelope.cwd, "/tmp/cursor-project")
+        XCTAssertEqual(envelope.event, "stopFailure")
+    }
+
+    func testSetupsTestEventTravelsThroughTheCursorScript() async throws {
+        try skipUnlessStdlibPythonRuns()
+        let sessionId = SetupHookTest.sessionIdPrefix + "cursor"
+        let payload = SetupHookTest.payload(sessionId: sessionId, cwd: "/tmp", provider: .cursor)
+
+        let envelope = try await deliver(
+            scriptName: "lazynotch-cursor-hook",
+            sessionId: sessionId,
+            payload: String(decoding: payload, as: UTF8.self)
+        )
+
+        XCTAssertEqual(envelope.provider, .cursor)
+        XCTAssertNotNil(CursorIntegration().normalize(envelope))
     }
 
     // Claude Code hashes this exact string for the account's keychain item, so it must arrive unaltered.
@@ -762,7 +908,11 @@ final class HookScriptImportIsolationTests: XCTestCase {
     func testBundledHooksSendNoStatus() throws {
         for name in Self.bundledHookNames {
             let script = try String(contentsOf: bundledScriptURL(named: name), encoding: .utf8)
-            XCTAssertFalse(script.contains("'status'"), "\(name).sh must not send status; the app derives it")
+            // Cursor's script reads the `status` it is given; no script sends one.
+            XCTAssertNil(
+                script.range(of: #"'status'\s*:|output\['status'\]"#, options: .regularExpression),
+                "\(name).sh must not send status; the app derives it"
+            )
             XCTAssertFalse(script.contains("status_map"), "\(name).sh must not compute status")
         }
     }
@@ -1009,8 +1159,9 @@ final class HookScriptImportIsolationTests: XCTestCase {
         payload: String,
         extraEnvironment: [String: String] = [:],
         agentArgument: String? = nil,
-        agentWrapsHookInShell: Bool = false
-    ) throws -> (standardOutput: String, standardError: String) {
+        agentWrapsHookInShell: Bool = false,
+        hookArguments: [String] = []
+    ) throws -> (standardOutput: String, standardError: String, status: Int32) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/bash")
         if let agentArgument {
@@ -1020,7 +1171,7 @@ final class HookScriptImportIsolationTests: XCTestCase {
             let command = agentWrapsHookInShell ? "/bin/bash -c \"\(hook)\"; true" : hook
             process.arguments = ["-c", command, agentArgument]
         } else {
-            process.arguments = [script.path]
+            process.arguments = [script.path] + hookArguments
         }
         process.currentDirectoryURL = workingDirectory
         process.environment = Self.agentLikeEnvironment.merging(extraEnvironment) { _, new in new }
@@ -1053,7 +1204,8 @@ final class HookScriptImportIsolationTests: XCTestCase {
 
         return (
             String(decoding: outputData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines),
-            String(decoding: errorData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            String(decoding: errorData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines),
+            process.terminationStatus
         )
     }
 

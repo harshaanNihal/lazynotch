@@ -29,6 +29,8 @@ struct HookHealthItem: Identifiable, Equatable {
     let isReconnectable: Bool
     /// The python3 probe failed, so Reconnect can't repair this alone: the Command Line Tools are missing.
     let isPythonMissing: Bool
+    /// Hooks are meant to be there: the agent or account is switched on.
+    let isConnected: Bool
 
     init(
         id: String,
@@ -38,7 +40,8 @@ struct HookHealthItem: Identifiable, Equatable {
         state: HookHealthState,
         lastEventAt: Date? = nil,
         isReconnectable: Bool = false,
-        isPythonMissing: Bool = false
+        isPythonMissing: Bool = false,
+        isConnected: Bool = true
     ) {
         self.id = id
         self.provider = provider
@@ -48,6 +51,7 @@ struct HookHealthItem: Identifiable, Equatable {
         self.lastEventAt = lastEventAt
         self.isReconnectable = isReconnectable
         self.isPythonMissing = isPythonMissing
+        self.isConnected = isConnected
     }
 }
 
@@ -120,6 +124,13 @@ final class HookHealthService {
         }
     }
 
+    /// The python3 probe's answer, waiting for one if needed; nil when nothing was probed.
+    func pythonAvailable(force: Bool = false) async -> Bool? {
+        recheckPythonIfNeeded(force: force)
+        await pythonProbeTask?.value
+        return pythonOK
+    }
+
     func refresh(probingPython: Bool = true) {
         // Capture mode probes no hook files and spawns no python3 or xcode-select: no hook health rows at all.
         if CaptureMode.isOn { statuses = []; return }
@@ -151,7 +162,8 @@ final class HookHealthService {
                 state: state,
                 lastEventAt: lastEventAtByProvider[.claude],
                 isReconnectable: state.isBroken && !isExcluded,
-                isPythonMissing: state.isBroken && pythonOK == false
+                isPythonMissing: state.isBroken && pythonOK == false,
+                isConnected: shouldHaveHooks
             ))
         }
 
@@ -159,8 +171,9 @@ final class HookHealthService {
         for provider in AgentProvider.hooked where provider != .claude && coordinator.isProviderAvailable(for: provider) {
             let scriptExecutable = coordinator.hookScriptURL(for: provider)
                 .map { fileManager.isExecutableFile(atPath: $0.path) } ?? false
+            let isOn = AppSettings.areHooksEnabled(for: provider)
             let state = Self.status(
-                shouldHaveHooks: AppSettings.areHooksEnabled(for: provider),
+                shouldHaveHooks: isOn,
                 isExcluded: false,
                 configHasHooks: coordinator.isInstalled(for: provider),
                 scriptExecutable: scriptExecutable,
@@ -172,15 +185,17 @@ final class HookHealthService {
                 state: state,
                 lastEventAt: lastEventAtByProvider[provider],
                 isReconnectable: state.isBroken,
-                isPythonMissing: state.isBroken && pythonOK == false
+                isPythonMissing: state.isBroken && pythonOK == false,
+                isConnected: isOn
             ))
         }
 
         statuses = items
     }
 
-    func noteEvent(from provider: AgentProvider, at date: Date = Date()) {
-        lastEventAtByProvider[provider] = date
+    func noteEvent(from provider: AgentProvider, rawSessionId: String = "", at date: Date = Date()) {
+        // Setup fires its own test event; it must not count as the agent being heard from.
+        if !SetupHookTest.isTestSession(rawSessionId) { lastEventAtByProvider[provider] = date }
         // Recording the time is enough for a healthy row (the 30 s timer in `start()` and the panel/settings
         // refreshes catch it breaking); only a row that is broken now re-reads settings so it can recover.
         if statuses.contains(where: { $0.provider == provider && $0.state.isBroken }) {
@@ -209,7 +224,7 @@ final class HookHealthService {
                 return
             }
             _ = ClaudeAccountStore.shared.setLazyNotchEnabled(true, for: account)
-        case .codex, .devin:
+        case .codex, .devin, .cursor:
             _ = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: item.provider)
         case .antigravity:
             break // no hooks, so never a health row

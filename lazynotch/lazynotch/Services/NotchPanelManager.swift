@@ -79,6 +79,8 @@ final class NotchPanelManager {
     /// The floating panel's top-left corner as the user left it (screen coordinates, y up); nil until it has been moved.
     private var floatingTopLeft: CGPoint?
     private(set) var isCollapsedHovered = false
+    /// The Shelf's places are open under a file being dragged; hover must not open the panel behind them.
+    var fileDragBandShowing = false
     private var isPointerInHoverExpandZone = false
     /// Set when the panel closes under the pointer: hover may not reopen it until the pointer has left the band,
     /// or a click that closed the island would see it pop straight back.
@@ -817,7 +819,7 @@ final class NotchPanelManager {
     }
 
     private func expandFromHoverIfStillEligible() {
-        guard isExpandOnHoverEnabled, !isOpen, !isHiddenForFullscreen, isCollapsedHovered, !hoverReopenBlocked else { return }
+        guard isExpandOnHoverEnabled, !isOpen, !isHiddenForFullscreen, isCollapsedHovered, !hoverReopenBlocked, !fileDragBandShowing else { return }
         let location = mouseLocationProvider()
         guard activeCollapsedRect.contains(location) || closedMode == .music, isInHoverExpandZone(location) else { return }
         // Resting on the music shows the compact player, like a click does; everything else opens the full panel.

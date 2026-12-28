@@ -113,7 +113,7 @@ struct PanelSettingsView: View {
                 .padding(.top, 4 * panelScale)
             }
             switch screen {
-            case .approvals, .localServices, .themes:
+            case .approvals, .localServices, .themes, .checkSetup:
                 subScreenContent(for: screen) // pin their own header and scroll only a list
             default:
                 ScrollView {
@@ -133,6 +133,7 @@ struct PanelSettingsView: View {
         case .general: String(localized: "General")
         case .extensions: String(localized: "Extensions")
         case .providers: String(localized: "Providers")
+        case .checkSetup: String(localized: "Check my setup")
         case .appearance: String(localized: "Appearance")
         case .alerts: String(localized: "Alerts")
         case .themes: String(localized: "Theme")
@@ -152,6 +153,7 @@ struct PanelSettingsView: View {
         case .general, .extensions, .appearance, .alerts: "App"
         case .extension: "Extensions"
         case .providers: "Connections"
+        case .checkSetup: nil
         case .themes, .usageRing: "Appearance"
         case .localServices, .approvals, .privacy: "Agents & data"
         case .claudeAccount, .devinCloud: "Providers"
@@ -168,6 +170,8 @@ struct PanelSettingsView: View {
             ExtensionsSettingsView(path: $path)
         case .providers:
             providersScreen
+        case .checkSetup:
+            checkSetupScreen
         case .appearance:
             SettingsAppearanceView(path: $path)
         case .alerts:
@@ -272,8 +276,51 @@ struct PanelSettingsView: View {
     private var providersScreen: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             hooksProviderList
-            PanelTextAction(title: "Run setup again", icon: "arrow.counterclockwise", role: .quiet, action: runSetupAgain)
-                .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
+            HStack(spacing: 12 * panelScale) {
+                PanelTextAction(title: "Check my setup", icon: "stethoscope", role: .quiet) { path.append(.checkSetup) }
+                PanelTextAction(title: "Run setup again", icon: "arrow.counterclockwise", role: .quiet, action: runSetupAgain)
+            }
+            .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
+        }
+    }
+
+    private var checkSetupScreen: some View {
+        let health = HookHealthService.shared
+        return SetupCheckView(
+            rows: SetupCheck.rows(SetupCheck.Inputs(
+                agents: health.statuses,
+                codex: codexSetup?.readiness,
+                lastEventAt: health.lastEventAtByProvider,
+                pythonOK: health.pythonOK,
+                isListening: SocketServer.shared.isListening,
+                permissions: ExtensionPermissions.current()
+            )),
+            checkAgain: checkSetupAgain,
+            fix: performFix
+        )
+        .onAppear(perform: checkSetupAgain)
+    }
+
+    /// The Codex check starts a process, so it runs only from here and the refresh it shares: never on a timer.
+    private func checkSetupAgain() {
+        HookHealthService.shared.recheckPythonIfNeeded(force: true)
+        HookHealthService.shared.refresh(probingPython: false)
+        refreshHookStatuses()
+    }
+
+    private func performFix(_ fix: SetupCheck.Fix) {
+        switch fix {
+        case .reconnect(let id):
+            if let item = HookHealthService.shared.statuses.first(where: { $0.id == id }) { reconnectHook(item) }
+        case .codexSteps:
+            // The steps live on Providers, under the Codex row.
+            path = [.providers]
+        case .runSetup:
+            runSetupAgain()
+        case .settings(let pane):
+            if let url = pane.url { NSWorkspace.shared.open(url) }
+        case .docs:
+            if let url = fix.docsURL { NSWorkspace.shared.open(url) }
         }
     }
 
@@ -314,6 +361,12 @@ struct PanelSettingsView: View {
                 }
             }
             devinCloudRow
+            hookProviderRow(for: .cursor, status: hookStatus(.cursor))
+            if let cursorHealth = HookHealthService.shared.item(for: .cursor) {
+                HookHealthRow(item: cursorHealth) {
+                    reconnectHook(cursorHealth)
+                }
+            }
             if AntigravityUsageStore.shared.statusline.isAvailable {
                 antigravityRow
             }
@@ -515,7 +568,7 @@ struct PanelSettingsView: View {
         refreshHookStatuses()
     }
 
-    /// lazyNotch has no update feed yet, so no update check; credits live in the README.
+    /// The version check is a switch under General; credits live in the README.
     private var footer: some View {
         HStack(alignment: .center) {
             Text("lazyNotch \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
@@ -568,7 +621,8 @@ struct PanelSettingsView: View {
     }
 
     private func flockMembers() -> [ProvidersFlock.Member] {
-        [(AgentProvider.claude, hookStatus(.claude)), (.codex, hookStatus(.codex)), (.devin, hookStatus(.devin))]
+        [(AgentProvider.claude, hookStatus(.claude)), (.codex, hookStatus(.codex)), (.devin, hookStatus(.devin)),
+         (.cursor, hookStatus(.cursor))]
             .filter { $0.1 != .providerUnavailable }
             .map { provider, status in
                 ProvidersFlock.Member(
@@ -580,7 +634,7 @@ struct PanelSettingsView: View {
     }
 
     private func availableHookStates() -> [AgentHookInstallStatus] {
-        [hookStatus(.claude), hookStatus(.codex), hookStatus(.devin)].filter { status in
+        [hookStatus(.claude), hookStatus(.codex), hookStatus(.devin), hookStatus(.cursor)].filter { status in
             status != .providerUnavailable
         }
     }

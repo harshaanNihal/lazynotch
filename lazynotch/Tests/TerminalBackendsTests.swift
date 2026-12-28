@@ -60,6 +60,7 @@ final class TerminalBackendsTests: XCTestCase {
 
     func testValidationRejectsMalformedIdsAndSocketsToAppOnly() {
         // Herdr
+        XCTAssertEqual(TerminalBackends.target(herdrPaneId: "wA:p1", terminal: nil, isValidSocket: alwaysValidSocket), .herdr(paneId: "wA:p1"))
         XCTAssertEqual(TerminalBackends.target(herdrPaneId: "w1:p2;rm", terminal: nil, isValidSocket: alwaysValidSocket), .appOnly)
         XCTAssertEqual(TerminalBackends.target(herdrPaneId: "w1:p2\n", terminal: nil, isValidSocket: alwaysValidSocket), .appOnly)
 

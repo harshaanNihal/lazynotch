@@ -336,6 +336,24 @@ nonisolated enum KeychainManager {
         return deleteItem(service: ownService, account: devinCloudTokenAccount)
     }
 
+    // MARK: - Claude API Key
+
+    /// The user's own key for Control the Mac, entered in Voice typing settings.
+    static let claudeAPIKeyAccount = "claudeAPIKey"
+
+    static func getClaudeAPIKey() -> String? {
+        readString(service: ownService, account: claudeAPIKeyAccount)
+    }
+
+    /// Returns whether the Keychain accepted the change.
+    @discardableResult
+    static func setClaudeAPIKey(_ key: String?) -> Bool {
+        if let key, !key.isEmpty {
+            return saveString(key, service: ownService, account: claudeAPIKeyAccount)
+        }
+        return deleteItem(service: ownService, account: claudeAPIKeyAccount)
+    }
+
     // MARK: - Generic Keychain Helpers
 
     // Never prompts: a rebuilt app whose signature changed reads nothing rather than raising a Security dialog.

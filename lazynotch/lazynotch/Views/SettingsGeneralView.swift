@@ -17,6 +17,7 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.showKeysOnRequestCardsKey) private var showKeysOnRequestCards = true
     @AppStorage(AppSettings.isHapticFeedbackEnabledKey) private var isHapticFeedbackEnabled = true
     @AppStorage(AppSettings.showMenuBarItemKey) private var showMenuBarItem = false
+    @AppStorage(VersionCheck.enabledKey) private var tellAboutNewVersions = false
     @AppStorage(AppSettings.doubleTapOpenEnabledKey) private var doubleTapOpen = false
     @AppStorage(AppSettings.keyboardFocusKey) private var keyboardFocus = KeyboardFocusMode.whenIOpenIt.rawValue
     @AppStorage(AppSettings.doubleTapModifierKey) private var doubleTapModifier = DoubleTapModifier.control.rawValue
@@ -116,6 +117,12 @@ struct SettingsGeneralView: View {
                 SectionServices.keepAwakeChanged()
             })
 
+            SettingsToggleRow(icon: "arrow.down.circle", title: "Tell me about new versions", hint: "Asks GitHub once a day for the latest release. Nothing is downloaded or installed.", isOn: tellAboutNewVersions, action: {
+                tellAboutNewVersions.toggle()
+                VersionCheck.shared.sync()
+            })
+            if let version = VersionCheck.shared.newerVersion { NewVersionLine(version: version) }
+
             SleepRetirementSettingsView()
 
             KeyboardShortcutsList()
@@ -214,6 +221,29 @@ struct SettingsGeneralView: View {
         nextBlockedShortcut = shortcut
         AppSettings.nextBlockedShortcut = shortcut
         GlobalShortcutService.shared.reloadShortcut()
+    }
+}
+
+/// The quiet line under the switch when a newer release exists. It only copies the command.
+struct NewVersionLine: View {
+    let version: String
+    @State private var copied = false
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            Text("Version \(version) is available.")
+                .panelFont(size: 11, tabular: true)
+                .foregroundColor(TerminalColors.secondaryText)
+            PanelTextAction(title: copied ? "Copied" : "Copy update command", role: .alive, size: .small) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(VersionCheck.updateCommand, forType: .string)
+                copied = true
+                AccessibilityNotification.Announcement(String(localized: "Copied")).post()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+            }
+        }
+        .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
     }
 }
 

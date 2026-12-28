@@ -154,6 +154,11 @@ enum SessionReducer {
 
         case .sessionStarted, .promptSubmitted, .toolStarted, .toolFinished, .permissionRequested,
              .compacting, .turnEnded, .helperStarted, .helperStopped:
+            // A helper's event says nothing about whether the agent itself is at a prompt.
+            switch observation.kind {
+            case .helperStarted, .helperStopped: break
+            default: if observation.helper == nil { next.isUnconfirmed = false }
+            }
             activity(&next, &effects, &rearm, observation: observation, previous: state, capabilities: capabilities, now: now, terminalFocused: terminalFocused, finishIsFinal: finishIsFinal)
         }
 
@@ -183,6 +188,7 @@ enum SessionReducer {
         next.unseen = next.isInteractive ? record.unseen : nil
         next.waitingSince = nil
         next.isProcessing = false
+        next.isUnconfirmed = true
         next.lastActivity = record.lastActivity ?? record.startedAt
         next.permissionMode = record.permissionMode ?? "default"
         next.promptBackfillAttempted = true
@@ -427,17 +433,21 @@ enum SessionReducer {
                     description: SessionEvent.spawnDescription(rawInput)
                 )
             }
-            next.recordPostToolUse(tool: call.name, toolUseId: call.id, success: succeeded, helperId: helper?.id, now: now)
+            next.recordPostToolUse(tool: call.name, toolInput: rawInput, toolUseId: call.id, success: succeeded, helperId: helper?.id, now: now)
             rearm = settlePendingQuestion(&next, afterToolEventFrom: helper?.id, now: now) || rearm
             if helper == nil, fromHook, let transcriptPath { effects.append(.syncTranscript(path: transcriptPath)) }
 
-        case .turnEnded(let reply, let running):
+        case .turnEnded(let reply, let running, let reportedFailure):
             if let running {
                 next.reconcileHelpers(running: running, now: now)
             } else {
                 next.pruneStaleHelpers(now: now, staleAfter: SessionLifecycle.staleHelperInterval)
             }
             next.clearHelperSpawns()
+            if reportedFailure {
+                next.lastTurnWasClean = false
+                next.cleanTurnStreak = 0
+            }
             if next.task != .idle { effects.append(.refreshDiff) }
             // A background helper can still be waiting on its card after the parent's turn ends: the parent keeps
             // waiting, and the finish is not announced over the open card.
@@ -446,7 +456,7 @@ enum SessionReducer {
             } else {
                 rearm = next.clearPendingQuestions() || rearm
                 rearm = next.updateTask(.idle, now: now) || rearm
-                let failed = endedOnError(
+                let failed = reportedFailure || endedOnError(
                     lastFinished: next.recentEvents.last { $0.status != .running },
                     lastReplyAt: next.recentAssistantMessages.last?.timestamp,
                     since: next.promptSubmitTime ?? .distantPast

@@ -328,7 +328,7 @@ final class SubagentHelpersTests: XCTestCase {
             "running_subagents": [["id": "agent-2", "agent_type": "Explore", "description": "Count md files"]],
         ])
         let stop = ClaudeIntegration().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: data))
-        guard case .turnEnded(_, let running)? = stop?.kind else { return XCTFail("expected turnEnded") }
+        guard case .turnEnded(_, let running, _)? = stop?.kind else { return XCTFail("expected turnEnded") }
         XCTAssertEqual(running, [RunningSubagent(id: "agent-2", agentType: "Explore", description: "Count md files")])
 
         let result = try JSONSerialization.data(withJSONObject: [

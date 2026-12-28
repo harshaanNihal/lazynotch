@@ -10,6 +10,7 @@ struct SetupView: View {
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClipsSection = false
+    @AppStorage(ExtensionID.shelf.key) private var showShelfSection = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = false
 
     private var accountStore: ClaudeAccountStore { .shared }
@@ -17,13 +18,18 @@ struct SetupView: View {
     @State private var claudeSelections: [String: Bool] = [:]
     @State private var codexEnabled = true
     @State private var devinEnabled = true
+    @State private var cursorEnabled = false
     /// Setup was already complete when the wizard appeared: it is a re-run from Settings, not first run.
     @State private var isRerun = false
     @State private var expandedPreviews: Set<String> = []
+    @State private var isCustomizing = false
+    /// See `SetupChoiceScreen.pinned`.
+    @State private var pinnedRows: Set<String> = []
 
     @State private var isClaudeAvailable = false
     @State private var isCodexAvailable = false
     @State private var isDevinAvailable = false
+    @State private var isCursorAvailable = false
     /// Hook previews are built once, when a row is first expanded, not on every render.
     @State private var previews: [String: SetupState.HookPreview] = [:]
 
@@ -33,24 +39,15 @@ struct SetupView: View {
 
     private var setup: SetupState { .shared }
     private var didConnect: Bool { setup.didConnect }
-    private var connectedCodex: Bool { setup.connectedCodex }
-    private var connectedProviders: [AgentProvider] { setup.connectedProviders }
-    private var isRunningTest: Bool { setup.isRunningTest }
-    private var testOutcome: SetupHookTest.Outcome? { setup.testOutcome }
-    private var testCompleted: Bool { setup.testCompleted }
 
     var body: some View {
+        // A real container: on a Group these modifiers would fire again for each half, and
+        // `onDisappear` would cancel the test Connect just started.
         VStack(spacing: 0) {
-            ScrollView {
-                steps
-            }
-            .scrollIndicators(.automatic)
-            // Connect and Skip stay in view: a quiet footer, no rule or well.
-            if !didConnect {
-                actionButtons
-                    .padding(.leading, (14 + 26) * panelScale)
-                    .padding(.trailing, 14 * panelScale)
-                    .padding(.vertical, 8 * panelScale)
+            if didConnect {
+                connectedScreen
+            } else {
+                choiceScreen
             }
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: didConnect)
@@ -61,9 +58,13 @@ struct SetupView: View {
             isClaudeAvailable = coordinator.isProviderAvailable(for: .claude)
             isCodexAvailable = coordinator.isProviderAvailable(for: .codex)
             isDevinAvailable = coordinator.isProviderAvailable(for: .devin)
+            isCursorAvailable = coordinator.isProviderAvailable(for: .cursor)
             seedSelections(isRerun: rerun)
-            codexEnabled = Self.initialSelection(isRerun: rerun, firstRun: true, current: AppSettings.areHooksEnabled(for: .codex))
-            devinEnabled = Self.initialSelection(isRerun: rerun, firstRun: true, current: AppSettings.areHooksEnabled(for: .devin))
+            codexEnabled = Self.initialToggle(for: .codex, isRerun: rerun)
+            devinEnabled = Self.initialToggle(for: .devin, isRerun: rerun)
+            cursorEnabled = Self.initialToggle(for: .cursor, isRerun: rerun)
+            // Closing the panel cancelled the test, so reopening runs it again.
+            if Self.needsTest(didConnect: didConnect, isRunning: setup.isRunningTest, outcome: setup.testOutcome) { sendTest() }
         }
         .onChange(of: setup.testOutcome) { _, outcome in
             if let outcome { AccessibilityNotification.Announcement(SetupHookTest.message(for: outcome)).post() }
@@ -78,217 +79,101 @@ struct SetupView: View {
         }
     }
 
-    private var steps: some View {
-        VStack(alignment: .leading, spacing: 12 * panelScale) {
-            header
-
-            if !didConnect {
-                connectStep
-                upcomingSteps
-                // Extras line up under the step text, past the number.
-                extrasSection
-                    .padding(.leading, 26 * panelScale)
-            } else {
-                postConnectSection
-            }
-        }
-        .padding(.horizontal, 14 * panelScale)
-        .padding(.vertical, 10 * panelScale)
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6 * panelScale) {
-            HStack(spacing: 8 * panelScale) {
-                // Asleep after Connect until the test's event actually arrives through the socket.
-                GlowPet(mood: didConnect ? (testCompleted ? .working : .asleep) : .idle, size: 18 * panelScale, label: "A")
-                    .accessibilityHidden(true)
-                PanelHeadline(String(localized: "Watch your agents from the notch"))
-                Spacer(minLength: 0)
-            }
-            Text("lazyNotch sits in your notch, shows what your coding agents are doing, and tells you when one needs you.")
-                .panelFont(size: 12)
-                .foregroundColor(TerminalColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+    private var choiceScreen: some View {
+        SetupChoiceScreen(
+            choices: choices,
+            pinned: pinnedRows,
+            isRerun: isRerun,
+            isCustomizing: $isCustomizing,
+            previews: previews,
+            expanded: expandedPreviews,
+            showChanges: togglePreview,
+            toggle: toggle,
+            connect: applyConnect,
+            leave: skipSetup
+        ) {
+            extrasSection
         }
     }
 
-    /// Step 1 before Connect: pick the agents, see exactly what gets written.
-    private var connectStep: some View {
-        SetupStep(number: 1, title: "Connect your agents", isDone: false) {
-            Text("Pick the agents to watch. Each gets a small hook in its config.")
-                .panelFont(size: 12)
-                .foregroundColor(TerminalColors.primaryText)
-                .fixedSize(horizontal: false, vertical: true)
-            providerRows
-        }
+    private var connectedScreen: some View {
+        SetupConnectedScreen(
+            connected: setup.connectedProviders,
+            awake: Set(setup.connectedProviders.filter { setup.isAwake($0) }),
+            showsCodex: setup.connectedCodex,
+            codex: codexSetup,
+            isCheckingCodex: isCheckingCodex,
+            hasCodexSession: sessionStore.sortedSessions.contains { $0.provider == .codex },
+            isRunningTest: setup.isRunningTest,
+            testOutcome: setup.testOutcome,
+            pythonMissing: HookHealthService.shared.pythonOK == false,
+            showsShortcutHint: Self.showsNoShortcutHint(in: .standard),
+            recheckCodex: { Task { await checkCodexSetup() } },
+            sendTest: { sendTest(recheckingPython: true) },
+            done: finishSetup,
+            checkSetup: {
+                finishSetup()
+                NotificationCenter.default.post(name: .notchDeckOpenPage, object: "checkSetup")
+            }
+        )
+        .task { if setup.connectedCodex { await checkCodexSetup() } }
     }
 
-    /// Before Connect, the rest of setup as titles, so the user can see how long it is.
-    @ViewBuilder
-    private var upcomingSteps: some View {
-        if isClaudeAvailable || isCodexAvailable || isDevinAvailable {
-            let codexOn = isCodexAvailable && codexEnabled
-            if codexOn {
-                SetupStep(number: 2, title: "Approve Codex hooks", isDone: false, isUpcoming: true) {}
+    private var choices: [SetupChoice] {
+        var result: [SetupChoice] = []
+        if isClaudeAvailable {
+            for account in accountStore.accounts {
+                let excluded = accountStore.isExcluded(account)
+                result.append(SetupChoice(
+                    id: "claude-\(account.key)",
+                    provider: .claude,
+                    name: account.isDefault ? String(localized: "Claude Code") : "\(String(localized: "Claude Code")) · \(account.name)",
+                    files: [SetupState.abbreviatingHome(account.directory.appendingPathComponent("settings.json"))],
+                    isPrimary: account.isDefault,
+                    isExcluded: excluded,
+                    isOn: !excluded && (claudeSelections[account.key] ?? account.isDefault),
+                    isConnected: account.isLazyNotchEnabled
+                ))
             }
-            SetupStep(number: codexOn ? 3 : 2, title: "Check the connection", isDone: false, isUpcoming: true) {}
         }
+        if isCodexAvailable {
+            result.append(SetupChoice(
+                id: "codex", provider: .codex, name: AgentProvider.codex.displayName,
+                files: ["~/.codex/hooks.json", "~/.codex/config.toml"],
+                isOn: codexEnabled,
+                isConnected: AppSettings.areHooksEnabled(for: .codex)
+            ))
+        }
+        if isDevinAvailable {
+            result.append(SetupChoice(
+                id: "devin", provider: .devin, name: AgentProvider.devin.displayName,
+                files: ["~/.config/devin/config.json"],
+                isOn: devinEnabled,
+                isConnected: AppSettings.areHooksEnabled(for: .devin)
+            ))
+        }
+        if isCursorAvailable {
+            result.append(SetupChoice(
+                id: "cursor", provider: .cursor, name: AgentProvider.cursor.displayName,
+                files: ["~/.cursor/hooks.json"],
+                isOn: cursorEnabled,
+                isConnected: AppSettings.areHooksEnabled(for: .cursor)
+            ))
+        }
+        return result
     }
 
-    @ViewBuilder
-    private var providerRows: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if isClaudeAvailable {
-                ForEach(accountStore.accounts) { account in
-                    claudeRow(for: account)
-                }
-            }
-
-            if isCodexAvailable {
-                providerRow(
-                    id: "codex",
-                    name: String(localized: "Codex"),
-                    capability: AgentProvider.codex.capabilities.capabilityLine,
-                    configPath: "~/.codex/hooks.json",
-                    preview: { SetupState.codexPreview() },
-                    isOn: $codexEnabled
-                )
-            }
-
-            if isDevinAvailable {
-                providerRow(
-                    id: "devin",
-                    name: String(localized: "Devin"),
-                    capability: AgentProvider.devin.capabilities.capabilityLine,
-                    configPath: "~/.config/devin/config.json",
-                    preview: { SetupState.devinPreview() },
-                    isOn: $devinEnabled
-                )
-            }
-
-            if !isClaudeAvailable && !isCodexAvailable && !isDevinAvailable {
-                Text("No supported agent CLIs detected yet. You can connect them later in Settings.")
-                    .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    private func toggle(_ id: String) {
+        switch id {
+        case "codex": codexEnabled.toggle()
+        case "devin": devinEnabled.toggle()
+        case "cursor": cursorEnabled.toggle()
+        default:
+            guard let account = accountStore.accounts.first(where: { "claude-\($0.key)" == id }) else { return }
+            let isOn = !(claudeSelections[account.key] ?? account.isDefault)
+            claudeSelections[account.key] = isOn
+            if isOn { pinnedRows.insert(id) }
         }
-    }
-
-    @ViewBuilder
-    private func claudeRow(for account: ClaudeAccount) -> some View {
-        let excluded = accountStore.isExcluded(account)
-        let title = account.isDefault
-            ? String(localized: "Claude Code")
-            : "\(String(localized: "Claude Code")) · \(account.name)"
-        let configPath = SetupState.abbreviatingHome(account.directory.appendingPathComponent("settings.json"))
-
-        if excluded {
-            HStack(spacing: 8 * panelScale) {
-                // Same spacing and 24 pt title line as providerRow, so the title-to-path gap matches the other rows.
-                VStack(alignment: .leading, spacing: 4 * panelScale) {
-                    Text(title)
-                        .panelFont(size: 12, weight: .semibold)
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .frame(minHeight: 24 * panelScale)
-                    Text(configPath)
-                        .panelMachineText()
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                Spacer()
-                Text("Never touch")
-                    .panelFont(size: 10, weight: .medium)
-                    .foregroundColor(TerminalColors.dimmedText)
-            }
-            .padding(.vertical, 8 * panelScale)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(title), Never touch")
-        } else {
-            let binding = Binding<Bool>(
-                get: { claudeSelections[account.key] ?? account.isDefault },
-                set: { claudeSelections[account.key] = $0 }
-            )
-            providerRow(
-                id: "claude-\(account.key)",
-                name: title,
-                capability: AgentProvider.claude.capabilities.capabilityLine,
-                configPath: configPath,
-                preview: { SetupState.claudePreview(accountDirectory: account.directory) },
-                isOn: binding
-            )
-        }
-    }
-
-    private func providerRow(
-        id: String,
-        name: String,
-        capability: String,
-        configPath: String,
-        preview: @escaping () -> SetupState.HookPreview,
-        isOn: Binding<Bool>
-    ) -> some View {
-        let isExpanded = expandedPreviews.contains(id)
-
-        return VStack(alignment: .leading, spacing: 4 * panelScale) {
-            HStack(spacing: 10 * panelScale) {
-                VStack(alignment: .leading, spacing: 2 * panelScale) {
-                    Text(name)
-                        .panelFont(size: 12, weight: .semibold)
-                        .foregroundColor(TerminalColors.primaryText)
-                    Text(capability)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                PanelTextAction(
-                    title: "Show changes",
-                    icon: isExpanded ? "chevron.down" : "chevron.right",
-                    role: .quiet,
-                    size: .tiny,
-                    accessibilityLabel: String(localized: "Show changes for \(name)")
-                ) {
-                    togglePreview(id, build: preview)
-                }
-
-                Button { isOn.wrappedValue.toggle() } label: {
-                    ToggleSwitch(isOn: isOn.wrappedValue)
-                        .frame(minHeight: 24 * panelScale)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableButtonStyle())
-                .accessibilityLabel("Connect \(name)")
-                .accessibilityValue(isOn.wrappedValue ? String(localized: "On") : String(localized: "Off"))
-                .accessibilityAddTraits(.isToggle)
-            }
-
-            Text(configPath)
-                .panelMachineText()
-                .lineLimit(1)
-                .truncationMode(.middle)
-
-            if isExpanded, let preview = previews[id] {
-                VStack(alignment: .leading, spacing: 4 * panelScale) {
-                    ForEach(preview.files, id: \.self) { file in
-                        Text(file)
-                            .panelMachineText()
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-
-                    ScrollView([.horizontal, .vertical]) {
-                        Text(preview.fragment)
-                            .panelMachineText()
-                            .textSelection(.enabled)
-                    }
-                    .frame(maxHeight: 110 * panelScale)
-                }
-            }
-        }
-        .padding(.vertical, 8 * panelScale)
     }
 
     private var extrasSection: some View {
@@ -303,6 +188,7 @@ struct SetupView: View {
                 extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: switchFor(.day, showDaySection))
                 extraToggle(String(localized: "Music · now playing"), name: String(localized: "Music"), isOn: switchFor(.music, showMusicSection))
                 extraToggle(String(localized: "Screens · screenshots"), name: String(localized: "Screens"), isOn: switchFor(.screens, showClipsSection))
+                extraToggle(String(localized: "Shelf · files"), name: String(localized: "Shelf"), isOn: switchFor(.shelf, showShelfSection))
                 extraToggle(String(localized: "Rewrite · clipboard"), name: String(localized: "Rewrite"), isOn: switchFor(.rewrite, showRewriteSection))
                 if DispatchBackend.isInstalled {
                     extraToggle(String(localized: "Dispatch · start agents"), name: String(localized: "Dispatch"), isOn: switchFor(.dispatch, showDispatchSection))
@@ -326,65 +212,87 @@ struct SetupView: View {
         .accessibilityLabel(String(localized: "Enable \(name) section"))
     }
 
-    private var hasAnyAgent: Bool { isClaudeAvailable || isCodexAvailable || isDevinAvailable }
-
-    private var hasSelection: Bool {
-        (isClaudeAvailable && accountStore.accounts.contains { !accountStore.isExcluded($0) && (claudeSelections[$0.key] ?? $0.isDefault) })
-            || (isCodexAvailable && codexEnabled)
-            || (isDevinAvailable && devinEnabled)
-    }
-
     /// Hotkeys are off by default; say so until the user sets one.
     static func showsNoShortcutHint(in defaults: UserDefaults) -> Bool {
         [AppSettings.panelToggleShortcutKey, AppSettings.askShortcutKey, AppSettings.nextBlockedShortcutKey]
             .allSatisfy { AppSettings.shortcut(forKey: $0, in: defaults) == nil }
     }
 
+    /// With no agent found, "Continue" already leaves, so a second button would be a duplicate.
     static func showsSecondaryAction(hasAnyAgent: Bool) -> Bool { hasAnyAgent }
 
-    private var actionButtons: some View {
-        VStack(alignment: .leading, spacing: 4 * panelScale) {
-            HStack(spacing: 12 * panelScale) {
-                if hasAnyAgent {
-                    PanelTextAction(
-                        title: "Connect",
-                        role: .alive,
-                        accessibilityLabel: String(localized: "Connect selected agents"),
-                        action: applyConnect
-                    )
-                    .disabled(!hasSelection)
-                    .keyboardShortcut(.defaultAction)
-                } else {
-                    // Nothing to connect: Connect would only report a false "Done".
-                    PanelTextAction(
-                        title: "Continue",
-                        role: .alive,
-                        accessibilityLabel: String(localized: "Continue without connecting"),
-                        action: skipSetup
-                    )
-                    .keyboardShortcut(.defaultAction)
-                }
+    static func mainChoices(_ choices: [SetupChoice], pinned: Set<String>) -> [SetupChoice] {
+        choices.filter { $0.isPrimary || $0.isOn || pinned.contains($0.id) }
+    }
 
-                // With no agent found, "Continue" already does this, so a second button would be a duplicate.
-                if Self.showsSecondaryAction(hasAnyAgent: hasAnyAgent) {
-                    PanelTextAction(
-                        title: isRerun ? "Close" : "Skip for now",
-                        role: .quiet,
-                        accessibilityLabel: isRerun ? String(localized: "Close setup") : String(localized: "Skip setup for now"),
-                        action: skipSetup
-                    )
-                }
+    /// What the main view must say about the accounts it doesn't list.
+    static func hiddenNote(_ choices: [SetupChoice], pinned: Set<String>) -> String? {
+        let shown = Set(mainChoices(choices, pinned: pinned).map(\.id))
+        let hidden = choices.filter { !shown.contains($0.id) }
+        let excluded = hidden.count { $0.isExcluded }
+        var parts: [String] = []
+        if hidden.count > excluded { parts.append(String(localized: "\(hidden.count - excluded) more Claude accounts are off.")) }
+        if excluded > 0 { parts.append(String(localized: "\(excluded) Claude accounts are set to Never touch.")) }
+        guard !parts.isEmpty else { return nil }
+        parts.append(String(localized: "See Customize."))
+        return parts.joined(separator: " ")
+    }
 
-                Spacer()
-            }
-            // Skipping turns every hook off and Setup does not return, so say where it lives.
-            Text("Connect agents later in Settings › Providers.")
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.dimmedText)
-        }
+    /// Why Connect is off, or nil when it can run.
+    static func blockedReason(_ choices: [SetupChoice]) -> String? {
+        if choices.contains(where: { $0.isOn && !$0.isExcluded }) { return nil }
+        return choices.allSatisfy(\.isExcluded)
+            ? String(localized: "Every account found is set to Never touch.")
+            : String(localized: "Turn on at least one agent to connect.")
+    }
+
+    /// Whose hook Connect will remove, or nil. Silent while Connect is off.
+    static func removalNote(_ choices: [SetupChoice], isRerun: Bool) -> String? {
+        guard blockedReason(choices) == nil else { return nil }
+        let names = choices
+            .filter { !$0.isExcluded && disconnects(isRerun: isRerun, isConnected: $0.isConnected, isOn: $0.isOn) }
+            .map(\.name)
+        guard !names.isEmpty else { return nil }
+        return String(localized: "Connect removes lazyNotch's hook from: \(names.joined(separator: ", ")).")
+    }
+
+    static func needsTest(didConnect: Bool, isRunning: Bool, outcome: SetupHookTest.Outcome?) -> Bool {
+        didConnect && !isRunning && outcome == nil
+    }
+
+    /// A re-run's switched-off agent loses its hooks. A first run only leaves it alone.
+    static func disconnects(isRerun: Bool, isConnected: Bool, isOn: Bool) -> Bool {
+        isRerun && isConnected && !isOn
+    }
+
+    /// Codex runs hooks only after /hooks approval; a real event proves it happened.
+    static func waitsForCodex(connected: Bool, readiness: CodexHookReadiness?, heard: Bool) -> Bool {
+        connected && !heard && readiness != .approved
+    }
+
+    /// The line under the connected screen's title: one per state.
+    static func connectedLine(
+        connected: [AgentProvider], pythonMissing: Bool, waitsForCodex: Bool, isDoneMain: Bool,
+        isRunningTest: Bool, testOutcome: SetupHookTest.Outcome?
+    ) -> String {
+        if connected.isEmpty { return String(localized: "Connect agents later in Settings › Providers.") }
+        if pythonMissing { return String(localized: "Python for the hooks is missing") }
+        if waitsForCodex { return String(localized: "One step left for Codex.") }
+        if isDoneMain { return String(localized: "lazyNotch tells you when an agent needs you.") }
+        if !isRunningTest, testOutcome != nil { return String(localized: "The test didn't get through.") }
+        return String(localized: "Checking the connection.")
+    }
+
+    /// Done is the main button once everything connected has reported, or nothing is left for the user to do.
+    static func isDoneMain(connected: [AgentProvider], awake: Set<AgentProvider>, waitsForCodex: Bool, testCompleted: Bool) -> Bool {
+        if connected.allSatisfy(awake.contains) { return true }
+        if waitsForCodex { return false }
+        return testCompleted || SetupHookTest.provider(toTest: connected) == nil
     }
 
     private func checkCodexSetup() async {
+        // Capture mode spawns nothing.
+        guard !CaptureMode.isOn else { return }
         isCheckingCodex = true
         let applicationURLs = ["com.openai.codex", "com.openai.chat"].compactMap {
             NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)
@@ -396,136 +304,34 @@ struct SetupView: View {
         isCheckingCodex = false
     }
 
-    @ViewBuilder
-    private var postConnectSection: some View {
-        let testable = SetupHookTest.provider(toTest: connectedProviders) != nil
-        let approveNumber = 2
-        let testNumber = connectedCodex ? 3 : 2
-        VStack(alignment: .leading, spacing: 12 * panelScale) {
-            SetupStep(number: 1, title: "Connect your agents", isDone: true) {
-                if !connectedProviders.isEmpty {
-                    connectedFlock
-                }
-            }
-
-            if connectedCodex {
-                SetupStep(number: approveNumber, title: "Approve Codex hooks", isDone: setup.isAwake(.codex)) {
-                    // The same view and check as Settings; its own inset is dropped to sit in the step.
-                    CodexHookSetupView(
-                        setup: codexSetup,
-                        isChecking: isCheckingCodex,
-                        hasSession: sessionStore.sortedSessions.contains { $0.provider == .codex },
-                        recheck: { Task { await checkCodexSetup() } }
-                    )
-                    .padding(.horizontal, -SettingsLayout.pickerOptionHorizontalPadding)
-                    .task { await checkCodexSetup() }
-                }
-            }
-
-            if testable {
-                SetupStep(number: testNumber, title: "Check the connection", isDone: testCompleted) {
-                    Text("Send a test event through the hook to see it arrive here.")
-                        .panelFont(size: 12)
-                        .foregroundColor(TerminalColors.primaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !testCompleted {
-                        PanelTextAction(
-                            title: isRunningTest ? "Testing…" : "Send a test",
-                            accessibilityLabel: isRunningTest ? String(localized: "Testing…") : String(localized: "Send a test"),
-                            action: runLiveTest
-                        )
-                        .disabled(isRunningTest)
-                    }
-                    if let text = testStatusText {
-                        Text(text)
-                            .panelFont(size: 10)
-                            .foregroundColor(testStatusColor)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            } else if let text = testStatusText {
-                Text(text)
-                    .panelFont(size: 10)
-                    .foregroundColor(testStatusColor)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            // With nothing to test (Codex alone), there is no test to skip.
-            let isDone = testCompleted || !testable
-            PanelTextAction(
-                title: isDone ? "Done" : "Skip test",
-                role: isDone ? .alive : .quiet,
-                accessibilityLabel: isDone ? String(localized: "Done") : String(localized: "Skip test"),
-                action: finishSetup
-            )
-            .keyboardShortcut(isDone ? KeyboardShortcut.defaultAction : nil)
-            .padding(.leading, 26 * panelScale)
-
-            Text("Click the notch any time, or open lazyNotch again from Spotlight.")
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.dimmedText)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 26 * panelScale)
-
-            if Self.showsNoShortcutHint(in: .standard) {
-                Text("No keyboard shortcut is set. You can set one in Settings › General.")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 26 * panelScale)
-            }
-        }
-    }
-
-    private var testStatusText: String? {
-        if isRunningTest { return String(localized: "Waiting for the event…") }
-        if let testOutcome { return SetupHookTest.message(for: testOutcome) }
-        return SetupHookTest.provider(toTest: connectedProviders) == nil && connectedCodex
-            ? SetupHookTest.message(for: .codexOnly) : nil
-    }
-
-    private var testStatusColor: Color {
-        switch testOutcome {
-        case .received: NightPalette.glowInk
-        case .couldNotRun, .noEvent: TerminalColors.red
-        case .codexOnly, nil: TerminalColors.secondaryText
-        }
-    }
-
-    /// One creature per connected agent: asleep until that agent's first real hook event lands.
-    private var connectedFlock: some View {
-        HStack(spacing: 12 * panelScale) {
-            ForEach(connectedProviders, id: \.self) { provider in
-                let awake = setup.isAwake(provider)
-                HStack(spacing: 6 * panelScale) {
-                    GlowPet(mood: awake ? .working : .asleep, size: 12 * panelScale, label: provider.displayName, mascotSlot: MascotSlot(provider))
-                    Text(verbatim: provider.displayName)
-                        .panelFont(size: 10, weight: .medium)
-                        .foregroundColor(awake ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: provider.displayName))
-                .accessibilityValue(awake ? String(localized: "Event received") : String(localized: "Waiting for its first event"))
-            }
-            Spacer(minLength: 0)
-        }
-    }
-
-    private func togglePreview(_ id: String, build: () -> SetupState.HookPreview) {
+    private func togglePreview(_ id: String) {
         withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
             if expandedPreviews.contains(id) {
                 expandedPreviews.remove(id)
             } else {
-                previews[id] = build()
+                previews[id] = preview(for: id)
                 expandedPreviews.insert(id)
             }
+        }
+    }
+
+    private func preview(for id: String) -> SetupState.HookPreview? {
+        switch id {
+        case "codex": return SetupState.codexPreview()
+        case "devin": return SetupState.devinPreview()
+        case "cursor": return SetupState.cursorPreview()
+        default:
+            return accountStore.accounts.first { "claude-\($0.key)" == id }
+                .map { SetupState.claudePreview(accountDirectory: $0.directory) }
         }
     }
 
     private func seedSelections(isRerun: Bool) {
         for account in accountStore.accounts where !accountStore.isExcluded(account) {
             if claudeSelections[account.key] == nil {
-                claudeSelections[account.key] = Self.initialSelection(isRerun: isRerun, firstRun: account.isDefault, current: account.isLazyNotchEnabled)
+                let isOn = Self.initialSelection(isRerun: isRerun, firstRun: account.isDefault, current: account.isLazyNotchEnabled)
+                claudeSelections[account.key] = isOn
+                if isOn { pinnedRows.insert("claude-\(account.key)") }
             }
         }
     }
@@ -533,6 +339,14 @@ struct SetupView: View {
     /// A re-run starts from what is connected now; first run starts from the defaults.
     static func initialSelection(isRerun: Bool, firstRun: Bool, current: Bool) -> Bool {
         isRerun ? current : firstRun
+    }
+
+    static func initialToggle(for provider: AgentProvider, isRerun: Bool, defaults: UserDefaults = .standard) -> Bool {
+        initialSelection(
+            isRerun: isRerun,
+            firstRun: !provider.capabilities.connectsOnRequest,
+            current: AppSettings.areHooksEnabled(for: provider, in: defaults)
+        )
     }
 
     private func applyConnect() {
@@ -544,6 +358,8 @@ struct SetupView: View {
                     if accountStore.setLazyNotchEnabled(true, for: account) {
                         anyClaudeEnabled = true
                     }
+                } else if Self.disconnects(isRerun: isRerun, isConnected: account.isLazyNotchEnabled, isOn: isOn) {
+                    accountStore.setLazyNotchEnabled(false, for: account)
                 }
             }
         }
@@ -557,6 +373,9 @@ struct SetupView: View {
             AppSettings.setHooksEnabled(installed, for: .codex)
             setup.connectedCodex = installed
         } else {
+            if shouldDisconnect(.codex, isAvailable: isCodexAvailable, isOn: codexEnabled) {
+                IntegrationCoordinator.shared.setHooksEnabled(false, for: .codex)
+            }
             AppSettings.setHooksEnabled(false, for: .codex)
             setup.connectedCodex = false
         }
@@ -565,13 +384,31 @@ struct SetupView: View {
             let status = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: .devin)
             AppSettings.setHooksEnabled(status == .installed, for: .devin)
         } else {
+            if shouldDisconnect(.devin, isAvailable: isDevinAvailable, isOn: devinEnabled) {
+                IntegrationCoordinator.shared.setHooksEnabled(false, for: .devin)
+            }
             AppSettings.setHooksEnabled(false, for: .devin)
+        }
+
+        if isCursorAvailable && cursorEnabled {
+            let status = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: .cursor)
+            AppSettings.setHooksEnabled(status == .installed, for: .cursor)
+        } else {
+            if shouldDisconnect(.cursor, isAvailable: isCursorAvailable, isOn: cursorEnabled) {
+                IntegrationCoordinator.shared.setHooksEnabled(false, for: .cursor)
+            }
+            AppSettings.setHooksEnabled(false, for: .cursor)
         }
 
         SetupState.completeSetup()
         setup.connectedProviders = AgentProvider.hooked.filter { AppSettings.areHooksEnabled(for: $0) }
         setup.listenForEvents()
         setup.didConnect = true
+        sendTest()
+    }
+
+    private func shouldDisconnect(_ provider: AgentProvider, isAvailable: Bool, isOn: Bool) -> Bool {
+        isAvailable && Self.disconnects(isRerun: isRerun, isConnected: AppSettings.areHooksEnabled(for: provider), isOn: isOn)
     }
 
     private func skipSetup() {
@@ -599,29 +436,31 @@ struct SetupView: View {
     }
 
     /// Runs the installed hook script with a real payload and waits for that event to arrive through the socket.
-    private func runLiveTest() {
-        guard !isRunningTest, let provider = SetupHookTest.provider(toTest: connectedProviders) else { return }
-        setup.listenForEvents()
-        let sessionId = SetupHookTest.sessionIdPrefix + UUID().uuidString
-        setup.testSessionId = sessionId
-        setup.testOutcome = nil
-        setup.isRunningTest = true
-
-        let payload = SetupHookTest.payload(
-            sessionId: sessionId,
-            cwd: FileManager.default.homeDirectoryForCurrentUser.path
-        )
-        guard let script = SetupHookTest.scriptURL(for: provider),
-              SetupHookTest.fire(script: script, payload: payload) else {
-            setup.isRunningTest = false
-            setup.testOutcome = .couldNotRun(provider)
-            return
-        }
-
+    /// Skipped while python3 is known to be missing: the script can't work, and the screen says how to fix that.
+    private func sendTest(recheckingPython: Bool = false) {
+        guard !setup.isRunningTest, let provider = SetupHookTest.provider(toTest: setup.connectedProviders) else { return }
         testTask?.cancel()
         testTask = Task { @MainActor in
+            guard await HookHealthService.shared.pythonAvailable(force: recheckingPython) != false, !Task.isCancelled else { return }
+            setup.listenForEvents()
+            let sessionId = SetupHookTest.sessionIdPrefix + UUID().uuidString
+            setup.testSessionId = sessionId
+            setup.testOutcome = nil
+            setup.isRunningTest = true
+
+            let payload = SetupHookTest.payload(
+                sessionId: sessionId,
+                cwd: FileManager.default.homeDirectoryForCurrentUser.path,
+                provider: provider
+            )
+            guard let script = SetupHookTest.scriptURL(for: provider),
+                  SetupHookTest.fire(script: script, payload: payload) else {
+                setup.isRunningTest = false
+                setup.testOutcome = .couldNotRun(provider)
+                return
+            }
             try? await Task.sleep(for: .seconds(SetupHookTest.timeoutSeconds))
-            guard !Task.isCancelled, isRunningTest else { return }
+            guard !Task.isCancelled, setup.isRunningTest else { return }
             HookHealthService.shared.refresh()
             let reason = HookHealthService.shared.statuses
                 .first { $0.provider == provider && $0.state.isBroken }?.state.reason
@@ -631,7 +470,6 @@ struct SetupView: View {
     }
 }
 
-/// One numbered step of the setup list: serif number, title, state, then its plain sentence and actions. No card.
 /// The switch row style for Setup: label on the left, the app's capsule switch on the right, the whole row is the target.
 private struct SetupRowToggleStyle: ToggleStyle {
     @Environment(\.panelScale) private var panelScale
@@ -651,37 +489,3 @@ private struct SetupRowToggleStyle: ToggleStyle {
         .accessibilityHidden(true)
     }
 }
-
-private struct SetupStep<Content: View>: View {
-    let number: Int
-    let title: LocalizedStringKey
-    let isDone: Bool
-    /// A step still ahead: its title is dimmed.
-    var isUpcoming = false
-    @ViewBuilder let content: Content
-    @Environment(\.panelScale) private var panelScale
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10 * panelScale) {
-            Text(number.formatted())
-                .panelFont(size: 16, weight: .semibold, design: .serif)
-                .foregroundColor(TerminalColors.secondaryText)
-                .frame(width: 16 * panelScale, alignment: .leading)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6 * panelScale) {
-                HStack(spacing: 8 * panelScale) {
-                    Text(title)
-                        .panelFont(size: 13, weight: .semibold)
-                        .foregroundColor(isUpcoming ? TerminalColors.dimmedText : TerminalColors.primaryText)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    Text(isDone ? "Done" : "To do")
-                        .panelFont(size: 10, weight: .medium)
-                        .foregroundColor(isDone ? TerminalColors.secondaryText : TerminalColors.dimmedText)
-                }
-                content
-            }
-        }
-    }
-}
-

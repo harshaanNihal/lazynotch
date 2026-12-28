@@ -163,11 +163,14 @@ final class EarReadoutController {
     @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private let panelManager: NotchPanelManager
     @ObservationIgnored private let anyoneWaiting: () -> Bool
+    @ObservationIgnored private let isQuiet: () -> Bool
 
     init(
         panelManager: NotchPanelManager = .shared,
-        anyoneWaiting: @escaping () -> Bool = { SessionStore.shared.sortedSessions.contains { $0.task == .waiting } }
+        anyoneWaiting: @escaping () -> Bool = { SessionStore.shared.sortedSessions.contains { $0.task == .waiting } },
+        isQuiet: @escaping () -> Bool = { CallQuiet.shared.isQuiet }
     ) {
+        self.isQuiet = isQuiet
         self.panelManager = panelManager
         self.anyoneWaiting = anyoneWaiting
     }
@@ -234,6 +237,8 @@ final class EarReadoutController {
     }
 
     private func apply(now: Date) {
+        // A readout is a name and words: none shows while quiet, the Settings preview included.
+        if isQuiet() { queue = EarQueue() }
         queue = queue.ticked(now: tickTime(now))
         if current != queue.current {
             showsAsk = false

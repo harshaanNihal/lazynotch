@@ -245,6 +245,14 @@ final class HookHealthNoteEventTests: XCTestCase {
         XCTAssertEqual(refreshes, 1, "only the broken provider's event refreshes")
     }
 
+    func testSetupsOwnTestEventIsNotAnEventFromTheAgent() {
+        let service = HookHealthService()
+        service.noteEvent(from: .codex, rawSessionId: SetupHookTest.sessionIdPrefix + "1")
+        XCTAssertNil(service.lastEventAtByProvider[.codex])
+        service.noteEvent(from: .codex, rawSessionId: "real-session")
+        XCTAssertNotNil(service.lastEventAtByProvider[.codex])
+    }
+
     func testDiagnosticsUseLatestEventTime() {
         let service = HookHealthService()
         service.setStatusesForTesting([item(.healthy)])

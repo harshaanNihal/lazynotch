@@ -4,6 +4,7 @@ nonisolated enum AgentProvider: String, Codable, CaseIterable, Hashable, Sendabl
     case claude
     case codex
     case devin
+    case cursor
     /// No hooks: usage and token counts come from the statusline relay's samples.
     case antigravity
 
@@ -13,6 +14,7 @@ nonisolated enum AgentProvider: String, Codable, CaseIterable, Hashable, Sendabl
         case .claude: ClaudeIntegration()
         case .codex: CodexIntegration()
         case .devin: DevinIntegration()
+        case .cursor: CursorIntegration()
         case .antigravity: AntigravityIntegration()
         }
     }

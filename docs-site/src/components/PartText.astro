@@ -1,0 +1,10 @@
+---
+// What one part does: beside the drawing when zoomed, and under its name in the plain list.
+import { PARTS } from '../look/parts';
+
+const p = PARTS[Astro.props.i as number];
+---
+
+{p.text.map((t) => <p set:html={t} />)}
+<h4>{p.head}</h4>
+<p set:html={p.note} />

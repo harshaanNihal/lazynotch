@@ -59,7 +59,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             LazyNotchStateMachine.shared.restoreSessions()
             SessionStore.shared.startPersisting()
         }
+        CallQuiet.shared.startWatching()
         startProviderServices()
+        if !CaptureMode.isOn { VersionCheck.shared.sync() }
         if !CaptureMode.isOn { HerdrService.shared.startPolling() }
         SectionServices.startEnabled()
         Extensions.activateEnabled()
@@ -178,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 NotificationCenter.default.post(name: .lazyNotchLaunchHookInstallDidFinish, object: nil)
             }
             integrationCoordinator.start { observation in
-                HookHealthService.shared.noteEvent(from: observation.sessionKey.provider)
+                HookHealthService.shared.noteEvent(from: observation.sessionKey.provider, rawSessionId: observation.sessionKey.rawSessionId)
                 LazyNotchStateMachine.shared.handleEvent(observation)
             }
             if CaptureMode.isOn {

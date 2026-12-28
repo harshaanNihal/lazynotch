@@ -58,7 +58,7 @@ nonisolated enum UsageMetrics {
             switch window.source {
             case .devin: dayLength
             case .claude, .codex: sessionLength
-            case .antigravity: nil
+            case .cursor, .antigravity: nil
             }
         }
         return paceFraction(resetDate: window.period.resetDate, length: length, now: now)

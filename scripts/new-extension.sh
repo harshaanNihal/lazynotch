@@ -66,7 +66,7 @@ def insert(file, pattern, addition):
     """Puts `addition` right after the pattern's first group."""
     match = re.search(pattern, texts[file], re.S)
     if not match:
-        fail(f"no insertion point in {file.relative_to(root.parent)}; follow site/docs/develop/extension.html by hand.")
+        fail(f"no insertion point in {file.relative_to(root.parent)}; follow docs-site/src/content/docs/develop/extension.md by hand.")
     texts[file] = texts[file][:match.end(1)] + addition + texts[file][match.end(1):]
 
 insert(id_file, r"(\n    case day,.*?)\n\n    var key", f"\n    case {ident}")
@@ -188,8 +188,8 @@ Still to do by hand:
        - "{name}"
        - "{summary}"
      Add any other string you put in a view too; no test notices one that is missing from the catalog.
-  2. Tab (optional): see "Add a tab" in site/docs/develop/extension.html.
-  3. Privacy: if it reads or sends anything, update site/docs/privacy.html and lazynotch/lazynotch/Views/PrivacySettingsView.swift.
-  4. Docs: add site/docs/extensions/<page>.html, and README.md if users will see the change.
+  2. Tab (optional): see "Add a tab" in docs-site/src/content/docs/develop/extension.md.
+  3. Privacy: if it reads or sends anything, update docs-site/src/content/docs/privacy.md and lazynotch/lazynotch/Views/PrivacySettingsView.swift.
+  4. Docs: add docs-site/src/content/docs/extensions/<page>.md (and its sidebar line in docs-site/astro.config.mjs), and README.md if users will see the change.
   5. Tests: scripts/test.sh all""")
 PY

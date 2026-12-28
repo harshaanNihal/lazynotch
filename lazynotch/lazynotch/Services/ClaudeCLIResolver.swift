@@ -88,10 +88,13 @@ nonisolated enum ClaudeCLIResolver {
     }
 
     static func resetTestingHooks() {
-        stateQueue.sync {
-            lockedTestHooks = TestHooks.live(commandTimeout: commandTimeout)
-            cachedUserAgent = nil
-            lastMissAt = nil
+        // Waits for a lookup in flight, which would otherwise store its answer after the reset.
+        userAgentResolutionLock.withLock {
+            stateQueue.sync {
+                lockedTestHooks = TestHooks.live(commandTimeout: commandTimeout)
+                cachedUserAgent = nil
+                lastMissAt = nil
+            }
         }
     }
 

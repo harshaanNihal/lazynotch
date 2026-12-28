@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>lazyNotch asks iTerm2 and Terminal to select the tab an agent runs in, and asks Music and Spotify which track is playing so it can show and control it. It never reads or types into your terminal.</string>
+	<string>lazyNotch asks iTerm2 and Terminal to select the tab an agent runs in, and asks Music and Spotify which track is playing so it can show and control it. These requests never read or type into your terminal.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>lazyNotch shows today's events in Day. It never changes your calendar.</string>
 	<key>NSDesktopFolderUsageDescription</key>
@@ -12,6 +12,8 @@
 	<string>lazyNotch shows recent screenshots in Screens when your screenshot folder is in Documents, and reads the git branch of agent projects kept there. It opens no other files.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
 	<string>lazyNotch shows recent screenshots in Screens when your screenshot folder is in Downloads, and reads the git branch of agent projects kept there. It opens no other files.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>lazyNotch listens only while you hold right Option for voice typing, and turns your speech into text on this Mac.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>lazyNotch shows, adds and completes your Reminders in Day.</string>
 </dict>

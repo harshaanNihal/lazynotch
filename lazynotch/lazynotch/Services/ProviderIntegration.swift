@@ -25,6 +25,8 @@ nonisolated struct ProviderCapabilities: Sendable, Equatable {
     var refreshesUsageOnTurnEnd = false      // Devin
     /// Some waits are seen without a hook: Codex's escalation requests in its transcript (`ConversationParser`).
     var waitsFromTranscript = false          // Codex
+    /// Nothing is written to the agent's config until the user switches it on. Others start on.
+    var connectsOnRequest = false            // Cursor
 
     /// One honest line on what the notch can do for this provider, shown under its row.
     var capabilityLine: String {

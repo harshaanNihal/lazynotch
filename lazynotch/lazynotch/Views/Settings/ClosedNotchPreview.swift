@@ -66,8 +66,13 @@ struct ClosedNotchPreview: View {
             needsYou: false,
             focusPhase: ExtensionID.day.isOn() ? FocusTimer.shared.phase : .idle,
             nowPlaying: ExtensionID.music.isOn() ? NowPlayingService.shared.current : nil,
-            settings: .init(showNowPlaying: showNowPlaying, showFocus: showFocus)
+            settings: Self.islandSettings(showNowPlaying: showNowPlaying, showFocus: showFocus, isQuiet: CallQuiet.shared.isQuiet)
         )
+    }
+
+    /// Appearance stays open while quiet, so the preview draws no song or its cover then.
+    static func islandSettings(showNowPlaying: Bool, showFocus: Bool, isQuiet: Bool) -> ClosedNotchMode.Settings {
+        .init(showNowPlaying: showNowPlaying && !isQuiet, showFocus: showFocus)
     }
 
     private var islandCaption: LocalizedStringKey? {

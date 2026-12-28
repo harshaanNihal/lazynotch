@@ -1,0 +1,152 @@
+---
+// The big drawing: a part zooms in with its text beside it. Below it, the same parts as a plain list.
+import { drawing, VIEW } from '../look/drawing';
+import { partLinks, PARTS } from '../look/parts';
+import PartText from './PartText.astro';
+import { getCollection } from 'astro:content';
+import { pages, slugOf } from '../look/site';
+
+const menu = pages(Astro.locals.starlightRoute.sidebar);
+const titles = new Map((await getCollection('docs')).map((e) => [e.id, e.data.title]));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// A page may be out of the menu, so existence is checked against the pages themselves.
+const link = (to: string) => {
+  const [slug, hash] = to.split('#');
+  if (!titles.has(slug)) throw new Error(`no page ${slug}`);
+  const label = hash ? 'How to answer' : (menu.find((l) => slugOf(l.href) === slug)?.label ?? titles.get(slug));
+  return { href: `${base}/${slug}.html${hash ? `#${hash}` : ''}`, label };
+};
+---
+
+<div class="parts not-content">
+  <div class="board">
+    <svg class="sheet" viewBox={VIEW} role="group" aria-label="A drawing of lazyNotch in eight parts" set:html={drawing()} />
+    {PARTS.map((p, i) => (
+      <article data-n={i + 1} hidden data-pagefind-ignore>
+        <button type="button" class="back">Whole drawing</button>
+        <h3 tabindex="-1">{p.title}</h3>
+        <PartText i={i} />
+        <h4>Pages about this part</h4>
+        <ul>{partLinks(i + 1).map((to) => <li><a href={link(to).href}>{link(to).label}</a></li>)}</ul>
+        <p class="turn">
+          {[(i + 7) % 8, (i + 1) % 8].map((j) => <button type="button" data-to={j + 1}>{j + 1}. {PARTS[j].title}</button>)}
+        </p>
+      </article>
+    ))}
+  </div>
+  <ol class="plain">
+    {PARTS.map((p, i) => (
+      <li id={`part-${i + 1}`}>
+        <h3>{p.title}</h3>
+        <div class="part-text"><PartText i={i} /></div>
+        <span>{partLinks(i + 1).map((to) => <a href={link(to).href}>{link(to).label}</a>)}</span>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<script>
+  import { VIEWS as views } from '../look/drawing';
+
+  const board = document.querySelector<HTMLElement>('.board')!;
+  const sheet = board.querySelector('svg')!;
+  const links = [...sheet.querySelectorAll<SVGAElement>('.part')];
+  const full = sheet.getAttribute('viewBox')!.split(' ').map(Number);
+  const wide = matchMedia('(min-width: 900px)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let view = full.slice(), frame = 0, open = 0;
+
+  function fly(to: number[]) {
+    cancelAnimationFrame(frame);
+    const from = view.slice(), t0 = performance.now();
+    const step = (t: number) => {
+      const k = still.matches ? 1 : Math.min(1, Math.max(0, (t - t0) / 720)), ease = 1 - (1 - k) ** 4;
+      view = from.map((v, i) => v + (to[i] - v) * ease);
+      sheet.setAttribute('viewBox', view.join(' '));
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    step(t0);
+  }
+
+  // Zoomed, focus sits on the open part's heading and the other parts leave the Tab order.
+  function draw(n: number) {
+    const prev = open;
+    const held = board.contains(document.activeElement) || document.activeElement === document.body;
+    open = n;
+    board.toggleAttribute('data-zoom', !!n);
+    links.forEach((a, i) => {
+      a.classList.toggle('on', i === n - 1);
+      if (n && i !== n - 1) a.setAttribute('tabindex', '-1');
+      else a.removeAttribute('tabindex');
+    });
+    board.querySelectorAll<HTMLElement>('article').forEach((a) => {
+      a.hidden = +a.dataset.n! !== n;
+      if (!a.hidden) a.scrollTop = 0;
+    });
+    fly(n ? views[n - 1] : full);
+    if (n) board.querySelector<HTMLElement>(`article[data-n="${n}"] h3`)!.focus({ preventScroll: true });
+    else if (prev && held) links[prev - 1].focus({ preventScroll: true });
+  }
+
+  const read = () => (wide.matches ? +(location.hash.match(/^#part-([1-8])$/)?.[1] ?? 0) : 0);
+  // Opening adds one history entry, moving between parts reuses it, and closing steps back out of it.
+  const go = (n: number) => {
+    const clean = location.pathname + location.search;
+    if (n && open) history.replaceState(history.state, '', `#part-${n}`);
+    else if (n) history.pushState({ part: true }, '', `#part-${n}`);
+    else if (history.state?.part) {
+      // Going back restores the old scroll position a frame later: stay where the reader is.
+      const y = scrollY;
+      addEventListener('popstate', () => requestAnimationFrame(() => scrollTo({ top: y, behavior: 'instant' })), { once: true });
+      history.back();
+    }
+    else history.replaceState(null, '', clean);
+    draw(n);
+    if (n) board.scrollIntoView({ block: 'nearest' });
+  };
+
+  links.forEach((a, i) =>
+    a.addEventListener('click', (e) => {
+      // Narrow screens follow the link down to the plain list.
+      if (!wide.matches) return;
+      e.preventDefault();
+      go(i + 1);
+    }),
+  );
+  board.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const turn = t.closest<HTMLElement>('[data-to]');
+    if (turn) go(+turn.dataset.to!);
+    else if (open && (t.closest('.back') || t === sheet)) go(0);
+  });
+  board.addEventListener('keydown', (e) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    // Up and down scroll the open panel, unless its heading has focus and there is nothing to scroll.
+    const panel = (e.target as Element).closest('article');
+    const scrolls = (e.key === 'ArrowUp' || e.key === 'ArrowDown') && panel &&
+      !((e.target as Element).matches('h3') && panel.scrollHeight <= panel.clientHeight);
+    if (!step || scrolls || !wide.matches) return;
+    const at = open || links.indexOf(document.activeElement as unknown as SVGAElement) + 1;
+    if (!at) return;
+    e.preventDefault();
+    const n = ((at - 1 + step + 8) % 8) + 1;
+    if (open) go(n);
+    else links[n - 1].focus({ preventScroll: true });
+  });
+  // Capture, so this sees the menu and search still open and leaves Esc to them.
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !open || document.querySelector('details.drop[open], dialog[open]')) return;
+    go(0);
+  }, true);
+
+  const fromAddress = () => {
+    draw(read());
+    if (open) board.scrollIntoView({ block: 'center' });
+  };
+  addEventListener('popstate', fromAddress);
+  addEventListener('hashchange', fromAddress);
+  wide.addEventListener('change', fromAddress);
+  // After load, so it wins over the browser's own jump to the list item.
+  if (document.readyState === 'complete') fromAddress();
+  else addEventListener('load', () => setTimeout(fromAddress));
+</script>

@@ -5,6 +5,8 @@ import Foundation
 /// existing readers and a downgrade to 0.25 still see the same value.
 nonisolated enum ExtensionID: String, CaseIterable, Sendable {
     case day, music, screens, rewrite, dispatch, spend, mascots, edgeGlow, agentTools, localServices
+    case voice
+    case shelf
 
     var key: String {
         switch self {
@@ -18,6 +20,8 @@ nonisolated enum ExtensionID: String, CaseIterable, Sendable {
         case .edgeGlow: "edgeGlowEnabled"
         case .agentTools: "agentToolsEnabled"
         case .localServices: "extension.localServices"
+        case .voice: "extension.voice"
+        case .shelf: "extension.shelf"
         }
     }
 

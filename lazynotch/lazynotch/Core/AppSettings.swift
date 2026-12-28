@@ -29,6 +29,7 @@ struct AppSettings {
     static let quietWhenTerminalFocusedKey = "quietWhenTerminalFocused"
     static let isHapticFeedbackEnabledKey = "isHapticFeedbackEnabled"
     static let liveEarsKey = "liveEars"
+    static let quietDuringCallsKey = "quietDuringCalls"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
     static let usePillOnNotchlessScreensKey = "usePillOnNotchlessScreens"
@@ -74,6 +75,8 @@ struct AppSettings {
     private static let claudeExtraUsageObservationKey = "claudeExtraUsageObservation"
     private static let lastUsedAgentProviderKey = "lastUsedAgentProvider"
     nonisolated private static let agentHooksDisabledProvidersKey = "agentHooksDisabledProviders"
+    /// Providers that start off (`connectsOnRequest`) keep the opposite list: the ones switched on.
+    nonisolated private static let agentHooksConnectedProvidersKey = "agentHooksConnectedProviders"
 
     private static let priorInstallMarkerKeys: [String] = [
         LegacyCleanup.completedKey,
@@ -104,17 +107,31 @@ struct AppSettings {
         claudeExtraUsageObservationKey,
         lastUsedAgentProviderKey,
         agentHooksDisabledProvidersKey,
+        agentHooksConnectedProvidersKey,
         ClaudeAccountStore.accountsWithLazyNotchKey,
         ClaudeAccountStore.preferencesKey,
         ClaudeAccountStore.excludedAccountsKey,
     ]
 
     nonisolated static func areHooksEnabled(for provider: AgentProvider, in defaults: UserDefaults = .standard) -> Bool {
+        if provider.capabilities.connectsOnRequest {
+            return (defaults.stringArray(forKey: agentHooksConnectedProvidersKey) ?? []).contains(provider.rawValue)
+        }
         let disabledProviders = defaults.stringArray(forKey: agentHooksDisabledProvidersKey) ?? []
         return !disabledProviders.contains(provider.rawValue)
     }
 
     nonisolated static func setHooksEnabled(_ enabled: Bool, for provider: AgentProvider, in defaults: UserDefaults = .standard) {
+        if provider.capabilities.connectsOnRequest {
+            var connected = Set(defaults.stringArray(forKey: agentHooksConnectedProvidersKey) ?? [])
+            if enabled {
+                connected.insert(provider.rawValue)
+            } else {
+                connected.remove(provider.rawValue)
+            }
+            defaults.set(connected.sorted(), forKey: agentHooksConnectedProvidersKey)
+            return
+        }
         var disabledProviders = Set(defaults.stringArray(forKey: agentHooksDisabledProvidersKey) ?? [])
         if enabled {
             disabledProviders.remove(provider.rawValue)
@@ -278,6 +295,7 @@ struct AppSettings {
             showGitBranchAndPullRequestKey: true,
             showHooklessAgentsKey: true,
             liveEarsKey: true,
+            quietDuringCallsKey: true,
             readHooklessAgentActivityKey: false,
             usePillOnNotchlessScreensKey: false,
             hideInFullscreenKey: false,

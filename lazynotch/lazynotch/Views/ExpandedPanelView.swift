@@ -321,6 +321,9 @@ struct ExpandedPanelView: View {
                             } else if auxPage == .ask {
                                 auxPageContent { AskView() }
                                     .transition(primaryContentTransition)
+                            } else if auxPage == .shelf {
+                                auxPageContent { Extensions.shelfPage }
+                                    .transition(primaryContentTransition)
                             } else if isShowingUsageDetail {
                                 usageDetailContent
                                     .transition(primaryContentTransition)
@@ -351,7 +354,7 @@ struct ExpandedPanelView: View {
                                             ClaudeUsageServices.shared.connectAndStartPolling()
                                         case .codex:
                                             CodexUsageService.shared.connectAndStartPolling()
-                                        case .devin, .antigravity:
+                                        case .devin, .cursor, .antigravity:
                                             break
                                         }
                                     },
@@ -423,6 +426,9 @@ struct ExpandedPanelView: View {
         }
         .onChange(of: showHooklessAgents) { _, shown in
             if !shown { nav.hooklessGone() }
+        }
+        .onChange(of: selectedHooklessTarget?.agentKind, initial: true) { _, kind in
+            sessionStore.openHooklessAgent = kind
         }
         .onChange(of: selectedHooklessTarget) { _, target in
             if target == nil { nav.hooklessGone() }
@@ -720,7 +726,7 @@ struct ExpandedPanelView: View {
         contextSession: SessionData?,
         lastUsedProvider: AgentProvider
     ) -> AgentProvider {
-        requestedProvider ?? contextSession?.provider ?? lastUsedProvider
+        requestedProvider ?? contextSession.flatMap { $0.provider.integration.usage == nil ? nil : $0.provider } ?? lastUsedProvider
     }
 
     static func runningHelpersHeaderText(count: Int, bundle: Bundle = .main) -> String {

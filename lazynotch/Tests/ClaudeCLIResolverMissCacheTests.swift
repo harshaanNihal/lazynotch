@@ -25,5 +25,20 @@ final class ClaudeCLIResolverMissCacheTests: XCTestCase {
         XCTAssertNil(ClaudeCLIResolver.resolveUserAgent(now: start.addingTimeInterval(ClaudeCLIResolver.missRetryInterval + 1)))
         XCTAssertGreaterThan(probes.withLock { $0 }, afterFirst)
     }
-}
 
+    /// The app's own lookup may still be running when a test starts; its late answer must not reach that test.
+    func testResetWaitsForALookupInFlight() {
+        let started = DispatchSemaphore(value: 0)
+        ClaudeCLIResolver.testHooks = .init(
+            environment: { ["SHELL": "/mock/zsh"] },
+            isExecutableFile: { _ in true },
+            runProcess: { _, _, _ in started.signal(); Thread.sleep(forTimeInterval: 0.3); return "9.9.9" })
+        DispatchQueue.global().async { _ = ClaudeCLIResolver.resolveUserAgent() }
+        XCTAssertEqual(started.wait(timeout: .now() + 5), .success)
+
+        ClaudeCLIResolver.resetTestingHooks()
+        ClaudeCLIResolver.testHooks = .init(environment: { [:] }, isExecutableFile: { _ in false }, runProcess: { _, _, _ in nil })
+
+        XCTAssertNil(ClaudeCLIResolver.resolveUserAgent())
+    }
+}

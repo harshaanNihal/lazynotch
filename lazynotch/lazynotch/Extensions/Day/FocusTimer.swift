@@ -373,7 +373,7 @@ final class FocusTimer {
         phase = .idle
         customDuration = nil
         recordSession(start: startTime, end: currentTime, kind: kind)
-        NSSound(named: "Glass")?.play()
+        SoundService.shared.playFocusChime()
         switch kind {
         case .focus:
             lastFocusCompletedAt = currentTime

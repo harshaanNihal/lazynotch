@@ -13,6 +13,8 @@ final class SessionStore {
     private(set) var sessions: [ProviderSessionKey: SessionData] = [:]
     private(set) var selectedSessionKey: ProviderSessionKey?
     private(set) var selectedAt: Date?
+    /// The hookless agent whose screen is open in the panel, by name; nil when none is.
+    var openHooklessAgent: String?
     private var displaySessionNumbersById: [String: Int] = [:]
     private(set) var dependencies = SessionStoreDependencies.live
     private var refreshGenerations: [RefreshKey: Int] = [:]
@@ -818,7 +820,8 @@ final class SessionStore {
 #endif
 
     fileprivate static func persistLastUsedProvider(_ provider: AgentProvider) {
-        if AppSettings.lastUsedAgentProvider != provider {
+        // The usage ring follows this, so a provider with no usage to show never takes it.
+        if provider.integration.usage != nil, AppSettings.lastUsedAgentProvider != provider {
             AppSettings.lastUsedAgentProvider = provider
         }
     }

@@ -103,7 +103,7 @@ private func fallbackObservation(
     case .claude: envelope.claudeProcessId
     case .codex: envelope.codexProcessId
     case .devin: envelope.devinProcessId
-    case .antigravity: nil
+    case .cursor, .antigravity: nil
     }
     return .fromHook(
         envelope,
@@ -145,7 +145,7 @@ extension AgentObservation {
     var userPromptImageAttachments: [UserPromptImageAttachment]? { prompt?.imageAttachments }
     var toolCall: ToolCall? { kind.toolCall }
     var tool: String? { toolCall?.name }
-    var lastAssistantMessage: String? { if case .turnEnded(let reply, _) = kind { reply?.text } else { nil } }
+    var lastAssistantMessage: String? { if case .turnEnded(let reply, _, _) = kind { reply?.text } else { nil } }
     var hookEvent: NormalizedAgentEvent? { kind.hookEvent }
 }
 

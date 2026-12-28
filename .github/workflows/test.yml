@@ -7,12 +7,14 @@ on:
       - "docs/**"
       - "**/*.md"
       - "site/**"
+      - "docs-site/**"
   push:
     branches: [main, planner]
     paths-ignore:
       - "docs/**"
       - "**/*.md"
       - "site/**"
+      - "docs-site/**"
   workflow_dispatch:
 
 concurrency:
