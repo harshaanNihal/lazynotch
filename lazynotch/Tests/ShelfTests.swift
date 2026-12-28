@@ -218,6 +218,24 @@ final class ShelfStoreTests: XCTestCase {
         try save("band-given.png", ShelfBandView(model: kept), size: band)
         try save("tab.png", ShelfView(store: store).padding(12).background(Color.black), size: CGSize(width: 440, height: 220))
         try save("tab-empty.png", ShelfView(store: ShelfStore(file: URL(fileURLWithPath: "/nonexistent/shelf.json"))).padding(12).background(Color.black), size: CGSize(width: 440, height: 90))
+        // On cards: many files with long names, and a saved list that was only half readable.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let list = folder.appendingPathComponent("shelf.json")
+        try Data("[{}]".utf8).write(to: list)
+        let full = ShelfStore(file: list)
+        let files = ["Invoice.pdf", "a-very-long-screen-recording-name-from-today.mov", "Header.png", "fonts.zip", "notes.txt", "data.csv", "logo.svg", "plan.md", "b.pdf"]
+            .map { folder.appendingPathComponent($0) }
+        try files.forEach { try Data().write(to: $0) }
+        full.add(files)
+        let original = ThemeStore.shared.snapshot
+        defer { ThemeStore.shared.restore(original) }
+        for size in PanelSize.allCases {
+            ThemeStore.shared.size = size
+            try save("cards-\(size.rawValue).png", ShelfView(store: full).padding(14).environment(\.cardPage, CardPage(height: 380))
+                .frame(maxHeight: .infinity, alignment: .top), size: CGSize(width: size.width, height: 420))
+        }
     }
 }
 

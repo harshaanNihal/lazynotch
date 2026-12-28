@@ -7,44 +7,77 @@ struct ShelfView: View {
     /// What a tile last had to say: a missing file, or how a send went.
     @State private var notes: [ShelfItem.ID: String] = [:]
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         // Read here, so the menus follow agents starting and finishing work.
         let agents = store.items.isEmpty ? [] : ShelfActions.restingAgents()
-        return VStack(alignment: .leading, spacing: 10 * panelScale) {
-            HStack(alignment: .lastTextBaseline, spacing: 12 * panelScale) {
-                PanelHeadline(Self.headline(count: store.items.count))
-                Spacer(minLength: 0)
-                PanelTextAction(title: "Add files…", role: .quiet, size: .small, action: chooseFiles)
-                if !store.items.isEmpty {
-                    PanelTextAction(title: "Clear", role: .quiet, size: .small) { store.clear() }
-                }
-            }
-            if store.couldNotReadList {
-                Text("Couldn't read all of the saved list. The old file is kept.")
-                    .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.secondaryText)
-            }
-            if store.items.isEmpty {
-                Text("Drag a file to the notch to keep it here.")
-                    .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.secondaryText)
-            } else {
-                ScrollView(showsIndicators: false) {
-                    LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), spacing: 12 * panelScale, alignment: .top), count: 4),
-                        alignment: .leading,
-                        spacing: 12 * panelScale
-                    ) {
-                        ForEach(store.items) { tile($0, agents: agents) }
+        return Group {
+            if cardPage == nil {
+                VStack(alignment: .leading, spacing: 10 * panelScale) {
+                    header
+                    if store.couldNotReadList { unreadNote }
+                    if store.items.isEmpty {
+                        emptyHint
+                    } else {
+                        ScrollView(showsIndicators: false) {
+                            grid(Array(repeating: GridItem(.flexible(), spacing: 12 * panelScale, alignment: .top), count: 4), agents: agents)
+                        }
                     }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                CardSplit(hasSide: store.couldNotReadList) {
+                    VStack(alignment: .leading, spacing: 10 * panelScale) {
+                        header
+                        if store.items.isEmpty {
+                            emptyHint
+                        } else {
+                            // As many columns as keep a tile's four actions apart.
+                            grid([GridItem(.adaptive(minimum: 100 * panelScale), spacing: 8 * panelScale, alignment: .top)], agents: agents)
+                        }
+                    }
+                } side: {
+                    unreadNote.fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .dropDestination(for: URL.self) { urls, _ in store.add(urls) > 0 }
         .onAppear { notes = store.quietProblems() }
+    }
+
+    private var header: some View {
+        HStack(alignment: .lastTextBaseline, spacing: 12 * panelScale) {
+            if cardPage == nil {
+                PanelHeadline(Self.headline(count: store.items.count))
+            } else {
+                Text(Self.headline(count: store.items.count)).cardHeadline()
+            }
+            Spacer(minLength: 0)
+            PanelTextAction(title: "Add files…", role: .quiet, size: .small, action: chooseFiles)
+            if !store.items.isEmpty {
+                PanelTextAction(title: "Clear", role: .quiet, size: .small) { store.clear() }
+            }
+        }
+    }
+
+    private var unreadNote: some View {
+        Text("Couldn't read all of the saved list. The old file is kept.")
+            .panelFont(size: 11)
+            .foregroundColor(TerminalColors.secondaryText)
+    }
+
+    private var emptyHint: some View {
+        Text("Drag a file to the notch to keep it here.")
+            .panelFont(size: 11)
+            .foregroundColor(TerminalColors.secondaryText)
+    }
+
+    private func grid(_ columns: [GridItem], agents: [FlockMember]) -> some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 12 * panelScale) {
+            ForEach(store.items) { tile($0, agents: agents) }
+        }
     }
 
     static func headline(count: Int) -> String {
@@ -85,25 +118,19 @@ struct ShelfView: View {
                 guard let url = url(of: item) else { return NSItemProvider() }
                 return NSItemProvider(object: url as NSURL)
             }
-            HStack(spacing: 8 * panelScale) {
-                Button { airDrop(item) } label: { Image(systemName: "dot.radiowaves.left.and.right") }
+            HStack(spacing: cardPage == nil ? 8 * panelScale : 0) {
+                Button { airDrop(item) } label: { actionIcon("dot.radiowaves.left.and.right") }
                     .help(String(localized: "AirDrop"))
                     .accessibilityLabel(String(localized: "AirDrop \(item.name)"))
-                Menu {
-                    if agents.isEmpty { Text("No agent can take it now") }
-                    ForEach(agents) { agent in
-                        Button(agent.title) { give(item, to: agent) }
-                    }
-                } label: { Image(systemName: "paperplane") }
-                    .menuStyle(.borderlessButton)
+                giveMenu(item, agents: agents)
                     .menuIndicator(.hidden)
                     .fixedSize()
                     .help(String(localized: "Give to an agent"))
                     .accessibilityLabel(String(localized: "Give \(item.name) to an agent"))
-                Button { copy(item) } label: { Image(systemName: "doc.on.doc") }
+                Button { copy(item) } label: { actionIcon("doc.on.doc") }
                     .help(String(localized: "Copy"))
                     .accessibilityLabel(String(localized: "Copy \(item.name)"))
-                Button { store.remove(item) } label: { Image(systemName: "xmark") }
+                Button { store.remove(item) } label: { actionIcon("xmark") }
                     .help(String(localized: "Remove from the Shelf"))
                     .accessibilityLabel(String(localized: "Remove \(item.name)"))
             }
@@ -111,6 +138,24 @@ struct ShelfView: View {
             .panelIcon(size: 11, weight: .medium)
             .foregroundColor(TerminalColors.secondaryText)
         }
+    }
+
+    /// On cards each action gets a 24 pt target of its own.
+    private func actionIcon(_ name: String) -> some View {
+        let side = cardPage == nil ? nil : 24 * panelScale
+        return Image(systemName: name).frame(width: side, height: side).contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private func giveMenu(_ item: ShelfItem, agents: [FlockMember]) -> some View {
+        let menu = Menu {
+            if agents.isEmpty { Text("No agent can take it now") }
+            ForEach(agents) { agent in
+                Button(agent.title) { give(item, to: agent) }
+            }
+        } label: { actionIcon("paperplane") }
+        // A borderless menu ignores its label's frame.
+        if cardPage == nil { menu.menuStyle(.borderlessButton) } else { menu.menuStyle(.button) }
     }
 
     /// The file behind a tile, looked up because the user asked for it; a problem is written on the tile.
