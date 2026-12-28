@@ -11,6 +11,7 @@ struct AskView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A saved request flying from its bubble into the chip row.
     @State private var flight: ChipFlight?
+    @Environment(\.cardPage) private var cardPage
 
     private struct ChipFlight {
         let title: String
@@ -28,7 +29,47 @@ struct AskView: View {
         canDispatch && (store.isAgentMode || !showRewrite)
     }
 
-    var body: some View {
+    /// A conversation keeps its own scroll view, so on cards it takes the full height.
+    private var hasThread: Bool {
+        if case .failed = store.phase { return true }
+        return !store.turns.isEmpty || store.pendingRequest != nil
+    }
+
+    private var hasSide: Bool {
+        isAgentLine || (showRewrite && !ClipboardHistory.shared.entries.isEmpty)
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        if cardPage != nil {
+            CardSplit(fills: hasThread && !isAgentLine, hasSide: hasSide) {
+                VStack(alignment: .leading, spacing: 8 * panelScale) {
+                    masthead
+                    composer
+                    if showRewrite && !isAgentLine {
+                        AskSourceCard(store: store)
+                        AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
+                        if hasThread {
+                            AskThread(store: store, onSaveChip: saveChip)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        }
+                    }
+                }
+            } side: {
+                if isAgentLine {
+                    DispatchControls(part: .choices)
+                } else {
+                    AskClipboardHistoryList(store: store, scrolls: hasThread)
+                }
+            }
+            // The card arrangement is rebuilt when the side comes or goes, which drops focus.
+            .onChange(of: hasSide) { focusInstruction() }
+        } else {
+            classicPage
+        }
+    }
+
+    private var classicPage: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
             masthead
             // The one prompt line sits right under the headline in both modes, so switching Text and Agent never moves it.
@@ -43,6 +84,10 @@ struct AskView: View {
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    var body: some View {
+        page
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isAgentLine)
         .onAppear {
             if showRewrite {
@@ -69,7 +114,7 @@ struct AskView: View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             instructionField
             if isAgentLine {
-                DispatchControls()
+                DispatchControls(part: cardPage == nil ? .all : .action)
                     .padding(.top, 4 * panelScale)
             } else if let note = store.commandNote {
                 Text(note)
@@ -91,7 +136,12 @@ struct AskView: View {
     private var masthead: some View {
         HStack(alignment: .lastTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
-                PanelHeadline(isAgentLine ? String(localized: "Dispatch an agent") : String(localized: "Rewrite the clipboard"))
+                let title = isAgentLine ? String(localized: "Dispatch an agent") : String(localized: "Rewrite the clipboard")
+                if cardPage == nil {
+                    PanelHeadline(title)
+                } else {
+                    Text(title).askCardHeadline().fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
             // Hidden, not removed, when only one mode exists: the row keeps its height, so the prompt line stays put.
@@ -170,8 +220,13 @@ struct AskView: View {
     private var instructionField: some View {
         // One field whose text is Rewrite's instruction or Dispatch's task, so switching keeps focus and the caret.
         let text = isAgentLine ? $dispatch.task : $store.instruction
+        let onCard = cardPage != nil
+        // On a card the task gets a roomy box.
+        let isRoomy = onCard && isAgentLine
         return HStack(alignment: .firstTextBaseline, spacing: 6 * panelScale) {
-            if isAgentLine {
+            if isRoomy {
+                EmptyView()
+            } else if isAgentLine {
                 agentToken
             } else {
                 Image(systemName: "sparkles")
@@ -192,7 +247,7 @@ struct AskView: View {
                         Text(placeholder)
                             .panelFont(size: 12)
                             .foregroundColor(TerminalColors.dimmedText)
-                            .lineLimit(1)
+                            .lineLimit(onCard ? 3 : 1)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
@@ -202,11 +257,12 @@ struct AskView: View {
                 .onSubmit(isAgentLine ? dispatch.send : store.runCustom)
 
         }
-        .padding(.horizontal, 8 * panelScale)
-        .padding(.vertical, 6 * panelScale)
-        .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(NightPalette.well))
-        // The well reaches 8pt past the text edge, so the text still lands on the page's grid line.
-        .padding(.horizontal, -8 * panelScale)
+        .padding(.horizontal, (onCard ? 12 : 8) * panelScale)
+        .padding(.vertical, (onCard ? 10 : 6) * panelScale)
+        .frame(maxWidth: .infinity, minHeight: isRoomy ? 92 * panelScale : nil, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .onTapGesture { isInstructionFocused = true }
+        .modifier(PromptWell(onCard: onCard))
     }
 
     /// `> agent` in the alive ink, leading the line in agent mode. Plain text: the Rewrite/Dispatch switch is the one control.
@@ -219,6 +275,22 @@ struct AskView: View {
     private func setAgentMode(_ on: Bool) {
         store.isAgentMode = on
         focusInstruction()
+    }
+}
+
+private struct PromptWell: ViewModifier {
+    let onCard: Bool
+    @Environment(\.panelScale) private var panelScale
+
+    func body(content: Content) -> some View {
+        if onCard {
+            content.askSink(radius: 12)
+        } else {
+            content
+                .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(NightPalette.well))
+                // The well reaches 8pt past the text edge, so the text still lands on the page's grid line.
+                .padding(.horizontal, -8 * panelScale)
+        }
     }
 }
 
@@ -365,22 +437,40 @@ private struct AskFlowLayout: Layout {
 private struct AskClipboardHistoryList: View {
     @Environment(\.panelScale) private var panelScale
     let store: AskStore
+    /// False on a card as tall as its content: the page does the scrolling.
+    var scrolls = true
     private let history = ClipboardHistory.shared
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         if !history.entries.isEmpty {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
-                PanelKickerLine(head: String(localized: "Recent clipboard"), detail: history.entries.count == 1 ? nil : " · ⌘1–\(min(history.entries.count, 9))")
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 2 * panelScale) {
-                        ForEach(Array(history.entries.enumerated()), id: \.offset) { index, entry in
-                            AskHistoryRow(number: index + 1, text: entry) { store.setSource(entry) }
-                        }
-                    }
+                let shortcuts = "⌘1–\(min(history.entries.count, 9))"
+                if cardPage == nil {
+                    PanelKickerLine(head: String(localized: "Recent clipboard"), detail: history.entries.count == 1 ? nil : " · " + shortcuts)
+                } else {
+                    Text("Recent clipboard")
+                        .panelFont(size: 13, weight: .semibold)
+                        .foregroundColor(ThemeStore.shared.resolved.palette.inkPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
                 }
-                .scrollIndicators(.automatic)
-                // The hover pills reach past the page inset; each row's text stays on it.
-                .padding(.horizontal, -10 * panelScale)
+                if scrolls {
+                    ScrollView { rows }
+                        .scrollIndicators(.automatic)
+                        // The hover pills reach past the page inset; each row's text stays on it.
+                        .padding(.horizontal, -10 * panelScale)
+                } else {
+                    rows.padding(.horizontal, -10 * panelScale)
+                }
+            }
+        }
+    }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
+            ForEach(Array(history.entries.enumerated()), id: \.offset) { index, entry in
+                AskHistoryRow(number: index + 1, text: entry) { store.setSource(entry) }
             }
         }
     }
@@ -392,6 +482,7 @@ private struct AskHistoryRow: View {
     let text: String
     let action: () -> Void
     @State private var isHovered = false
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         Button(action: action) {
@@ -407,7 +498,7 @@ private struct AskHistoryRow: View {
             }
             .padding(.horizontal, 10 * panelScale)
             .padding(.vertical, 5 * panelScale)
-            .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(isHovered ? NightPalette.well : .clear))
+            .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(isHovered ? (cardPage == nil ? NightPalette.well : askCardLift) : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -605,6 +696,7 @@ private struct AskRequestBubble: View {
     @State private var frame = CGRect.zero
     @FocusState private var isNameFocused: Bool
     @FocusState private var isBubbleFocused: Bool
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4 * panelScale) {
@@ -638,7 +730,7 @@ private struct AskRequestBubble: View {
                     .onExitCommand { isNaming = false }
                     .padding(.horizontal, 6 * panelScale)
                     .frame(width: 150 * panelScale, height: 24 * panelScale)
-                    .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(NightPalette.well))
+                    .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(cardPage == nil ? NightPalette.well : askCardLift))
             }
         }
         .onHover { isHovered = $0 }
