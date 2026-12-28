@@ -6,7 +6,7 @@ next: false
 
 The changes you can see, newest first.
 
-## Next release {#next-release}
+## 0.34.0 {#v0-34-0}
 
 - **Hide while a video plays in fullscreen**, off by default: the notch stays in other fullscreen apps.
 
