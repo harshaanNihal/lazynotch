@@ -36,7 +36,9 @@ struct AskView: View {
     }
 
     private var hasSide: Bool {
-        isAgentLine || (showRewrite && !ClipboardHistory.shared.entries.isEmpty)
+        // Stacked under a full-height conversation the list would nest two scroll views, and classic hides it then too.
+        isAgentLine || (showRewrite && !ClipboardHistory.shared.entries.isEmpty
+            && !(hasThread && ThemeStore.shared.resolved.size.sideWidth == nil))
     }
 
     @ViewBuilder
@@ -259,10 +261,7 @@ struct AskView: View {
         }
         .padding(.horizontal, (onCard ? 12 : 8) * panelScale)
         .padding(.vertical, (onCard ? 10 : 6) * panelScale)
-        .frame(maxWidth: .infinity, minHeight: isRoomy ? 92 * panelScale : nil, alignment: .topLeading)
-        .contentShape(Rectangle())
-        .onTapGesture { isInstructionFocused = true }
-        .modifier(PromptWell(onCard: onCard))
+        .modifier(PromptWell(onCard: onCard, isRoomy: isRoomy) { isInstructionFocused = true })
     }
 
     /// `> agent` in the alive ink, leading the line in agent mode. Plain text: the Rewrite/Dispatch switch is the one control.
@@ -280,11 +279,17 @@ struct AskView: View {
 
 private struct PromptWell: ViewModifier {
     let onCard: Bool
+    let isRoomy: Bool
+    let focus: () -> Void
     @Environment(\.panelScale) private var panelScale
 
     func body(content: Content) -> some View {
         if onCard {
-            content.askSink(radius: 12)
+            content
+                .frame(maxWidth: .infinity, minHeight: isRoomy ? 92 * panelScale : nil, alignment: .topLeading)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: focus)
+                .askSink(radius: 12 * panelScale)
         } else {
             content
                 .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(NightPalette.well))
