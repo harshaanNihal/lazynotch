@@ -12,6 +12,11 @@ struct MascotView: View {
     var color: Color = .white
     /// The colour of their eyes and screen.
     var eye: Color = .black
+    var thinking = false
+    /// A drop of sweat on the crab.
+    var sweating = false
+    /// What a face wears; other kinds ignore it.
+    var accessory: MascotAccessory? = MascotSettings.shared.accessory
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -37,6 +42,13 @@ struct MascotView: View {
             ferris
         case .bot, .owl:
             drawn
+        case .faceOrb, .faceCat, .faceDog, .faceHamster:
+            MascotFaceView(
+                kind: kind, mood: mood, look: MascotFaceArt.look(mood: mood, emotion: emotion, thinking: thinking),
+                size: size, still: held || isAnimationPaused || mood == .asleep, accessory: accessory
+            )
+        case .crab:
+            crab
         }
     }
 
@@ -55,8 +67,14 @@ struct MascotView: View {
     /// (63 rows against the 40-row idle body), so callers reserve this much headroom.
     static func overhang(
         kind: MascotKind, mood: PetMood, size: CGFloat,
-        emotion: MascotEmotion.Kind = .neutral, compacting: Bool = false
+        emotion: MascotEmotion.Kind = .neutral, compacting: Bool = false,
+        accessory: MascotAccessory? = MascotSettings.shared.accessory
     ) -> CGFloat {
+        if kind.isFace {
+            let s = size * MascotFaceArt.bodyScale
+            // The body centre sits half a body above the bottom edge of the square.
+            return max(0, MascotFaceArt.extent(kind, wearing: accessory).up * s + s / 2 - size)
+        }
         guard let family = kind.upstreamFamily,
               let key = MascotSheets.upstreamKey(family: family, task: task(mood: mood, compacting: compacting), emotion: emotion),
               let sheet = MascotSheets.sheet(forKey: key),
@@ -140,6 +158,24 @@ struct MascotView: View {
         .opacity(mood == .asleep ? 0.72 : 1)
     }
 
+    // MARK: Crab
+
+    private var crab: some View {
+        let fps = MascotCrab.fps(mood: mood, thinking: thinking)
+        let still = held || isAnimationPaused || mood == .asleep
+        return TimelineView(.animation(minimumInterval: 1 / fps, paused: still)) { context in
+            let frame = still ? 0 : Int(context.date.timeIntervalSinceReferenceDate * fps)
+            Canvas { gc, canvas in
+                MascotCrab.draw(
+                    gc, canvas: canvas, size: size,
+                    pose: MascotCrab.pose(mood: mood, emotion: emotion, thinking: thinking, frame: frame),
+                    sweating: sweating && mood != .asleep, color: color, eye: eye
+                )
+            }
+            .frame(width: size * 2, height: size * 2)
+        }
+    }
+
     // MARK: Bot and Owl
 
     private var drawn: some View {
@@ -194,12 +230,13 @@ extension MascotView {
     /// A mascot in the mood colours of `palette`, on the closed-notch band when `onBand`.
     init(
         kind: MascotKind, mood: PetMood, size: CGFloat, emotion: MascotEmotion.Kind, compacting: Bool,
-        palette: ThemePalette, onBand: Bool
+        palette: ThemePalette, onBand: Bool, thinking: Bool = false, sweating: Bool = false
     ) {
         self.init(
             kind: kind, mood: mood, size: size, emotion: emotion, compacting: compacting,
             color: onBand ? mood.bandColor(in: palette) : mood.color(in: palette),
-            eye: onBand ? palette.bandOnAccent : palette.onAccent
+            eye: onBand ? palette.bandOnAccent : palette.onAccent,
+            thinking: thinking, sweating: sweating
         )
     }
 }

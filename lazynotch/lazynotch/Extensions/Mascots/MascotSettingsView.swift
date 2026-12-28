@@ -4,6 +4,7 @@ import SwiftUI
 struct MascotSettingsView: View {
     private var settings: MascotSettings { .shared }
     @State private var expanded: MascotSlot?
+    @State private var accessoryExpanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -27,8 +28,36 @@ struct MascotSettingsView: View {
                     if expanded == slot { picker(for: slot) }
                 }
             }
+            if let face = settings.chosenFace { accessoryPicker(wornBy: face) }
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: expanded)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: accessoryExpanded)
+    }
+
+    private func accessoryPicker(wornBy face: MascotKind) -> some View {
+        let options: [MascotAccessory?] = [nil] + MascotAccessory.allCases
+        return VStack(alignment: .leading, spacing: 0) {
+            SettingsPickerHeader(
+                icon: "crown", title: "Accessory",
+                value: settings.accessory?.displayName ?? String(localized: "None"),
+                isExpanded: accessoryExpanded
+            ) {
+                accessoryExpanded.toggle()
+            }
+            if accessoryExpanded {
+                SettingsPicker(rowCount: options.count) {
+                    ForEach(options, id: \.self) { accessory in
+                        option(
+                            name: accessory?.displayName ?? String(localized: "None"),
+                            isSelected: settings.accessory == accessory,
+                            preview: MascotView(kind: face, mood: .working, size: 15, color: NightPalette.glowInk, eye: NightPalette.ground, accessory: accessory)
+                        ) {
+                            settings.setAccessory(accessory)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// The slot's current creature, shown in the icon column in place of a pawprint every row shares.

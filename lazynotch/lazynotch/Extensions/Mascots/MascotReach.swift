@@ -5,7 +5,9 @@ extension MascotView {
     /// It is the widest the kind ever draws, in any mood, so the roll call and the ear's growth stay put as the mood changes.
     /// Measured on the shipped sheets: the Claude, Codex and Devin art fills nearly the whole 64pt frame (29 to 32 half-width),
     /// which the frame maps to 12pt at size 15. Bot and Owl are drawn 20 units across, exactly the square.
-    static func spread(kind: MascotKind, size: CGFloat) -> CGFloat {
+    static func spread(
+        kind: MascotKind, size: CGFloat, accessory: MascotAccessory? = MascotSettings.shared.accessory
+    ) -> CGFloat {
         let keys: [String]
         switch kind {
         case .claude, .codex, .devin:
@@ -24,7 +26,9 @@ extension MascotView {
             }
             let widest: CGFloat = widths.max() ?? size
             return max(0, (widest - size) / 2)
-        case .bot, .owl: return 0
+        case .bot, .owl, .crab: return 0
+        case .faceOrb, .faceCat, .faceDog, .faceHamster:
+            return max(0, MascotFaceArt.extent(kind, wearing: accessory).side * size * MascotFaceArt.bodyScale - size / 2)
         }
         let sheets = keys.compactMap { MascotSheets.all[$0] }
         let widths: [CGFloat] = sheets.map { sheet -> CGFloat in
@@ -39,6 +43,6 @@ extension MascotSettings {
     /// The spread of the creature an ear shows for `provider`, zero for the theme's own creature.
     func earSpread(provider: AgentProvider?, size: CGFloat) -> CGFloat {
         guard case .mascot(let kind) = choice(for: provider.map(MascotSlot.init), inNotch: true) else { return 0 }
-        return MascotView.spread(kind: kind, size: size)
+        return MascotView.spread(kind: kind, size: size, accessory: accessory)
     }
 }

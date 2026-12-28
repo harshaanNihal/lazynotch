@@ -4,6 +4,8 @@ import Observation
 /// One drawable mascot. Everything under `Extensions/Mascots/` is self-contained so it can become an add-on later.
 enum MascotKind: String, CaseIterable, Identifiable, Sendable {
     case claude, codex, devin, gopherPixel, gopher2bit, ferris, bot, owl
+    case faceOrb, faceCat, faceDog, faceHamster
+    case crab
 
     var id: String { rawValue }
 
@@ -17,6 +19,11 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
         case .ferris: String(localized: "Ferris the crab")
         case .bot: String(localized: "Bot")
         case .owl: String(localized: "Owl")
+        case .faceOrb: String(localized: "Orb")
+        case .faceCat: String(localized: "Cat")
+        case .faceDog: String(localized: "Dog")
+        case .faceHamster: String(localized: "Hamster")
+        case .crab: String(localized: "Crab")
         }
     }
 
@@ -27,6 +34,13 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
         case .codex: "codex"
         case .devin: "devin"
         default: nil
+        }
+    }
+
+    var isFace: Bool {
+        switch self {
+        case .faceOrb, .faceCat, .faceDog, .faceHamster: true
+        default: false
         }
     }
 
@@ -120,6 +134,8 @@ extension AppSettings {
     /// Raw `MascotKind`, or `themeCreatureChoice`; absent means the provider's own mascot.
     static func mascotChoiceKey(for slot: MascotSlot) -> String { "mascot.\(slot.rawValue)" }
     static let themeCreatureChoice = "theme"
+    /// Raw `MascotAccessory`; absent means none.
+    static let mascotAccessoryKey = "mascotAccessory"
 }
 
 /// The Appearance › Mascots settings. Observable so a creature redraws the moment the choice changes.
@@ -132,11 +148,13 @@ final class MascotSettings {
     private(set) var enabled: Bool
     private(set) var inNotch: Bool
     private(set) var choices: [MascotSlot: String]
+    private(set) var accessory: MascotAccessory?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         enabled = Self.isEnabled(in: defaults)
         inNotch = defaults.bool(forKey: AppSettings.mascotsInNotchKey)
+        accessory = defaults.string(forKey: AppSettings.mascotAccessoryKey).flatMap(MascotAccessory.init)
         choices = Dictionary(uniqueKeysWithValues: MascotSlot.allCases.compactMap { slot in
             defaults.string(forKey: AppSettings.mascotChoiceKey(for: slot)).map { (slot, $0) }
         })
@@ -159,6 +177,18 @@ final class MascotSettings {
     func setChoice(_ choice: MascotChoice, for slot: MascotSlot) {
         choices[slot] = choice.rawValue
         defaults.set(choice.rawValue, forKey: AppSettings.mascotChoiceKey(for: slot))
+    }
+
+    func setAccessory(_ value: MascotAccessory?) {
+        accessory = value
+        defaults.set(value?.rawValue, forKey: AppSettings.mascotAccessoryKey)
+    }
+
+    /// The first face some slot wears; nil when no slot draws a face.
+    var chosenFace: MascotKind? {
+        MascotSlot.allCases.lazy.compactMap { slot in
+            if case .mascot(let kind) = self.choice(for: slot), kind.isFace { kind } else { nil }
+        }.first
     }
 
     /// What a creature of this slot draws; `.theme` when the slot is unknown or mascots are off.
