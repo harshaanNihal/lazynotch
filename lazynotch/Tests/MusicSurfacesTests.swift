@@ -100,4 +100,54 @@ final class MusicSurfacesTests: XCTestCase {
         XCTAssertEqual(frames.keyTimes, frames.keyTimes.sorted())
         XCTAssertEqual(frames.values[0], frames.values[1])
     }
+
+    func testScrubberTintFallsBackWhereTheCardHidesIt() {
+        XCTAssertEqual(MusicView.scrubberTint(.white, on: [.black], fallback: .red), .white)
+        XCTAssertEqual(MusicView.scrubberTint(.white, on: [.black, Color(white: 0.9)], fallback: .red), .red)
+    }
+
+    /// Pictures of the player on cards, for a person to look at, only when `TEST_RUNNER_MUSIC_PICTURES=<dir>` asks.
+    @MainActor
+    func testCardPictures() async throws {
+        guard let out = ProcessInfo.processInfo.environment["MUSIC_PICTURES"] else { throw XCTSkip("MUSIC_PICTURES not set") }
+        let before = ThemeStore.shared.snapshot
+        defer { ThemeStore.shared.restore(before) }
+        let suite = "music-pictures"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let lrc = "[00:40.00]Streetlights blur\n[01:00.00]Radio low, the road is free\n[01:10.00]Night drive, nowhere to be\n[01:20.00]Windows down"
+        for (state, hasLyrics, switches) in [("lyrics", true, false), ("lyrics-switch", true, true), ("switch", false, true), ("alone", false, false)] {
+            let backends: [(NowPlayingSource, NowPlayingBackend)] = switches
+                ? [(.mediaRemote, SampleNowPlayingBackend()), (.appleScript, SampleNowPlayingBackend())]
+                : [(.sample, SampleNowPlayingBackend())]
+            let service = NowPlayingService(backends: backends, defaults: defaults)
+            service.prefer(switches ? .appleScript : nil)
+            let lyrics = LyricsService(fetch: { _ in hasLyrics ? LRC.parse(lrc) : [] }, isEnabled: { true })
+            for theme in ["night", "swiss-signal", "prism", "sticker", "clawdius"] {
+                ThemeStore.shared.apply(ThemeSelection(packId: theme, overrides: ThemeOverrides()))
+                for size in PanelSize.allCases {
+                    ThemeStore.shared.size = size
+                    let view = MusicView(service: service, lyrics: lyrics)
+                        .padding(14)
+                        .frame(width: size.width)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .background(ThemeStore.shared.resolved.palette.ground)
+                        .environment(\.cardPage, CardPage(height: 380))
+                    let host = NSHostingView(rootView: view)
+                    let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: size.width, height: 600), styleMask: .borderless, backing: .buffered, defer: false)
+                    window.isReleasedWhenClosed = false
+                    window.contentView = host
+                    window.orderBack(nil)
+                    defer { window.close() }
+                    try await Task.sleep(for: .milliseconds(500))
+                    window.setContentSize(host.fittingSize)
+                    try await Task.sleep(for: .milliseconds(100))
+                    let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+                    host.cacheDisplay(in: host.bounds, to: rep)
+                    try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+                        .write(to: URL(fileURLWithPath: out).appendingPathComponent("\(theme)-\(size.rawValue)-\(state).png"))
+                }
+            }
+        }
+    }
 }

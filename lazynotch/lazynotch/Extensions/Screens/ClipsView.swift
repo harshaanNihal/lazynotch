@@ -10,6 +10,7 @@ struct ClipsView: View {
     @AppStorage(AppSettings.clipsLayoutKey) private var layoutRaw = ClipsLayout.list.rawValue
     @AppStorage(ClipsView.usedKey) private var hasUsedClips = false
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
     @State private var lastHidden: Clip?
     @State private var undoTask: Task<Void, Never>?
 
@@ -46,17 +47,13 @@ struct ClipsView: View {
         return total > 0 ? String(localized: "No screens today") : String(localized: "No screens yet")
     }
 
-    var body: some View {
+    private var classic: some View {
         VStack(alignment: .leading, spacing: 10 * panelScale) {
             masthead
             if store.clips.isEmpty {
                 emptyState
             } else {
-                if !hasUsedClips {
-                    Text("Click to copy · drag onto an agent or into a terminal")
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.secondaryText)
-                }
+                if !hasUsedClips { hint }
                 ScrollView(showsIndicators: false) {
                     Group {
                         if layout == .grid {
@@ -83,6 +80,43 @@ struct ClipsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// The latest capture large on the main card; the earlier ones small beside it.
+    private var cards: some View {
+        CardSplit(hasSide: store.clips.count > 1) {
+            VStack(alignment: .leading, spacing: 10 * panelScale) {
+                masthead
+                if store.clips.isEmpty {
+                    emptyState
+                } else {
+                    clipTiles(Array(store.clips.prefix(1)), card: .hero)
+                    if !hasUsedClips { hint }
+                }
+            }
+        } side: {
+            VStack(alignment: .leading, spacing: 9 * panelScale) {
+                Text("Earlier")
+                    .panelFont(size: 13, weight: .semibold)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .accessibilityAddTraits(.isHeader)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 58 * panelScale), spacing: 8 * panelScale)], spacing: 8 * panelScale) {
+                    clipTiles(Array(store.clips.dropFirst()), card: .thumb)
+                }
+            }
+        }
+    }
+
+    private var hint: some View {
+        Text("Click to copy · drag onto an agent or into a terminal")
+            .panelFont(size: 10)
+            .foregroundColor(TerminalColors.secondaryText)
+    }
+
+    var body: some View {
+        Group {
+            if cardPage == nil { classic } else { cards }
+        }
         .onAppear {
             store.restartIfFolderChanged()
             store.isPageVisible = true
@@ -134,11 +168,12 @@ struct ClipsView: View {
         return groups
     }
 
-    private func clipTiles(_ clips: [Clip]) -> some View {
+    private func clipTiles(_ clips: [Clip], card: ClipRow.Card? = nil) -> some View {
         ForEach(clips) { clip in
             ClipRow(
                 clip: clip,
-                layout: layout,
+                layout: card == nil ? layout : .list,
+                card: card,
                 targets: targets,
                 isFocused: focusedClipURL == clip.url,
                 quickLook: quickLook,
@@ -162,7 +197,12 @@ struct ClipsView: View {
     private var masthead: some View {
         HStack(alignment: .lastTextBaseline) {
             TimelineView(.periodic(from: .now, by: 60)) { context in
-                PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: context.date), problem: store.folderProblem))
+                let title = Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: context.date), problem: store.folderProblem)
+                if cardPage == nil {
+                    PanelHeadline(title)
+                } else {
+                    Text(title).cardHeadline()
+                }
             }
             Spacer(minLength: 0)
             if let clip = lastHidden {
@@ -173,7 +213,8 @@ struct ClipsView: View {
                 }
                 .padding(.trailing, 8 * panelScale)
             }
-            if !store.clips.isEmpty {
+            // On cards the arrangement is fixed, so there is no layout to switch.
+            if cardPage == nil, !store.clips.isEmpty {
                 QuietTabs(
                     items: [
                         QuietTabItem(id: ClipsLayout.grid, title: String(localized: "Grid")),
@@ -248,12 +289,24 @@ enum ClipThumbnailCache {
 }
 
 private struct ClipRow: View {
+    /// The row's two shapes on cards.
+    enum Card { case hero, thumb }
+
     private static let listAspectRatio: CGFloat = 140 / 88
     private static let gridAspectRatio: CGFloat = 16 / 10
+    /// Close to a screen's own shape where the height allows it; flatter at the others, so what is under it stays in view.
+    private static var heroAspectRatio: CGFloat {
+        switch ThemeStore.shared.resolved.size {
+        case .normal: 16 / 7.6
+        case .expanded: 16 / 10
+        case .large: 16 / 8
+        }
+    }
     private static let ageFormatter = RelativeDateTimeFormatter()
 
     let clip: Clip
     let layout: ClipsLayout
+    var card: Card? = nil
     /// Handed down once by the page, so a row never builds the creature roster itself.
     let targets: [FlockMember]
     let isFocused: Bool
@@ -342,7 +395,32 @@ private struct ClipRow: View {
 
     @ViewBuilder
     private var content: some View {
-        if layout == .grid { gridTile } else { listRow }
+        switch card {
+        case .hero: heroTile
+        case .thumb: preview
+        case nil: if layout == .grid { gridTile } else { listRow }
+        }
+    }
+
+    private var heroTile: some View {
+        VStack(alignment: .leading, spacing: 8 * panelScale) {
+            preview
+            HStack(spacing: 8 * panelScale) {
+                Text(verbatim: clip.name)
+                    .panelMachineText()
+                    .foregroundColor(TerminalColors.primaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    Text(verbatim: ClipStore.relativeTime(from: clip.createdAt, to: context.date))
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .fixedSize()
+                }
+            }
+            actions.frame(minHeight: 24 * panelScale)
+        }
     }
 
     private var listRow: some View {
@@ -403,14 +481,15 @@ private struct ClipRow: View {
     }
 
     private func loadThumbnail() async {
-        if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL) {
+        // A small one cached by a list or grid would be soft as the large picture.
+        if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL), card != .hero || max(cached.size.width, cached.size.height) > 300 * panelScale {
             thumbnail = cached
             isDark = ClipThumbnailCache.luminance.object(forKey: clip.url as NSURL).map { $0.doubleValue < ClipThumbnailCache.darkThreshold } ?? false
             return
         }
         let request = QLThumbnailGenerator.Request(
             fileAt: clip.url,
-            size: CGSize(width: 240 * panelScale, height: 150 * panelScale),
+            size: CGSize(width: (card == .hero ? 560 : 240) * panelScale, height: (card == .hero ? 350 : 150) * panelScale),
             scale: NSScreen.main?.backingScaleFactor ?? 2,
             representationTypes: .thumbnail
         )
@@ -428,7 +507,7 @@ private struct ClipRow: View {
     private var preview: some View {
         let shape = RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous)
         return Color.clear
-            .aspectRatio(layout == .grid ? Self.gridAspectRatio : Self.listAspectRatio, contentMode: .fit)
+            .aspectRatio(card == .hero ? Self.heroAspectRatio : card == .thumb || layout == .grid ? Self.gridAspectRatio : Self.listAspectRatio, contentMode: .fit)
             .overlay {
                 if let thumbnail {
                     Image(nsImage: thumbnail)

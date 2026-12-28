@@ -204,3 +204,12 @@ struct ScrollFadeEdges: Equatable {
         bottom = geo.contentOffset.y + geo.containerSize.height < geo.contentSize.height + geo.contentInsets.bottom - bottomClearance - 1
     }
 }
+
+extension View {
+    /// A card's one headline: 18 pt semibold, in the theme's headline face.
+    func cardHeadline() -> some View {
+        panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif)
+            .foregroundColor(TerminalColors.primaryText)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
