@@ -11,6 +11,10 @@ struct PlannerNotesView: View {
     @State private var ticks: [NotesTaskTick] = []
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardPage) private var cardPage
+
+    /// On two-column cards the word count and key hints have their own card.
+    private var hasSide: Bool { cardPage != nil && ThemeStore.shared.resolved.size.sideWidth != nil }
 
     /// The card bleeds this far past the page inset, so it keeps its wide footprint while its text stays on the page's left edge.
     private var cardBleed: CGFloat { 10 * panelScale }
@@ -23,9 +27,35 @@ struct PlannerNotesView: View {
     var body: some View {
         let linked = PlannerNotes.linkedLines(in: notes.text, links: notes.taskLinks)
         let resolved = ThemeStore.shared.resolved
-        VStack(spacing: 10 * panelScale) {
-            DayMasthead { PanelHeadline(String(localized: "Notes")) }
-            notesCard(linked: linked, resolved: resolved)
+        Group {
+            if cardPage == nil {
+                VStack(spacing: 10 * panelScale) {
+                    DayMasthead { PanelHeadline(String(localized: "Notes")) }
+                    notesCard(linked: linked, resolved: resolved)
+                }
+            } else {
+                CardSplit(fills: true, hasSide: hasSide) {
+                    VStack(spacing: 10 * panelScale) {
+                        DayCardHead(title: String(localized: "Notes"))
+                        notesCard(linked: linked, resolved: resolved)
+                        if !hasSide {
+                            wordCount.panelFont(size: 10).foregroundColor(TerminalColors.secondaryText)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, cardBleed)
+                        }
+                    }
+                } side: {
+                    VStack(alignment: .leading, spacing: 8 * panelScale) {
+                        wordCount.panelFont(size: 13, weight: .semibold).foregroundColor(TerminalColors.primaryText)
+                            .accessibilityAddTraits(.isHeader)
+                        if notes.isEditable, let hint = availableHint(separator: "\n") {
+                            notesHint(hint)
+                                .lineSpacing(4 * panelScale)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
         }
         .onChange(of: notes.text) { _, _ in
                 failedHint = nil
@@ -71,7 +101,14 @@ struct PlannerNotesView: View {
                 .padding(.bottom, 6 * panelScale)
         }
             .background(RoundedRectangle(cornerRadius: themedRadius(6)).fill(TerminalColors.subtleBackground))
-            .padding(.horizontal, -cardBleed)
+            // The classic page bleeds into its inset; a card has its own padding.
+            .padding(.horizontal, cardPage == nil ? -cardBleed : 0)
+    }
+
+    private var wordCount: Text {
+        let count = PlannerNotes.wordCount(in: notes.text)
+        return Text(String(localized: "\(count) words", comment: "Notes kicker: live word count, pluralised by count"))
+            .monospacedDigit()
     }
 
     @ViewBuilder
@@ -84,20 +121,23 @@ struct PlannerNotesView: View {
             notesErrorHint(status)
         } else if let failedHint {
             notesErrorHint(failedHint)
-        } else if ExtensionID.dispatch.isOn(),
-                  DispatchBackend.current != nil {
-            notesHint(hintText(canSend: true))
-        } else if store.remindersAccess == .granted {
-            notesHint(hintText(canSend: false))
+        } else if !hasSide, let hint = availableHint(separator: " · ") {
+            notesHint(hint)
         }
     }
 
+    private func availableHint(separator: String) -> String? {
+        if ExtensionID.dispatch.isOn(), DispatchBackend.current != nil { return hintText(canSend: true, separator: separator) }
+        if store.remindersAccess == .granted { return hintText(canSend: false, separator: separator) }
+        return nil
+    }
+
     /// Both key hints live here so they stay visible once typing starts; each shows only when its feature is available.
-    private func hintText(canSend: Bool) -> String {
+    private func hintText(canSend: Bool, separator: String) -> String {
         var parts: [String] = []
         if store.remindersAccess == .granted { parts.append(String(localized: "⌘↩ makes a task")) }
         if canSend { parts.append(String(localized: "⇧⌘↩ sends to an agent")) }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: separator)
     }
 
     /// Quiet on purpose: the notes file is untouched, so nothing is lost; it just can't be edited here.
