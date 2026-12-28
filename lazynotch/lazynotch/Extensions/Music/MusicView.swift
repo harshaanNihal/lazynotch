@@ -9,7 +9,9 @@ struct MusicView: View {
     private static let backdropBleed: CGFloat = 48
     private static let pausedBackdropOpacity = 0.55
 
-    private let service = NowPlayingService.shared
+    var service: NowPlayingService = .shared
+    var lyrics: LyricsService = .shared
+    @Environment(\.cardPage) private var cardPage
     @Environment(\.panelScale) private var panelScale
     @Environment(\.isAnimationPaused) private var isAnimationPaused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,18 +24,24 @@ struct MusicView: View {
         let tone = Self.backdropTone()
         Group {
             if let snapshot {
-                playerContent(snapshot)
-                    .background(alignment: .top) { backdropView(isPlaying: snapshot.isPlaying) }
-            } else {
+                if cardPage == nil {
+                    playerContent(snapshot)
+                        .background(alignment: .top) { backdropView(isPlaying: snapshot.isPlaying) }
+                } else {
+                    playerCards(snapshot)
+                }
+            } else if cardPage == nil {
                 emptyState
+            } else {
+                CardSplit(hasSide: false) { emptyState } side: { EmptyView() }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: cardPage == nil ? .infinity : nil, alignment: .leading)
         .task(id: (snapshot.map { "\($0.trackKey)|\($0.artworkData?.count ?? 0)" } ?? "") + tone.key) {
-            guard let snapshot else { backdrop = nil; return }
+            guard cardPage == nil, let snapshot else { backdrop = nil; return }
             backdrop = await ArtworkCache.shared.backdrop(for: snapshot, tone: tone)
         }
-        .task(id: snapshot?.trackKey) { await LyricsService.shared.load(snapshot) }
+        .task(id: snapshot?.trackKey) { await lyrics.load(snapshot) }
         .onAppear { service.retain() }
         .onDisappear { service.release() }
         .onChange(of: service.current?.trackKey) { _, _ in
@@ -71,10 +79,9 @@ struct MusicView: View {
     /// for an instrumental gap. A fixed height, so a long line never moves the sources line.
     @ViewBuilder
     private func lyricsBlock(_ snapshot: NowPlayingSnapshot) -> some View {
-        let lines = LyricsService.shared.lines(for: snapshot)
+        let lines = lyrics.lines(for: snapshot)
         if !lines.isEmpty {
-            TimelineView(.animation(minimumInterval: 0.25, paused: !snapshot.isPlaying || isAnimationPaused)) { context in
-                let index = snapshot.elapsed(at: context.date).flatMap { LRC.currentIndex(in: lines, at: $0) }
+            lyricTimeline(snapshot, lines: lines) { index in
                 let current = index.map { lines[$0].text } ?? ""
                 let next = lines[(index.map { $0 + 1 } ?? 0)...].first { !$0.text.isEmpty }?.text ?? ""
                 ZStack(alignment: .topLeading) {
@@ -95,11 +102,142 @@ struct MusicView: View {
                 }
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: index)
                 .frame(maxWidth: .infinity, minHeight: 62 * panelScale, maxHeight: 62 * panelScale, alignment: .topLeading)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(String(localized: "Lyrics"))
-                .accessibilityValue(current)
             }
         }
+    }
+
+    /// Redraws its content as the song moves; VoiceOver hears the line being sung.
+    private func lyricTimeline(_ snapshot: NowPlayingSnapshot, lines: [LyricLine], @ViewBuilder content: @escaping (Int?) -> some View) -> some View {
+        TimelineView(.animation(minimumInterval: 0.25, paused: !snapshot.isPlaying || isAnimationPaused)) { context in
+            let index = snapshot.elapsed(at: context.date).flatMap { LRC.currentIndex(in: lines, at: $0) }
+            content(index)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Lyrics"))
+                .accessibilityValue(index.map { lines[$0].text } ?? "")
+        }
+    }
+
+    // MARK: - Cards
+
+    private static let cardArtSize: CGFloat = 112
+
+    /// The track on the main card; beside it the lyrics, else where else to listen from, else nothing.
+    private func playerCards(_ snapshot: NowPlayingSnapshot) -> some View {
+        let lines = lyrics.lines(for: snapshot)
+        let target = Self.switchTarget(sources: service.sources, current: service.currentSource, preferred: service.preferred, playerName: Self.runningPlayerName())
+        let app = Self.sourceName(for: snapshot)
+        let theme = ThemeStore.shared.resolved
+        let tint = Self.scrubberTint(
+            IslandTint.color(for: snapshot, fallback: TerminalColors.secondaryText),
+            on: theme.material.grounds(theme.palette, isLight: theme.colorScheme == .light), fallback: TerminalColors.secondaryText
+        )
+        // The side card names the app when it has nothing else to head it with.
+        let artistLine = [snapshot.artist, lines.isEmpty && target != nil ? "" : app ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        return CardSplit(hasSide: !lines.isEmpty || target != nil) {
+            VStack(alignment: .leading, spacing: 14 * panelScale) {
+                HStack(spacing: 16 * panelScale) {
+                    artworkView(snapshot, side: Self.cardArtSize)
+                    VStack(alignment: .leading, spacing: 3 * panelScale) {
+                        Text(snapshot.title)
+                            .cardHeadline()
+                            .lineLimit(2)
+                        if !artistLine.isEmpty {
+                            Text(verbatim: artistLine)
+                                .panelFont(size: 13)
+                                .foregroundColor(TerminalColors.secondaryText)
+                                .lineLimit(1)
+                        }
+                        cardTransport(isPlaying: snapshot.isPlaying)
+                            .padding(.top, 6 * panelScale)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                scrubberAndTimes(snapshot, tint: tint)
+            }
+        } side: {
+            VStack(alignment: .leading, spacing: 10 * panelScale) {
+                if !lines.isEmpty { lyricsCard(snapshot, lines: lines) }
+                if let target {
+                    if lines.isEmpty, let app {
+                        Text("Playing in \(app)")
+                            .panelFont(size: 13, weight: .semibold)
+                            .foregroundColor(TerminalColors.primaryText)
+                    }
+                    switchAction(target)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The line before, the one being sung and the two after. Every line keeps its room, so the panel never changes
+    /// height as the song moves.
+    private func lyricsCard(_ snapshot: NowPlayingSnapshot, lines: [LyricLine]) -> some View {
+        lyricTimeline(snapshot, lines: lines) { index in
+            let text = { (offset: Int) -> String in
+                let at = (index ?? -1) + offset
+                return lines.indices.contains(at) ? lines[at].text : ""
+            }
+            let line = { (offset: Int) in
+                Text(verbatim: text(offset).isEmpty ? " " : text(offset))
+                    .panelFont(size: 12)
+                    .foregroundColor(offset == 2 ? TerminalColors.dimmedText : TerminalColors.secondaryText)
+                    .lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: 8 * panelScale) {
+                line(-1)
+                Text(verbatim: text(0).isEmpty ? " " : text(0))
+                    .panelFont(size: 15, weight: .semibold)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .lineLimit(2, reservesSpace: true)
+                    // An instrumental gap.
+                    .overlay(alignment: .topLeading) {
+                        if text(0).isEmpty {
+                            Image(systemName: "music.note")
+                                .panelIcon(size: 13, weight: .medium)
+                                .foregroundColor(TerminalColors.dimmedText)
+                        }
+                    }
+                line(1)
+                line(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: index)
+        }
+    }
+
+    private func cardTransport(isPlaying: Bool) -> some View {
+        HStack(spacing: 6 * panelScale) {
+            transportButton("backward.fill", label: String(localized: "Previous track")) { service.send(.previous) }
+            transportButton(isPlaying ? "pause.fill" : "play.fill", label: isPlaying ? String(localized: "Pause") : String(localized: "Play"), isMain: true) {
+                service.send(.togglePlayPause)
+            }
+            .keyboardShortcut(.space, modifiers: [])
+            transportButton("forward.fill", label: String(localized: "Next track")) { service.send(.next) }
+        }
+        // The first symbol, not its hit area, lines up with the title.
+        .padding(.leading, -9 * panelScale)
+    }
+
+    private func transportButton(_ icon: String, label: String, isMain: Bool = false, action: @escaping () -> Void) -> some View {
+        let palette = ThemeStore.shared.resolved.palette
+        let side = (isMain ? 36 : 30) * panelScale
+        return Button(action: action) {
+            Image(systemName: icon)
+                .panelIcon(size: 14, weight: .semibold)
+                .foregroundColor(isMain ? palette.well : palette.inkPrimary)
+                .frame(width: side, height: side)
+                .background { if isMain { Circle().fill(palette.inkPrimary) } }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
+    /// The artwork's colour where it shows on the card, else a plain ink.
+    static func scrubberTint(_ tint: Color, on grounds: [Color], fallback: Color) -> Color {
+        grounds.allSatisfy { ThemePalette.contrastRatio(tint, $0) >= 3 } ? tint : fallback
     }
 
     /// A blurred, toned copy of the cover behind the top of the page, made once per track. Paused, it dims.
@@ -118,8 +256,8 @@ struct MusicView: View {
         }
     }
 
-    private func artworkView(_ snapshot: NowPlayingSnapshot) -> some View {
-        let size = Self.artSize * panelScale
+    private func artworkView(_ snapshot: NowPlayingSnapshot, side: CGFloat = MusicView.artSize) -> some View {
+        let size = side * panelScale
         let radius = themedRadius(10 * panelScale)
         return ZStack {
             if let image = ArtworkCache.shared.image(for: snapshot, points: size) {
@@ -320,19 +458,23 @@ struct MusicView: View {
                         .truncationMode(.tail)
                 }
 
-                PanelTextAction(
-                    title: target.title,
-                    role: .quiet,
-                    size: .regular,
-                    accessibilityLabel: target.accessibilityLabel,
-                    action: { service.prefer(target.source) }
-                )
-                .frame(minHeight: 24 * panelScale)
+                switchAction(target)
 
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .contain)
         }
+    }
+
+    private func switchAction(_ target: SwitchTarget) -> some View {
+        PanelTextAction(
+            title: target.title,
+            role: .quiet,
+            size: .regular,
+            accessibilityLabel: target.accessibilityLabel,
+            action: { service.prefer(target.source) }
+        )
+        .frame(minHeight: 24 * panelScale)
     }
 
     private var emptyState: some View {
@@ -373,9 +515,10 @@ struct MusicView: View {
                 }
             }
             .padding(.horizontal, 12 * panelScale)
+            .padding(.vertical, cardPage == nil ? 0 : 18 * panelScale)
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: cardPage == nil ? .infinity : nil)
     }
 
     // MARK: - Pure helpers
@@ -439,5 +582,14 @@ struct MusicView: View {
             }
         }
         return nil
+    }
+}
+
+extension View {
+    /// A card's one headline: 18 pt semibold, in the theme's headline face.
+    func cardHeadline() -> some View {
+        panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif)
+            .foregroundColor(TerminalColors.primaryText)
+            .accessibilityAddTraits(.isHeader)
     }
 }
