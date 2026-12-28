@@ -1,0 +1,157 @@
+import AppKit
+import SwiftUI
+import XCTest
+@testable import lazynotch
+
+/// Offscreen checks of the drawn mascots. Set `TEST_RUNNER_MASCOT_SHEETS=<absolute dir>` to also write contact sheets.
+@MainActor
+final class MascotDrawingTests: XCTestCase {
+    static let faces: [MascotKind] = [.faceOrb, .faceCat, .faceDog, .faceHamster]
+    static let new = faces
+    static let moods: [PetMood] = [.needsYou, .working, .idle, .asleep]
+    static let looks: [MascotFaceArt.Look] = [.needsYou, .working, .idle, .asleep, .done, .error, .thinking]
+
+    /// The opaque pixels' bounds, in points.
+    private func bounds(_ view: some View, scale: CGFloat) throws -> CGRect {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = scale
+        let image = try XCTUnwrap(renderer.cgImage)
+        let w = image.width, h = image.height
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        let context = try XCTUnwrap(CGContext(
+            data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var minX = w, minY = h, maxX = -1, maxY = -1
+        for y in 0..<h {
+            for x in 0..<w where pixels[(y * w + x) * 4 + 3] > 24 {
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        guard maxX >= 0 else { return .null }
+        return CGRect(x: CGFloat(minX) / scale, y: CGFloat(minY) / scale,
+                      width: CGFloat(maxX - minX + 1) / scale, height: CGFloat(maxY - minY + 1) / scale)
+    }
+
+    private func held(_ kind: MascotKind, _ mood: PetMood, size: CGFloat = 22, emotion: MascotEmotion.Kind = .neutral) -> some View {
+        MascotView(kind: kind, mood: mood, size: size, emotion: emotion, color: .green, eye: .black)
+            .frame(width: size * 3, height: size * 3)
+            .environment(\.isAnimationPaused, true)
+    }
+
+    private func png(_ view: some View) throws -> Data {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        return try XCTUnwrap(NSBitmapImageRep(cgImage: XCTUnwrap(renderer.cgImage)).representation(using: .png, properties: [:]))
+    }
+
+    func testEveryNewKindHasALabelAndDrawsInEveryMood() throws {
+        for kind in Self.new {
+            XCTAssertFalse(kind.displayName.isEmpty)
+            XCTAssertEqual(MascotChoice(rawValue: kind.rawValue), .mascot(kind))
+            for mood in Self.moods {
+                XCTAssertFalse(try bounds(held(kind, mood), scale: 2).isNull, "\(kind) \(mood) draws nothing")
+            }
+        }
+    }
+
+    func testExistingKindsKeepTheirRawValuesAndReach() {
+        XCTAssertEqual(MascotKind.allCases.prefix(8).map(\.rawValue), ["claude", "codex", "devin", "gopherPixel", "gopher2bit", "ferris", "bot", "owl"])
+        for kind in [MascotKind.bot, .owl] {
+            XCTAssertEqual(MascotView.spread(kind: kind, size: 15), 0)
+            XCTAssertEqual(MascotView.overhang(kind: kind, mood: .needsYou, size: 15), 0)
+        }
+    }
+
+    func testStillFrameIsTheSameAtTwoTimes() throws {
+        for kind in Self.new {
+            for mood in Self.moods {
+                let first = try png(held(kind, mood))
+                Thread.sleep(forTimeInterval: 0.12)
+                XCTAssertEqual(first, try png(held(kind, mood)), "\(kind) \(mood)")
+            }
+        }
+    }
+
+    func testEmotionsOnlyChangeAnIdleFace() {
+        XCTAssertEqual(MascotFaceArt.look(mood: .idle, emotion: .elated, thinking: false), .done)
+        XCTAssertEqual(MascotFaceArt.look(mood: .idle, emotion: .sob, thinking: false), .error)
+        XCTAssertEqual(MascotFaceArt.look(mood: .working, emotion: .sob, thinking: false), .working)
+        XCTAssertEqual(MascotFaceArt.look(mood: .needsYou, emotion: .happy, thinking: true), .needsYou)
+    }
+
+    func testEyesLookTowardThePointerInScreenCoordinates() {
+        let centre = CGPoint(x: 500, y: 900)
+        // Screen y points up, the canvas's points down: a pointer below the face looks down.
+        XCTAssertGreaterThan(MascotFaceArt.gaze(pointer: CGPoint(x: 500, y: 300), centre: centre).y, 0.9)
+        XCTAssertLessThan(MascotFaceArt.gaze(pointer: CGPoint(x: 100, y: 900), centre: centre).x, -0.9)
+        XCTAssertEqual(MascotFaceArt.gaze(pointer: centre, centre: centre), .zero)
+    }
+
+    /// Every look, a few seconds of frames and the gaze extremes stay inside the reported overhang and spread.
+    func testReportedReachCoversEveryFrameOfEveryFace() throws {
+        for kind in Self.faces {
+            for size in [CGFloat(15), 64] {
+                let union = try union(of: kind, size: size)
+                let over = MascotView.overhang(kind: kind, mood: .working, size: size)
+                let spread = MascotView.spread(kind: kind, size: size)
+                XCTAssertLessThanOrEqual(size - union.minY, over + 0.5, "\(kind) \(size) top")
+                XCTAssertLessThanOrEqual(size - union.minX, spread + 0.5, "\(kind) \(size) left")
+                XCTAssertLessThanOrEqual(union.maxX - 2 * size, spread + 0.5, "\(kind) \(size) right")
+            }
+        }
+    }
+
+    /// The drawn bounds in a canvas three squares wide, the mascot's own square in the middle.
+    private func union(of kind: MascotKind, size: CGFloat) throws -> CGRect {
+        let frames = Canvas { gc, canvas in
+            for look in Self.looks {
+                for step in 0..<40 {
+                    for gaze in [CGPoint.zero, CGPoint(x: -1, y: -0.2), CGPoint(x: 1, y: -0.2), CGPoint(x: 0, y: -1)] {
+                        MascotFaceArt.draw(gc, canvas: canvas, size: size, kind: kind, look: look, t: Double(step) * 0.17, gaze: gaze)
+                    }
+                }
+            }
+        }
+        return try bounds(frames.frame(width: size * 3, height: size * 3), scale: size < 30 ? 8 : 3)
+    }
+
+    // MARK: Contact sheets
+
+    func testWriteContactSheets() throws {
+        guard let dir = ProcessInfo.processInfo.environment["MASCOT_SHEETS"], !dir.isEmpty else {
+            throw XCTSkip("set TEST_RUNNER_MASCOT_SHEETS to write the sheets")
+        }
+        let out = URL(fileURLWithPath: dir, isDirectory: true)
+        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        for size in [CGFloat(64), 18] {
+            try png(moodSheet(size: size)).write(to: out.appendingPathComponent("moods-\(Int(size)).png"))
+        }
+    }
+
+    /// Kinds down, moods across, with the glow the creature puts behind a mascot.
+    private func moodSheet(size: CGFloat) -> some View {
+        let columns: [(String, PetMood, MascotEmotion.Kind)] = [
+            ("needs you", .needsYou, .neutral), ("working", .working, .neutral), ("idle", .idle, .neutral),
+            ("asleep", .asleep, .neutral), ("done", .idle, .happy), ("error", .idle, .sad),
+        ]
+        return Grid(horizontalSpacing: size * 0.7, verticalSpacing: size * 0.8) {
+            GridRow { ForEach(columns, id: \.0) { Text($0.0).font(.system(size: 8)).foregroundStyle(.gray) } }
+            ForEach(Self.new) { kind in
+                GridRow {
+                    ForEach(columns, id: \.0) { column in self.cell(kind, column.1, column.2, size: size) }
+                }
+            }
+        }
+        .padding(size)
+        .background(.black)
+    }
+
+    private func cell(_ kind: MascotKind, _ mood: PetMood, _ emotion: MascotEmotion.Kind, size: CGFloat) -> some View {
+        let color = mood.bandColor(in: ResolvedTheme.resolve(pack: .night, overrides: ThemeOverrides(), increaseContrast: false).palette)
+        return MascotView(kind: kind, mood: mood, size: size, emotion: emotion, color: color, eye: .black)
+            .shadow(color: color.opacity(mood == .asleep ? 0.06 : 0.8), radius: size * 0.22, y: size * 0.066)
+            .environment(\.isAnimationPaused, true)
+    }
+}

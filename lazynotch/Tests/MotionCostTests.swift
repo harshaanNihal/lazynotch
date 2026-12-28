@@ -21,6 +21,12 @@ final class MotionCostTests: XCTestCase {
         XCTAssertEqual(MascotView.tickInterval(fps: 4, bobAmplitude: 0), 1.0 / 4, accuracy: 0.0001)
     }
 
+    func testFacesTickAtTwentyFourFpsAtMost() {
+        XCTAssertGreaterThanOrEqual(MascotFaceArt.tickInterval(mood: .working), 1.0 / 24)
+        XCTAssertGreaterThanOrEqual(MascotFaceArt.tickInterval(mood: .needsYou), 1.0 / 24)
+        XCTAssertGreaterThanOrEqual(MascotFaceArt.tickInterval(mood: .idle), 1.0 / 12)
+    }
+
     // MARK: Agenda tick
 
     func testAgendaTicksEverySecondOnlyWhenSecondsOrMinutesMatter() {

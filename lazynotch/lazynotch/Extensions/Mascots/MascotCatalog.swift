@@ -4,6 +4,7 @@ import Observation
 /// One drawable mascot. Everything under `Extensions/Mascots/` is self-contained so it can become an add-on later.
 enum MascotKind: String, CaseIterable, Identifiable, Sendable {
     case claude, codex, devin, gopherPixel, gopher2bit, ferris, bot, owl
+    case faceOrb, faceCat, faceDog, faceHamster
 
     var id: String { rawValue }
 
@@ -17,6 +18,10 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
         case .ferris: String(localized: "Ferris the crab")
         case .bot: String(localized: "Bot")
         case .owl: String(localized: "Owl")
+        case .faceOrb: String(localized: "Orb")
+        case .faceCat: String(localized: "Cat")
+        case .faceDog: String(localized: "Dog")
+        case .faceHamster: String(localized: "Hamster")
         }
     }
 
@@ -27,6 +32,13 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
         case .codex: "codex"
         case .devin: "devin"
         default: nil
+        }
+    }
+
+    var isFace: Bool {
+        switch self {
+        case .faceOrb, .faceCat, .faceDog, .faceHamster: true
+        default: false
         }
     }
 

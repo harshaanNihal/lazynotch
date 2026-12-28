@@ -25,6 +25,8 @@ extension MascotView {
             let widest: CGFloat = widths.max() ?? size
             return max(0, (widest - size) / 2)
         case .bot, .owl: return 0
+        case .faceOrb, .faceCat, .faceDog, .faceHamster:
+            return max(0, MascotFaceArt.extent(kind).side * size * MascotFaceArt.bodyScale - size / 2)
         }
         let sheets = keys.compactMap { MascotSheets.all[$0] }
         let widths: [CGFloat] = sheets.map { sheet -> CGFloat in
