@@ -167,10 +167,8 @@ struct HomeRequest: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
             Text(lead.title)
-                .panelFont(size: 14, weight: .semibold)
-                .foregroundColor(ThemeStore.shared.resolved.palette.inkPrimary)
+                .askCardHeadline()
                 .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
             SessionRequestCard(session: session, sessionStore: sessionStore)
                 .id(session.id)
         }

@@ -53,23 +53,50 @@ struct HooklessAgentDetailView: View {
 
     @Environment(\.panelScale) private var panelScale
     @State private var didCopyPath = false
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
             headerRow
             metadataRow
             messagesScrollView
+                .layoutPriority(cardPage == nil ? 0 : 1)
             Spacer(minLength: 0)
             actionsRow
             if let paneId = target.herdrPaneId {
                 AgentReplyField(target: .herdr(paneId: paneId))
             }
         }
-        .padding(.top, 8 * panelScale)
+        .padding(.top, cardPage == nil ? 8 * panelScale : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    @ViewBuilder
     private var headerRow: some View {
+        if cardPage != nil {
+            cardTitle
+        } else {
+            classicHeader
+        }
+    }
+
+    private var cardTitle: some View {
+        let agentName = MascotSlot(agentName: target.agentKind)?.displayName ?? target.agentKind
+        return AgentCardTitle(
+            mood: target.mood, mascotSlot: MascotSlot(agentName: target.agentKind),
+            name: ExpandedPanelView.folderName(target.cwd, fallback: target.agentKind), openTerminal: jump
+        ) {
+            if let startedAt = target.activity.startedAt {
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Text(verbatim: agentName + " · " + Self.formattedUptime(from: startedAt, now: context.date))
+                }
+            } else {
+                Text(verbatim: agentName)
+            }
+        } badges: {}
+    }
+
+    private var classicHeader: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             let agentName = MascotSlot(agentName: target.agentKind)?.displayName ?? target.agentKind
             if let startedAt = target.activity.startedAt {
@@ -147,7 +174,10 @@ struct HooklessAgentDetailView: View {
 
     private var actionsRow: some View {
         HStack(spacing: 12 * panelScale) {
-            PanelTextAction(title: "Jump", role: .quiet, size: .small, action: jump)
+            // On a card the header's Terminal button is the jump.
+            if cardPage == nil {
+                PanelTextAction(title: "Jump", role: .quiet, size: .small, action: jump)
+            }
 
             if !target.cwd.isEmpty {
                 PanelTextAction(

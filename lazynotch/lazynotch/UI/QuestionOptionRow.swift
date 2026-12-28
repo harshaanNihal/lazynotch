@@ -15,8 +15,22 @@ struct QuestionActionRow: View {
     let holdProgress: CGFloat?
     /// Bumped to shake the hint, for a key press that can't act yet.
     var hintShake: CGFloat = 0
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
+        if cardPage == nil {
+            text.contentShape(Rectangle())
+        } else {
+            text
+                .padding(.horizontal, 11 * panelScale)
+                .padding(.vertical, 8 * panelScale)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(askCardLift, in: RoundedRectangle(cornerRadius: ThemeStore.shared.resolved.corners.radius(12) * panelScale, style: .continuous))
+                .contentShape(Rectangle())
+        }
+    }
+
+    private var text: some View {
         VStack(alignment: .leading, spacing: 2 * panelScale) {
             HStack(alignment: .firstTextBaseline, spacing: 6 * panelScale) {
                 if let number {
@@ -60,6 +74,5 @@ struct QuestionActionRow: View {
                     .padding(.leading, number == nil ? 0 : 16 * panelScale)
             }
         }
-        .contentShape(Rectangle())
     }
 }

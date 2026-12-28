@@ -4,10 +4,23 @@ import SwiftUI
 /// What the prompt line's agent mode adds under it: folder and profile chips, Start, the worktree option and progress.
 /// Opens a Herdr tab (or a tmux window) in the folder, starts Claude under the profile and hands it the task.
 struct DispatchControls: View {
+    /// On cards the page splits: the status and Start under the task, the choices on the side.
+    enum Part { case all, action, choices }
+
+    var part = Part.all
     @Bindable private var store = DispatchStore.shared
+    @State private var isWorktreeHovered = false
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
+        switch part {
+        case .all: classic
+        case .action: cardAction.onAppear(perform: store.refreshOptions)
+        case .choices: cardChoices
+        }
+    }
+
+    private var classic: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
             HStack(spacing: 6 * panelScale) {
                 FolderChip(store: store, chooseFolder: chooseFolder)
@@ -42,6 +55,72 @@ struct DispatchControls: View {
             statusLine
         }
         .onAppear(perform: store.refreshOptions)
+    }
+
+    private var cardAction: some View {
+        // Beside Start where the line fits, else above it.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10 * panelScale) {
+                statusLine
+                Spacer(minLength: 0)
+                startButton
+            }
+            VStack(alignment: .leading, spacing: 8 * panelScale) {
+                statusLine.fixedSize(horizontal: false, vertical: true)
+                startButton.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    private var startButton: some View {
+        let palette = ThemeStore.shared.resolved.palette
+        return Button(action: store.send) {
+            Text(store.isSending ? "Starting…" : "Start agent")
+                .panelFont(size: 12, weight: .semibold)
+                .foregroundColor(store.canSend ? palette.onAliveInk : TerminalColors.dimmedText)
+                .padding(.horizontal, 13 * panelScale)
+                .frame(height: 30 * panelScale)
+                .background(store.canSend ? palette.aliveInk : askCardLift, in: RoundedRectangle(cornerRadius: themedRadius(10) * panelScale, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .fixedSize()
+        .disabled(!store.canSend)
+        .help(store.canSend ? String(localized: "Return starts it") : store.startDisabledReason)
+    }
+
+    private var cardChoices: some View {
+        VStack(alignment: .leading, spacing: 3 * panelScale) {
+            FolderChip(store: store, chooseFolder: chooseFolder)
+            if !store.accounts.isEmpty {
+                ProfileChip(store: store)
+            }
+            worktreeRow
+            if let note = worktreeNote {
+                Text(note)
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var worktreeRow: some View {
+        let isOff = store.directory != nil && !store.isInGitRepository
+        return Button { store.useNewWorktree.toggle() } label: {
+            DispatchChipLabel(
+                caption: String(localized: "Worktree"), icon: "arrow.triangle.branch",
+                value: store.useNewWorktree && !isOff ? String(localized: "On") : String(localized: "Off"),
+                isHovered: isWorktreeHovered && !isOff, isMenu: false
+            )
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { isWorktreeHovered = $0 }
+        .disabled(isOff)
+        .accessibilityRepresentation {
+            Toggle(String(localized: "Use a new git worktree"), isOn: $store.useNewWorktree).disabled(isOff)
+        }
+        .help(String(localized: "Use a new git worktree"))
     }
 
     /// Why the worktree option is off, or what ticking it will make.
@@ -123,7 +202,7 @@ private struct ProfileChip: View {
         let value = store.accounts.first { $0.key == store.accountKey }?.name ?? String(localized: "Choose a profile")
         Button { isOpen.toggle() } label: {
             // Capped, not fixed: a long profile name truncates instead of pushing the folder name out.
-            DispatchChipLabel(caption: String(localized: "Profile"), value: value, isHovered: isHovered, maxValueWidth: 110 * panelScale)
+            DispatchChipLabel(caption: String(localized: "Profile"), icon: "person.crop.circle", value: value, isHovered: isHovered, maxValueWidth: 110 * panelScale)
         }
         .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
@@ -174,6 +253,8 @@ private struct RingCheckboxStyle: ToggleStyle {
 /// The look shared by the folder and profile choices: a Mist kicker and a Moon value, no well.
 private struct DispatchChipLabel: View {
     let caption: String
+    /// Only the card's row draws it.
+    let icon: String
     let value: String
     let isHovered: Bool
     /// Folder names are paths: SF Mono.
@@ -181,9 +262,49 @@ private struct DispatchChipLabel: View {
     /// A prompt such as "Choose folder…" is a fixed word, not a name: it keeps its width instead of giving way.
     var isPrompt = false
     var maxValueWidth: CGFloat? = nil
+    /// False for a row that flips in place instead of opening a list.
+    var isMenu = true
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.cardPage) private var cardPage
 
     var body: some View {
+        if cardPage == nil {
+            chip
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
+        HStack(spacing: 10 * panelScale) {
+            Image(systemName: icon)
+                .panelIcon(size: 14, weight: .medium)
+                .foregroundColor(TerminalColors.secondaryText)
+                .frame(width: 18 * panelScale)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(caption)
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.dimmedText)
+                Text(value)
+                    .panelFont(size: 12, weight: .semibold)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .truncationMode(isPrompt ? .tail : .middle)
+            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            if isMenu {
+                Image(systemName: "chevron.right")
+                    .panelIcon(size: 9, weight: .semibold)
+                    .foregroundColor(TerminalColors.dimmedText)
+            }
+        }
+        .padding(.horizontal, 6 * panelScale)
+        .frame(minHeight: 42 * panelScale)
+        .background(isHovered ? askCardLift : .clear, in: RoundedRectangle(cornerRadius: themedRadius(8) * panelScale, style: .continuous))
+        .contentShape(Rectangle())
+    }
+
+    private var chip: some View {
         HStack(spacing: 4 * panelScale) {
             Text(caption)
                 .panelKicker()
@@ -225,6 +346,7 @@ private struct FolderChip: View {
         Button { isOpen.toggle() } label: {
             DispatchChipLabel(
                 caption: String(localized: "Folder"),
+                icon: "folder",
                 value: value,
                 isHovered: isHovered,
                 isMachine: store.directory != nil,
