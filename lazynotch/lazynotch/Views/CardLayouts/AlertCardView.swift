@@ -8,6 +8,13 @@ struct AlertCardView: View {
     @Environment(\.panelScale) private var panelScale
     @State private var isHovered = false
 
+    /// The ask for an agent that needs you, never its last message: a request that replaced another arrives without one.
+    static func detail(_ card: EarReadout, session: SessionData?) -> String? {
+        if let ask = card.ask { return ask }
+        if card.status == .needsYou { return session?.pendingQuestions.first?.question }
+        return session?.recentAssistantMessages.last.map { HomeText.oneParagraph($0.text) }
+    }
+
     static func word(_ status: EarReadout.Status) -> String {
         switch status {
         case .needsYou, .quiet: String(localized: "Needs you")
@@ -42,7 +49,7 @@ struct AlertCardView: View {
                         Text(Self.word(card.status)).foregroundColor(tone).fixedSize()
                     }
                     .panelFont(size: 13, weight: .semibold)
-                    if let detail = card.ask ?? session?.recentAssistantMessages.last.map({ HomeText.oneParagraph($0.text) }) {
+                    if let detail = Self.detail(card, session: session) {
                         Text(detail)
                             .panelFont(size: 12)
                             .foregroundColor(palette.bandInkSecondary)

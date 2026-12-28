@@ -243,18 +243,25 @@ enum AttentionDelivery {
             let dwell = status == .needsYou ? nil : AlertCardController.finishDwell
             let card = EarReadout(sessionId: session.id, name: name, status: status, ask: ask, dwell: dwell, now: Date())
             if AppSettings.stayQuietInPane() {
-                // Nothing drops over the agent you are already looking at.
+                // Nothing drops over the agent you are already looking at; the ears still say it.
                 Task { @MainActor in
-                    if await FocusedPane.shouldStayQuiet(session: session) { return }
+                    let inPane = await FocusedPane.shouldStayQuiet(session: session)
                     // Answered while the pane was being looked up.
                     if status == .needsYou, session.task != .waiting { return }
-                    AlertCardController.shared.offer(card)
+                    // So may a call, Quiet, Focus or the switch have changed.
+                    let now = AttentionPolicy.decide(moment, context(for: session, forReminder: isReminder))
+                    if !inPane, now.card != nil, AlertCardController.shared.offer(card) { return }
+                    sayInEars(now.ear, moment, session: session, name: name)
                 }
-            } else {
-                AlertCardController.shared.offer(card)
+                return
             }
+            if AlertCardController.shared.offer(card) { return }
         }
-        if let status = decision.ear {
+        sayInEars(decision.ear, moment, session: session, name: name)
+    }
+
+    private static func sayInEars(_ status: EarReadout.Status?, _ moment: AttentionMoment, session: SessionData, name: String) {
+        if let status {
             let readout: EarReadout
             switch moment {
             case .reminder(let minutes):

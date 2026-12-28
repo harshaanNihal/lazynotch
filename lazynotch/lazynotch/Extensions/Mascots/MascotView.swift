@@ -16,7 +16,7 @@ struct MascotView: View {
     /// A drop of sweat on the crab.
     var sweating = false
     /// What a face wears; other kinds ignore it.
-    var accessory: MascotAccessory? = MascotSettings.shared.accessory
+    var accessory: MascotAccessory? = MascotSettings.shared.worn
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -68,7 +68,7 @@ struct MascotView: View {
     static func overhang(
         kind: MascotKind, mood: PetMood, size: CGFloat,
         emotion: MascotEmotion.Kind = .neutral, compacting: Bool = false,
-        accessory: MascotAccessory? = MascotSettings.shared.accessory
+        accessory: MascotAccessory? = MascotSettings.shared.worn
     ) -> CGFloat {
         if kind.isFace {
             let s = size * MascotFaceArt.bodyScale

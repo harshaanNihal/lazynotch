@@ -34,8 +34,7 @@ struct MomentHome: View {
             )
             VStack(alignment: .leading, spacing: look.space(8) * panelScale) {
                 if let session, !session.pendingQuestions.isEmpty {
-                    SessionRequestCard(session: session, sessionStore: sessionStore)
-                        .id(session.id)
+                    HomeRequest(lead: lead, session: session, sessionStore: sessionStore)
                 } else {
                     words
                 }
@@ -156,11 +155,12 @@ struct LimitsCard: View {
     let actions: HomeActions
     @Environment(\.panelScale) private var panelScale
 
-    /// The provider's short window, then its week. A provider with neither falls back to the fullest one's.
+    /// The provider's fullest short window, then its fullest week, over all its accounts. A provider with neither falls back to the fullest one's.
     static func shown(_ windows: [UsageWindow], provider: AgentProvider) -> [UsageWindow] {
         let source = windows.contains { $0.source == provider } ? provider : UsageWindow.tightest(windows, preferring: provider)?.source
         let own = windows.filter { $0.source == source }
-        return [own.first { !$0.isWeekly }, own.first { $0.isWeekly }].compactMap { $0 }
+        let fullest = { (weekly: Bool) in own.filter { $0.isWeekly == weekly }.max { $0.percentage < $1.percentage } }
+        return [fullest(false), fullest(true)].compactMap { $0 }
     }
 
     var body: some View {

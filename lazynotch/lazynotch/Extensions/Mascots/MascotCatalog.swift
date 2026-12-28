@@ -184,6 +184,18 @@ final class MascotSettings {
         defaults.set(value?.rawValue, forKey: AppSettings.mascotAccessoryKey)
     }
 
+    /// What a face wears now. A theme's own face is bare while Mascots is off, where nobody could take the hat off.
+    var worn: MascotAccessory? { enabled ? accessory : nil }
+
+    /// The mascot a slot draws, picked or the theme's own; nil when it draws an avatar.
+    func mascot(for slot: MascotSlot?, inNotch ear: Bool = false) -> MascotKind? {
+        switch choice(for: slot, inNotch: ear) {
+        case .mascot(let kind): kind
+        case .theme: ThemeStore.shared.resolved.mascot
+        case .avatar: nil
+        }
+    }
+
     /// The first face some slot wears; nil when no slot draws a face.
     var chosenFace: MascotKind? {
         MascotSlot.allCases.lazy.compactMap { slot in

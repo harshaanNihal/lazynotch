@@ -6,7 +6,7 @@ extension MascotView {
     /// Measured on the shipped sheets: the Claude, Codex and Devin art fills nearly the whole 64pt frame (29 to 32 half-width),
     /// which the frame maps to 12pt at size 15. Bot and Owl are drawn 20 units across, exactly the square.
     static func spread(
-        kind: MascotKind, size: CGFloat, accessory: MascotAccessory? = MascotSettings.shared.accessory
+        kind: MascotKind, size: CGFloat, accessory: MascotAccessory? = MascotSettings.shared.worn
     ) -> CGFloat {
         let keys: [String]
         switch kind {
@@ -42,12 +42,7 @@ extension MascotView {
 extension MascotSettings {
     /// The spread of the creature an ear shows for `provider`, zero for one drawn inside its square.
     func earSpread(provider: AgentProvider?, size: CGFloat) -> CGFloat {
-        let own: MascotKind? = switch choice(for: provider.map(MascotSlot.init), inNotch: true) {
-        case .mascot(let kind): kind
-        case .theme: ThemeStore.shared.resolved.mascot
-        case .avatar: nil
-        }
-        guard let own else { return 0 }
-        return MascotView.spread(kind: own, size: size, accessory: accessory)
+        guard let kind = mascot(for: provider.map(MascotSlot.init), inNotch: true) else { return 0 }
+        return MascotView.spread(kind: kind, size: size, accessory: worn)
     }
 }

@@ -17,8 +17,7 @@ struct FocusCardHome: View {
         VStack(alignment: .leading, spacing: 12 * panelScale) {
             HStack(alignment: .top, spacing: 12 * panelScale) {
                 if let session, !session.pendingQuestions.isEmpty {
-                    SessionRequestCard(session: session, sessionStore: sessionStore)
-                        .id(session.id)
+                    HomeRequest(lead: lead, session: session, sessionStore: sessionStore)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                         .modifier(HomeCard(radius: 18, padding: 14))
                 } else {
@@ -180,7 +179,7 @@ private struct HomeHairlines: View {
                 Button { openUsage(window.source) } label: {
                     line(window.name, fraction: Double(window.percentage) / 100, trailing: "\(window.percentage)%",
                          tint: TerminalColors.usageColor(forPercentUsed: window.percentage))
-                    .contentShape(Rectangle())
+                    .widenHitArea(v: 6 * panelScale)
                 }
                 .buttonStyle(PressableButtonStyle())
                 .help(window.tooltip())

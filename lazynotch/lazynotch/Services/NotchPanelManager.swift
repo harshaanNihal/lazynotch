@@ -697,8 +697,10 @@ final class NotchPanelManager {
         let watchesVideo = hasFullscreenWindowOnScreen && hideDuringFullscreenVideoEnabled && !hideInFullscreenEnabled
         isFullscreenVideoPlaying = watchesVideo && fullscreenVideoDetector(currentScreen)
         pollVideo(watchesVideo)
-        if isHiddenForFullscreen && isCollapsedHovered {
-            setCollapsedHovered(false)
+        if isHiddenForFullscreen {
+            if isCollapsedHovered { setCollapsedHovered(false) }
+            // A card nobody can see is over; it must not come back when fullscreen ends.
+            hideCard()
         }
         if wasHidden && !isHiddenForFullscreen { onFullscreenCleared?() }
     }

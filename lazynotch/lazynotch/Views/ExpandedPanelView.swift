@@ -487,7 +487,7 @@ struct ExpandedPanelView: View {
                     windows: UsageWindow.live(), readHooklessAgentActivity: readHooklessAgentActivity,
                     actions: HomeActions(
                         openConversation: openConversation, openPage: selectPage,
-                        openUsage: { nav.openUsage(.init(provider: $0)) }, openProviders: openProviders
+                        openUsage: { nav.openUsage($0 == .antigravity ? .init(tab: .antigravity) : .init(provider: $0)) }, openProviders: openProviders
                     )
                 )
                 if localServicesOn { LocalServiceLightsView() }

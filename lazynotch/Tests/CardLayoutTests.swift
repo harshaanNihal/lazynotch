@@ -67,6 +67,8 @@ final class CardLayoutTests: XCTestCase {
         XCTAssertEqual(LimitsCard.shown(windows, provider: .codex).map(\.percentage), [80])
         XCTAssertEqual(LimitsCard.shown(windows, provider: .devin).map(\.percentage), [80])
         XCTAssertTrue(LimitsCard.shown([], provider: .claude).isEmpty)
+        let secondAccount = windows + [window(.claude, weekly: true, 95), window(.claude, weekly: false, 5)]
+        XCTAssertEqual(LimitsCard.shown(secondAccount, provider: .claude).map(\.percentage), [10, 95], "the fullest of each, over every account")
     }
 
     func testTheOtherAgentsTakeTheRightEarOnlyUntilTheUserChooses() {

@@ -157,6 +157,15 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(MascotSlot(.devin), .devin)
     }
 
+    func testAThemesFaceIsBareWhileMascotsIsOff() {
+        let defaults = mascotsOn("mascot-worn-")
+        let settings = MascotSettings(defaults: defaults)
+        settings.setAccessory(.crown)
+        XCTAssertEqual(settings.worn, .crown)
+        settings.setEnabled(false)
+        XCTAssertNil(settings.worn)
+    }
+
     func testStoredKeysAreUnchanged() {
         let defaults = mascotsOn("mascot-keys-")
         defaults.set("owl", forKey: "mascot.claude")

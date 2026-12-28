@@ -6,13 +6,14 @@ import XCTest
 final class AlertCardTests: XCTestCase {
     private let needsYou = AttentionMoment.needsYou(ask: "Allow Bash?")
     private var mouse = CGPoint(x: -500, y: -500)
+    private var fullscreen = false
 
     private func manager() -> NotchPanelManager {
         let defaults = UserDefaults(suiteName: "alert-card-tests")!
         defaults.removePersistentDomain(forName: "alert-card-tests")
         let manager = NotchPanelManager(
             notificationCenter: NotificationCenter(), userDefaults: defaults,
-            fullscreenWindowDetector: { _ in false }, mouseLocationProvider: { [unowned self] in mouse },
+            fullscreenWindowDetector: { [unowned self] _ in fullscreen }, mouseLocationProvider: { [unowned self] in mouse },
             startEventMonitors: false, observeExternalState: false
         )
         manager.setGeometryForTesting(
@@ -42,6 +43,26 @@ final class AlertCardTests: XCTestCase {
         XCTAssertFalse(AppSettings.alertCards(in: defaults, layout: .moment))
         defaults.set(true, forKey: AppSettings.alertCardsKey)
         XCTAssertTrue(AppSettings.alertCards(in: defaults, layout: .standard))
+    }
+
+    func testHidingForFullscreenEndsTheCard() {
+        let manager = manager()
+        UserDefaults(suiteName: "alert-card-tests")!.set(true, forKey: AppSettings.hideInFullscreenKey)
+        let cards = AlertCardController(panelManager: manager)
+        XCTAssertTrue(cards.offer(card("a", .done, now: Date())))
+        fullscreen = true
+        manager.refreshFullscreenState()
+        XCTAssertTrue(manager.isHiddenForFullscreen)
+        XCTAssertFalse(manager.isCard)
+        fullscreen = false
+        manager.refreshFullscreenState()
+        XCTAssertFalse(manager.isCard, "a card nobody saw must not come back")
+    }
+
+    /// A request that replaced another carries no ask of its own; the agent's last message would be the wrong words.
+    func testANeedsYouCardNeverShowsTheLastMessage() {
+        XCTAssertNil(AlertCardView.detail(card("a", .needsYou, now: Date()), session: nil))
+        XCTAssertEqual(AlertCardView.detail(EarReadout(sessionId: "a", name: "a", status: .needsYou, ask: "Allow Bash?", now: Date()), session: nil), "Allow Bash?")
     }
 
     func testAFinishedCardLeavesAfterSevenSecondsUnlessThePointerIsOnIt() {

@@ -44,9 +44,9 @@ struct UsageWindow: Equatable {
         usages.flatMap(\.windows)
     }
 
-    /// Every window the running app holds.
+    /// Every window the running app holds, each enabled Claude account's included.
     @MainActor
-    static func live() -> [UsageWindow] { all(Array(ProviderUsages.live.values)) }
+    static func live() -> [UsageWindow] { live(defaultClaude: .shared, codex: .shared, devin: .shared) }
 
     /// The same for the services a view holds: every Claude account passed, then Codex, Devin and Antigravity.
     @MainActor
@@ -82,13 +82,18 @@ struct UsageWindow: Equatable {
         preferring: AgentProvider,
         only: AgentProvider?
     ) -> UsageWindow? {
+        let windows = live(defaultClaude: defaultClaude, codex: codex, devin: devin).filter { only == nil || $0.source == only }
+        return tightest(windows, preferring: preferring)
+    }
+
+    @MainActor
+    private static func live(defaultClaude: ClaudeUsageService, codex: CodexUsageService?, devin: DevinUsageService?) -> [UsageWindow] {
         // Each provider counts only while it is on, so the ring needs no single master switch.
         var usages: [any ProviderUsage] = ClaudeUsageServices.shared.enabledServices(replacingDefaultWith: defaultClaude)
         if let codex { usages.append(codex) }
         if let devin { usages.append(devin) }
         usages.append(AntigravityUsageStore.shared)
-        let windows = all(usages.filter(\.isEnabled)).filter { only == nil || $0.source == only }
-        return tightest(windows, preferring: preferring)
+        return all(usages.filter(\.isEnabled))
     }
 }
 

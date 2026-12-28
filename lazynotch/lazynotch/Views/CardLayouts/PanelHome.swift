@@ -247,6 +247,26 @@ extension HomeMoment {
     }
 }
 
+/// An agent's request on a home's card. The request itself never says whose it is, so its name goes above.
+struct HomeRequest: View {
+    let lead: FlockMember
+    let session: SessionData
+    let sessionStore: SessionStore
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8 * panelScale) {
+            Text(lead.title)
+                .panelFont(size: 14, weight: .semibold)
+                .foregroundColor(ThemeStore.shared.resolved.palette.inkPrimary)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            SessionRequestCard(session: session, sessionStore: sessionStore)
+                .id(session.id)
+        }
+    }
+}
+
 /// What an agent's card says under its name.
 enum HomeText {
     static func isThinking(_ session: SessionData?) -> Bool { session.map { $0.isProcessing && $0.runningToolName == nil } ?? false }

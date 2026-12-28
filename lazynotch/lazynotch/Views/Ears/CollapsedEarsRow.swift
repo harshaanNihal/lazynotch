@@ -366,7 +366,7 @@ struct CollapsedEarsRow: View {
     /// stands lower in the ear, and shrinks only when the band is too short to hold all of it.
     private func earArtFit(for content: NotchContentView.HeaderSpriteContent) -> EarArtFit {
         let mood = PetMood(task: content.state.task, isProcessing: content.isProcessing)
-        guard case .mascot(let kind) = MascotSettings.shared.choice(for: content.provider.map(MascotSlot.init), inNotch: true) else {
+        guard let kind = MascotSettings.shared.mascot(for: content.provider.map(MascotSlot.init), inNotch: true) else {
             return EarArtFit(shift: 0, scale: 1)
         }
         let over = MascotView.overhang(kind: kind, mood: mood, size: 15, emotion: content.emotion, compacting: content.state.task == .compacting)

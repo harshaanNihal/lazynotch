@@ -503,7 +503,8 @@ struct NotchContentView: View {
         .allowsHitTesting(!isHiddenForFullscreen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(panelAnimation, value: isExpanded)
-        .animation(panelAnimation, value: panelManager.panelBox)
+        // A floating window takes the page's new size at once, so the page must not lag inside it.
+        .animation(panelManager.isFloating ? nil : panelAnimation, value: panelManager.panelBox)
         .animation(islandAnimation, value: panelManager.presentation)
         .animation(motionOff ? nil : .easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
@@ -747,14 +748,12 @@ struct NotchContentView: View {
         return .home(width: width, notchHeight: notchSize.height, contentHeight: homeHeight / panelScale + headroom)
     }
 
-    /// The card's own click: the agent's page, or the home that already leads with it. Its terminal is left alone.
+    /// The card's own click: that agent's page, whichever agent a pack's home would lead with. Its terminal is left alone.
     private func openFromCard(_ sessionId: String) {
         AlertCardController.shared.dismiss()
         nav.leaveAuxAndUsage()
-        if !hasHome {
-            sessionStore.selectSession(matchingStableId: sessionId)
-            nav.showSession()
-        }
+        sessionStore.selectSession(matchingStableId: sessionId)
+        nav.showSession()
         panelManager.expand()
     }
 
