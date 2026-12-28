@@ -15,8 +15,12 @@ struct CostDashboardView: View {
     var onRangeChange: ((CostRange) -> Void)? = nil
     /// When the cost history was last scanned; shown as "Costs updated X ago" under the chart.
     var lastScan: Date? = nil
+    /// The hovered or pinned day, for a page that draws the figures itself.
+    var onDayChange: ((DailyCostReport.DayEntry?) -> Void)? = nil
 
     @Environment(\.panelScale) private var panelScale
+    /// On cards the figures stand beside the chart, so the row above it goes.
+    @Environment(\.cardPage) private var cardPage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var selected: DailyCostReport.DayEntry?
@@ -49,7 +53,9 @@ struct CostDashboardView: View {
                 rangeHeader(onRangeChange: onRangeChange)
             }
             if let report {
-                statsRow(report)
+                if cardPage == nil {
+                    statsRow(report)
+                }
                 VStack(alignment: .leading, spacing: 4 * panelScale) {
                     if Self.isEmpty(report) {
                         Text(Self.emptyRangeMessage(range: range, now: now, calendar: calendar))
@@ -95,9 +101,10 @@ struct CostDashboardView: View {
                     .panelFont(size: 13, weight: .semibold)
                     .foregroundStyle(TerminalColors.secondaryText)
                     .frame(maxWidth: .infinity)
-                    .frame(height: scaledStatRowHeight + Self.sectionSpacing * panelScale + scaledChartHeight)
+                    .frame(height: (cardPage == nil ? scaledStatRowHeight + Self.sectionSpacing * panelScale : 0) + scaledChartHeight)
             }
         }
+        .onChange(of: selected) { _, day in onDayChange?(day) }
         .onAppear {
             if settledRange == nil {
                 settledRange = range

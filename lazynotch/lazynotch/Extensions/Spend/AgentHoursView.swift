@@ -11,6 +11,7 @@ struct AgentHoursView: View {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @Environment(\.cardPage) private var cardPage
 
     @State private var scannedReport: AgentHoursReport?
     @State private var gridSize: CGSize = .zero
@@ -118,9 +119,19 @@ struct AgentHoursView: View {
     @ViewBuilder
     private func headerRow(_ report: AgentHoursReport) -> some View {
         HStack(spacing: 8) {
-            Text(AgentHoursReport.captionTitle(dayCount: report.dayCount))
-                .panelKicker()
-                .lineLimit(1)
+            let title = Text(AgentHoursReport.captionTitle(dayCount: report.dayCount))
+            // A card's title is in sentence case, not the small capitals of the classic page.
+            if cardPage == nil {
+                title
+                    .panelKicker()
+                    .lineLimit(1)
+            } else {
+                title
+                    .panelFont(size: 13, weight: .semibold)
+                    .foregroundColor(NightPalette.ink)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+            }
 
             Spacer(minLength: 4)
 
