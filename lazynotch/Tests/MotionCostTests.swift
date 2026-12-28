@@ -27,6 +27,14 @@ final class MotionCostTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(MascotFaceArt.tickInterval(mood: .idle), 1.0 / 12)
     }
 
+    func testCrabChangesPoseTwoToSevenTimesASecond() {
+        for mood in [PetMood.needsYou, .working, .idle] {
+            for thinking in [false, true] {
+                XCTAssertTrue((2...7).contains(MascotCrab.fps(mood: mood, thinking: thinking)))
+            }
+        }
+    }
+
     // MARK: Agenda tick
 
     func testAgendaTicksEverySecondOnlyWhenSecondsOrMinutesMatter() {

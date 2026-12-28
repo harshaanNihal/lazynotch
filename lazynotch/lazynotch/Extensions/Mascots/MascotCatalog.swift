@@ -5,6 +5,7 @@ import Observation
 enum MascotKind: String, CaseIterable, Identifiable, Sendable {
     case claude, codex, devin, gopherPixel, gopher2bit, ferris, bot, owl
     case faceOrb, faceCat, faceDog, faceHamster
+    case crab
 
     var id: String { rawValue }
 
@@ -22,6 +23,7 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
         case .faceCat: String(localized: "Cat")
         case .faceDog: String(localized: "Dog")
         case .faceHamster: String(localized: "Hamster")
+        case .crab: String(localized: "Crab")
         }
     }
 

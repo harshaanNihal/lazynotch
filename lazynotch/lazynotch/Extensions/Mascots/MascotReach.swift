@@ -26,7 +26,7 @@ extension MascotView {
             }
             let widest: CGFloat = widths.max() ?? size
             return max(0, (widest - size) / 2)
-        case .bot, .owl: return 0
+        case .bot, .owl, .crab: return 0
         case .faceOrb, .faceCat, .faceDog, .faceHamster:
             return max(0, MascotFaceArt.extent(kind, wearing: accessory).side * size * MascotFaceArt.bodyScale - size / 2)
         }

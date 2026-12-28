@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class MascotDrawingTests: XCTestCase {
     static let faces: [MascotKind] = [.faceOrb, .faceCat, .faceDog, .faceHamster]
-    static let new = faces
+    static let new = faces + [.crab]
     static let moods: [PetMood] = [.needsYou, .working, .idle, .asleep]
     static let looks: [MascotFaceArt.Look] = [.needsYou, .working, .idle, .asleep, .done, .error, .thinking]
 
@@ -146,6 +146,49 @@ final class MascotDrawingTests: XCTestCase {
         XCTAssertEqual(settings.chosenFace, .faceCat)
     }
 
+    func testNoCrabPoseLeavesItsSquare() throws {
+        for size in [CGFloat(15), 64] {
+            let frames = Canvas { gc, canvas in
+                for mood in Self.moods {
+                    for emotion in [MascotEmotion.Kind.neutral, .happy, .sad] {
+                        for thinking in [false, true] {
+                            for frame in 0..<28 {
+                                MascotCrab.draw(
+                                    gc, canvas: canvas, size: size,
+                                    pose: MascotCrab.pose(mood: mood, emotion: emotion, thinking: thinking, frame: frame),
+                                    sweating: true, color: .green, eye: .black
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            let union = try bounds(frames.frame(width: size * 3, height: size * 3), scale: 8)
+            let square = CGRect(x: size, y: size, width: size, height: size).insetBy(dx: -0.25, dy: -0.25)
+            XCTAssertTrue(square.contains(union), "\(union) leaves \(square)")
+            XCTAssertEqual(MascotView.overhang(kind: .crab, mood: .needsYou, size: size, accessory: .party), 0)
+            XCTAssertEqual(MascotView.spread(kind: .crab, size: size, accessory: .party), 0)
+        }
+    }
+
+    func testCrabPosesFollowTheMood() {
+        func pose(_ mood: PetMood, _ emotion: MascotEmotion.Kind = .neutral, thinking: Bool = false, frame: Int = 0) -> MascotCrab.Pose {
+            MascotCrab.pose(mood: mood, emotion: emotion, thinking: thinking, frame: frame)
+        }
+        // Working alternates the pincers, needs-you raises one and waves it.
+        XCTAssertEqual(pose(.working).left.y, pose(.working, frame: 1).right.y)
+        XCTAssertNotEqual(pose(.working).left.y, pose(.working).right.y)
+        XCTAssertEqual(pose(.needsYou).right.y, 0)
+        XCTAssertNotEqual(pose(.needsYou).right, pose(.needsYou, frame: 1).right)
+        XCTAssertEqual(pose(.idle).eyes, .open)
+        XCTAssertEqual(pose(.idle, frame: 13).eyes, .shut)
+        XCTAssertEqual(pose(.asleep).eyes, .shut)
+        XCTAssertEqual(pose(.idle, .elated).left.y, 0)
+        XCTAssertEqual(pose(.idle, .sob).eyes, .half)
+        XCTAssertGreaterThan(pose(.working, thinking: true).dots, 0)
+        XCTAssertEqual(pose(.needsYou, thinking: true), pose(.needsYou))
+    }
+
     // MARK: Contact sheets
 
     func testWriteContactSheets() throws {
@@ -157,6 +200,7 @@ final class MascotDrawingTests: XCTestCase {
         for size in [CGFloat(64), 18] {
             try png(moodSheet(size: size)).write(to: out.appendingPathComponent("moods-\(Int(size)).png"))
             try png(accessorySheet(size: size)).write(to: out.appendingPathComponent("accessories-\(Int(size)).png"))
+            try png(crabSheet(size: size)).write(to: out.appendingPathComponent("crab-\(Int(size)).png"))
         }
     }
 
@@ -187,6 +231,36 @@ final class MascotDrawingTests: XCTestCase {
                     ForEach(MascotAccessory.allCases) { accessory in
                         self.cell(kind, .working, .neutral, size: size, accessory: accessory)
                     }
+                }
+            }
+        }
+        .padding(size)
+        .background(.black)
+    }
+
+    /// The crab's optional poses and both ticks of the moving ones, on the amber needs-you fill and the rest.
+    private func crabSheet(size: CGFloat) -> some View {
+        let poses: [(String, PetMood, MascotEmotion.Kind, Bool, Bool, Int)] = [
+            ("needs 1", .needsYou, .neutral, false, false, 0), ("needs 2", .needsYou, .neutral, false, false, 1),
+            ("work 1", .working, .neutral, false, false, 0), ("work 2", .working, .neutral, false, false, 1),
+            ("idle", .idle, .neutral, false, false, 0), ("blink", .idle, .neutral, false, false, 13),
+            ("asleep", .asleep, .neutral, false, false, 0), ("happy", .idle, .happy, false, false, 0),
+            ("sad", .idle, .sad, false, false, 0), ("think", .working, .neutral, true, false, 0),
+            ("sweat", .working, .neutral, false, true, 0),
+        ]
+        let palette = ResolvedTheme.resolve(pack: .night, overrides: ThemeOverrides(), increaseContrast: false).palette
+        return HStack(spacing: size * 0.6) {
+            ForEach(poses, id: \.0) { item in
+                VStack(spacing: 6) {
+                    Text(item.0).font(.system(size: 8)).foregroundStyle(.gray)
+                    Canvas { gc, canvas in
+                        MascotCrab.draw(
+                            gc, canvas: canvas, size: size,
+                            pose: MascotCrab.pose(mood: item.1, emotion: item.2, thinking: item.3, frame: item.5),
+                            sweating: item.4, color: item.1.bandColor(in: palette), eye: palette.bandOnAccent
+                        )
+                    }
+                    .frame(width: size, height: size)
                 }
             }
         }

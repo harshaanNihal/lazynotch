@@ -13,6 +13,8 @@ struct MascotView: View {
     /// The colour of their eyes and screen.
     var eye: Color = .black
     var thinking = false
+    /// A drop of sweat on the crab.
+    var sweating = false
     /// What a face wears; other kinds ignore it.
     var accessory: MascotAccessory? = MascotSettings.shared.accessory
 
@@ -45,6 +47,8 @@ struct MascotView: View {
                 kind: kind, mood: mood, look: MascotFaceArt.look(mood: mood, emotion: emotion, thinking: thinking),
                 size: size, still: held || isAnimationPaused || mood == .asleep, accessory: accessory
             )
+        case .crab:
+            crab
         }
     }
 
@@ -154,6 +158,24 @@ struct MascotView: View {
         .opacity(mood == .asleep ? 0.72 : 1)
     }
 
+    // MARK: Crab
+
+    private var crab: some View {
+        let fps = MascotCrab.fps(mood: mood, thinking: thinking)
+        let still = held || isAnimationPaused || mood == .asleep
+        return TimelineView(.animation(minimumInterval: 1 / fps, paused: still)) { context in
+            let frame = still ? 0 : Int(context.date.timeIntervalSinceReferenceDate * fps)
+            Canvas { gc, canvas in
+                MascotCrab.draw(
+                    gc, canvas: canvas, size: size,
+                    pose: MascotCrab.pose(mood: mood, emotion: emotion, thinking: thinking, frame: frame),
+                    sweating: sweating && mood != .asleep, color: color, eye: eye
+                )
+            }
+            .frame(width: size * 2, height: size * 2)
+        }
+    }
+
     // MARK: Bot and Owl
 
     private var drawn: some View {
@@ -208,13 +230,13 @@ extension MascotView {
     /// A mascot in the mood colours of `palette`, on the closed-notch band when `onBand`.
     init(
         kind: MascotKind, mood: PetMood, size: CGFloat, emotion: MascotEmotion.Kind, compacting: Bool,
-        palette: ThemePalette, onBand: Bool, thinking: Bool = false
+        palette: ThemePalette, onBand: Bool, thinking: Bool = false, sweating: Bool = false
     ) {
         self.init(
             kind: kind, mood: mood, size: size, emotion: emotion, compacting: compacting,
             color: onBand ? mood.bandColor(in: palette) : mood.color(in: palette),
             eye: onBand ? palette.bandOnAccent : palette.onAccent,
-            thinking: thinking
+            thinking: thinking, sweating: sweating
         )
     }
 }
