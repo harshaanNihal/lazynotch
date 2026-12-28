@@ -63,7 +63,8 @@ cleanup() {
   trap - EXIT INT TERM
   pkill -f "$APP/Contents/MacOS"; sleep 1
   # Captures ran from default preferences; the owner's come back from the durable backup.
-  if [[ -s $BACKUP ]]; then defaults import com.lazynotch.app "$BACKUP"; fi
+  # Import only adds and overwrites, so what the captures wrote has to go first.
+  if [[ -s $BACKUP ]]; then defaults delete com.lazynotch.app 2>/dev/null; defaults import com.lazynotch.app "$BACKUP"; fi
   # Restore the backed-up state files; a file that appeared during the run (not from the backup) is set aside.
   local f; for f in $STATE_FILES; do
     if [[ -e $STATE_BACKUP/$f ]]; then cp -p "$STATE_BACKUP/$f" "$STATE_DIR/$f"
@@ -241,8 +242,8 @@ panel_shot() {
     usage) extra+=(NOTCHDECK_USAGE_TAB=claude) ;;   # one tab, so usage shots compare
   esac
   # Capture mode turns every extension on unless NOTCHDECK_EXTENSIONS lists them. Shoot today's default tab row;
-  # Rewrite, Screens and Local services are off by default, so only their own shots turn them on.
-  local exts=day,music,dispatch,spend,mascots,shelf,themes
+  # Rewrite, Screens, Shelf and Local services are off by default, so only their own shots turn them on.
+  local exts=day,music,dispatch,spend,mascots,themes
   case $route in
     rewrite) exts+=,rewrite ;;
     clips) exts+=,screens ;;
