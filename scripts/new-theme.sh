@@ -188,6 +188,7 @@ ${palette_block}
             glow: .soft,
             ${color_scheme_line}
             // twinId: "<opposite-lightness-pack-id>",
+            // material: .outline, // what the cards are made of; .soft when left out (see CardMaterial)
             moments: [.glowReveal]
             // Add a comma after moments above when uncommenting backdrop or creature:
             // backdrop: .${camel_name}Backdrop,

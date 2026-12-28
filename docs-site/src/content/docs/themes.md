@@ -14,54 +14,66 @@ Choose a look for the panel and the notch, follow the system light and dark sett
 
 ## The themes {#list}
 
-Each theme is a preset: a window, a background, a mascot, a font, colours and a feel that go together. You can swap any of them under [Mix your own](#mix).
+Each theme is a preset: cards, a background, a mascot, a font, colours and a feel that go together. You can swap any of them under [Mix your own](#mix).
 
-| Theme | Look | Twin | Its own accent | Window | Details |
+| Theme | Look | Twin | Its own accent | Cards | Details |
 | --- | --- | --- | --- | --- | --- |
-| Night | Dark | Daylight | Lime | Classic | Relit · light under the door |
-| Daylight | Light | Night | Lime | Classic | Lift and shadow |
-| Minimal Mono | Dark | None | Lime | Classic | Morphing dot |
-| Neo Mirai | Dark | None | Gold | Classic | Horizon · sunrise · agenda rail |
-| Lab | Dark | None | Sky | Classic | Split-flap · scan line |
-| Fern | Dark ground, paper look | None | Sage | Classic | Leaf light · raked arcs |
-| Velvet | Dark | Linen | Orchid | Classic | Relit · slow reveal |
-| Linen | Light | Velvet | Orchid | Classic | Leaf light · linen grain |
-| Phosphor | Dark | None | Green | Classic | Raster · warm-up |
-| Constellation | Dark | None | Violet | Classic | Slow drift · starlight |
-| Sticker | Light | None | Pink | Classic | Die-cut · halftone |
-| Volt Brutal | Dark | Volt Paper | Chartreuse | Classic | Signal block · grid |
-| Volt Paper | Light | Volt Brutal | Chartreuse | Classic | Signal block · grid |
-| Swiss Signal | Light | Swiss Carbon | Emerald | Classic | Crosshair · drafting grid |
-| Swiss Carbon | Dark | Swiss Signal | Emerald | Classic | Crosshair · drafting grid |
-| Prism | Dark | Quartz | Ultraviolet | Classic | Caustic facets · reveal |
-| Quartz | Light | Prism | Ultraviolet | Classic | Caustic facets · reveal |
-| Omarchy | Dark | None | Mint | Focus card | Focus card · alert cards |
-| Clawdius | Dark | Clawdius Light | Tide green | Moments | Moments · limits · three looks |
-| Clawdius Light | Light | Clawdius | Tide green | Moments | Moments · limits · three looks |
+| Night | Dark | Daylight | Lime | Soft | Relit · light under the door |
+| Daylight | Light | Night | Lime | Soft | Lift and shadow |
+| Minimal Mono | Dark | None | Lime | Line | Morphing dot |
+| Neo Mirai | Dark | None | Gold | Cut | Horizon · sunrise · agenda rail |
+| Lab | Dark | None | Sky | Split | Split-flap · scan line |
+| Fern | Dark ground, paper look | None | Sage | Soft | Leaf light · raked arcs |
+| Velvet | Dark | Linen | Orchid | Stitched | Relit · slow reveal |
+| Linen | Light | Velvet | Orchid | Stitched | Leaf light · linen grain |
+| Phosphor | Dark | None | Green | Screen | Raster · warm-up |
+| Constellation | Dark | None | Violet | Glass | Slow drift · starlight |
+| Sticker | Light | None | Pink | Sticker | Die-cut · halftone |
+| Volt Brutal | Dark | Volt Paper | Chartreuse | Block | Signal block · grid |
+| Volt Paper | Light | Volt Brutal | Chartreuse | Block | Signal block · grid |
+| Swiss Signal | Light | Swiss Carbon | Emerald | Ruled | Crosshair · drafting grid |
+| Swiss Carbon | Dark | Swiss Signal | Emerald | Ruled | Crosshair · drafting grid |
+| Prism | Dark | Quartz | Ultraviolet | Glass | Caustic facets · reveal |
+| Quartz | Light | Prism | Ultraviolet | Glass | Caustic facets · reveal |
+| Omarchy | Dark | None | Mint | Outlined | Focus card · alert cards |
+| Clawdius | Dark | Clawdius Light | Tide green | Outlined | Moments · limits · three looks |
+| Clawdius Light | Light | Clawdius | Tide green | Outlined | Moments · limits · three looks |
 
 Neo Mirai uses two bundled fonts, Chakra Petch and Azeret Mono. Phosphor, Constellation, Sticker, Volt Brutal, Swiss Signal and Prism also bring a character of their own: Sprite, Triangle, Flower, Signal block, Swiss mark and Facet. Volt Paper, Swiss Carbon and Quartz reuse their twin’s character. Omarchy brings the Orb face, and Clawdius and Clawdius Light a pixel crab.
 
-## The three windows {#layouts}
+## Cards, sizes and windows {#layouts}
 
-A theme also chooses the window: what the first page of the panel looks like and how wide it is. Every other page keeps its usual layout. An agent that needs you always comes first, and you answer its requests the usual way.
+Every page of the panel sits on two cards: the main one holds what the page is about, and a narrower one beside it holds what supports it, such as your tasks beside today’s events. Each theme makes its cards from its own material, for example glass, stitched cloth or a ruled line.
 
-- **Classic** lists every agent. Most themes use it.
-- **Focus card**, from Omarchy, is wider and shows one agent on a card: its last step, what it is doing now and its task. The other agents are beside it; click one to see it on the card. Thin lines below show its context and your tightest usage limit. In the closed notch, up to four other agents stand together on the right.
-- **Moments**, from Clawdius, is the widest and shows one moment at a time: a request, a finished reply, or an agent at work with its last three steps. Small creatures stand for the other agents, and a **Limits** card shows your usage. It has three looks: **Soft**, **Compact** and **Dense**.
+You choose how big the panel is, in **Settings › Appearance › Panel size** or under [Mix your own](#mix). Step through the sizes with minus and plus:
 
-The last two are only as tall as they need to be, and the page names become icons. Both also turn on [alert cards](/lazynotch/docs/alerts.html#cards), unless you switched those off yourself. If you chose what the right side of the closed notch shows, your choice stays.
+| Size | Width | Page names | Cards |
+| --- | --- | --- | --- |
+| **Normal** | 402 points | Icons; only the open page has its name | One under the other |
+| **Expanded** | 580 points | Icons with names | Side by side |
+| **Large** | 780 points | Icons with names | Side by side, with more room |
+
+**Theme’s own** is the default: Expanded for most themes, Large for Clawdius. A size you choose stays when you change theme, and a theme you save remembers its size. Where the names don’t fit, such as in a long language, the tabs show icons.
+
+A theme also chooses the window, which decides the first page. An agent that needs you always comes first, and you answer its requests the usual way.
+
+- **Focus card** shows one agent on a card: its last step, what it is doing now and its task. The other agents are beside it; click one to see it on the card. Thin lines below show its context and your tightest usage limit. Most themes use it.
+- **Moments**, from Clawdius, shows one moment at a time: a request, a finished reply, or an agent at work with its last three steps. Small creatures stand for the other agents, and a **Limits** card shows your usage. It has three looks: **Soft**, **Compact** and **Dense**.
+- **Classic** is the panel without cards: one column that lists every agent. Pick it under Mix your own.
+
+Omarchy and both Clawdius also turn on [alert cards](/lazynotch/docs/alerts.html#cards), unless you switched those off yourself. In Omarchy, the right side of the closed notch shows up to four other agents, unless you chose something else there.
 
 Omarchy is inspired by [omarchy-agent-notch](https://github.com/GNSB/omarchy-agent-notch) and Clawdius by [omarchy-clawdius](https://github.com/cybercivizen/omarchy-clawdius). lazyNotch is not affiliated with either.
 
 ## What a theme is {#what-a-theme-is}
 
-A theme, also called a pack, is a whole look for the panel and the notch: window, background, mascot, colours, type, corners, motion and glow. Night is the default when nothing is stored.
+A theme, also called a pack, is a whole look for the panel and the notch: window, cards, background, mascot, colours, type, corners, motion and glow. Night is the default when nothing is stored.
 
 ## Choose a theme {#choose}
 
 1. Open the panel and choose **Settings › Appearance › Theme**.
 2. Click a card in the gallery. The selected card shows a check mark.
-Each card is a live preview: three creatures (working, needs you, idle), a sample row, the theme name and its window. Themes you saved come first.
+Each card is a live preview: three creatures (working, needs you, idle), a sample row on the theme’s own card, the theme name and what its cards are made of. Themes you saved come first.
 
 Picking a preset sets every part, so anything you had mixed is replaced. When that happens, **Your changes were replaced** appears at the bottom with an **Undo** button. Your [mascots](/lazynotch/docs/extensions/mascots.html) stay as they are, unless you switched off **Keep them when I pick another preset**.
 
@@ -96,7 +108,9 @@ Each half of a pair has its own changes. The twin starts with your changes the f
 
 | Part | Choices |
 | --- | --- |
-| Window | Classic, Focus card or Moments. Moments also has a **Look**: Soft, Compact or Dense. |
+| Window | Focus card, Moments or Classic. Moments also has a **Look**: Soft, Compact or Dense. |
+| Size | Normal, Expanded or Large, or the theme’s own. |
+| Card style | What the cards are made of: Soft, Outlined, Line, Ruled, Block, Screen, Glass, Stitched, Cut, Sticker or Split. |
 | Background | Plain, Paper, Stars, Grid, Blocks, Dots, Glass, Horizon or Screen lines, in the theme’s own colours. A background is drawn fainter in a theme where it would make text hard to read. |
 | Mascots | One character for everyone, or one for each agent, and hats and glasses for the faces. See [Mascots](/lazynotch/docs/extensions/mascots.html). |
 | Font | The theme’s own, Rounded, System, Serif or Mono. |

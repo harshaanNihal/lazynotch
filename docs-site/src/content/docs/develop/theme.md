@@ -107,7 +107,7 @@ extension ThemePack {
 
 ## Plain values and code-backed parts {#code-backed}
 
-Most fields are plain values. Six parts of a pack are chosen from the built-in set or need drawing code.
+Most fields are plain values. These parts of a pack are chosen from the built-in set or need drawing code.
 
 | Part | Kind | Notes |
 | --- | --- | --- |
@@ -116,7 +116,8 @@ Most fields are plain values. Six parts of a pack are chosen from the built-in s
 | `backdrop` | Code | A `ThemeEffect(id:) { ctx in ... }` drawing closure, hosted by `PanelGround`. |
 | `creature` | Code | A `ThemeCreature(id:label:) { ctx in ... }` drawing closure, hosted by `GlowPet`. |
 | `mascot` | Built-in options | A `MascotKind` from the Mascots list as the pack’s own creature, in place of `creature`. It shows until the user picks an Avatar or a mascot. |
-| `layout` | Built-in options | `.standard`, `.focusCard` (Omarchy) or `.moment` (Clawdius): the panel’s first page and its size. A new layout needs core code in `Views/CardLayouts/`. `look` sets the Clawdius spacing: `.soft`, `.compact` or `.dense`. |
+| `material` | Built-in options | A `CardMaterial`: what the pack’s cards are made of. `.soft` is the default. Small-text inks are lifted until they hold 4.5:1 on it. |
+| `layout` | Built-in options | `.focusCard` (the default), `.moment` (Clawdius) or `.standard`, which is Classic, without cards: the panel’s first page. A new layout needs core code in `Views/CardLayouts/`. `look` sets the Clawdius spacing: `.soft`, `.compact` or `.dense`. |
 
 ### Backdrop rules
 

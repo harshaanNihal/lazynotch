@@ -75,7 +75,8 @@ Theme, panel size and what the closed notch shows.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Theme | Night | Shows the current pack and opens the [Theme](#theme) screen. |
-| Panel size | Automatic | **Standard**, **Large** or **Automatic**. Large is 1.25 times the panel and 1.125 times the text. Automatic picks Large when the visible screen height is at least 1100 points. |
+| Panel size | Theme’s own | **Normal**, **Expanded** or **Large**, with minus and plus. See [Cards, sizes and windows](/lazynotch/docs/themes.html#layouts). |
+| Zoom | Automatic | **Standard**, **Large** or **Automatic**. Large is 1.25 times the panel and 1.125 times the text. Automatic picks Large when the visible screen height is at least 1100 points. |
 | Main usage bar | Session | **Session** or **Weekly**, for the usage bar at the foot of the panel. For Devin, Session shows as **Daily**. |
 | Show Git branch &amp; PR | On | Shows the branch and pull request for a session. The pull request lookup uses GitHub through your `gh` CLI. |
 | Hide in fullscreen apps | Off | Hides the closed notch and hover while a fullscreen window is on the notch screen and lazyNotch is not frontmost. It stays hidden when an agent needs you; sounds and the edge glow still tell you. |
@@ -112,7 +113,9 @@ Reached from **Appearance › Theme**. **Presets** shows the themes you saved, t
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Match system appearance | Off | Uses the dark pack in dark mode and the light pack in light mode. A pack with no twin stays as it is. |
-| Window | Pack default | Classic, Focus card or Moments. Moments adds **Look**: Soft, Compact or Dense. |
+| Window | Pack default | Focus card, Moments or Classic. Moments adds **Look**: Soft, Compact or Dense. |
+| Size | Theme’s own | Normal, Expanded or Large. The same choice as **Panel size** under Appearance. |
+| Card style | Pack default | Soft, Outlined, Line, Ruled, Block, Screen, Glass, Stitched, Cut, Sticker or Split. |
 | Background | Pack default | Plain, Paper, Stars, Grid, Blocks, Dots, Glass, Horizon or Screen lines. |
 | Mascots | Pack default | One character for everyone or for each agent. See [Mascots](/lazynotch/docs/extensions/mascots.html). |
 | Show them in the closed notch | On once you pick a mascot | Off keeps the theme’s creature in the closed notch. |

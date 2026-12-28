@@ -177,9 +177,9 @@ One screen that shows what works and what needs you.
 
 ### The panel text is small or large
 
-**Cause.** **Panel size** is on **Automatic**, which picks Large only at 1100 points of visible screen height or more.
+**Cause.** **Zoom** is on **Automatic**, which picks Large only at 1100 points of visible screen height or more.
 
-**Fix.** Choose **Standard** or **Large** in **Settings › Appearance**.
+**Fix.** Choose **Standard** or **Large** beside **Zoom** in **Settings › Appearance**.
 
 ## Permissions {#permissions}
 
