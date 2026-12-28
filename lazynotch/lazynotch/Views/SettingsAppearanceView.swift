@@ -5,6 +5,7 @@ struct SettingsAppearanceView: View {
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.hideInFullscreenKey) private var hideInFullscreen = false
+    @AppStorage(AppSettings.hideDuringFullscreenVideoKey) private var hideDuringFullscreenVideo = false
     @AppStorage(AppSettings.ringProviderKey) private var ringProvider: AgentProvider?
 
     var body: some View {
@@ -28,6 +29,11 @@ struct SettingsAppearanceView: View {
             SettingsToggleRow(icon: "arrow.triangle.branch", title: "Show Git branch & PR", isOn: showGitBranchAndPullRequest, action: { showGitBranchAndPullRequest.toggle() })
 
             SettingsToggleRow(icon: "eye.slash", title: "Hide in fullscreen apps", isOn: hideInFullscreen, action: { hideInFullscreen.toggle() })
+
+            // Hiding in every fullscreen app covers video too, so the narrower switch leaves.
+            if !hideInFullscreen {
+                SettingsToggleRow(icon: "play.rectangle", title: "Hide while a video plays in fullscreen", isOn: hideDuringFullscreenVideo, action: { hideDuringFullscreenVideo.toggle() })
+            }
 
             SettingsKicker("Notch")
 

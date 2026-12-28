@@ -137,7 +137,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** **Hide in fullscreen apps** is on. It hides the closed notch and hover while a fullscreen window is on the notch screen.
 
-**Fix.** Turn it off in **Settings › Appearance** if you want the notch there.
+**Fix.** Leave fullscreen, then turn it off in **Settings › Appearance**. To hide the notch only for video, use **Hide while a video plays in fullscreen** instead.
 
 ### My screen has no notch and I see a band
 

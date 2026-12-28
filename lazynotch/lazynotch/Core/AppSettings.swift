@@ -34,6 +34,7 @@ struct AppSettings {
     static let notchRightContentKey = "notchRightContent"
     static let usePillOnNotchlessScreensKey = "usePillOnNotchlessScreens"
     static let hideInFullscreenKey = "hideInFullscreen"
+    static let hideDuringFullscreenVideoKey = "hideDuringFullscreenVideo"
     static let showMenuBarItemKey = "showMenuBarItem"
     static let showNowPlayingInNotchKey = "showNowPlayingInNotch"
     /// Off unless the user turns it on: it sends the playing track's title, artist and album to lrclib.net.
@@ -299,6 +300,7 @@ struct AppSettings {
             readHooklessAgentActivityKey: false,
             usePillOnNotchlessScreensKey: false,
             hideInFullscreenKey: false,
+            hideDuringFullscreenVideoKey: false,
             showMenuBarItemKey: false,
             showNowPlayingInNotchKey: true,
             showFocusInNotchKey: true,
@@ -342,6 +344,10 @@ struct AppSettings {
 
     static func hideInFullscreen(in defaults: UserDefaults) -> Bool {
         defaults.bool(forKey: hideInFullscreenKey)
+    }
+
+    static func hideDuringFullscreenVideo(in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: hideDuringFullscreenVideoKey)
     }
 
     static var hideInFullscreen: Bool {
