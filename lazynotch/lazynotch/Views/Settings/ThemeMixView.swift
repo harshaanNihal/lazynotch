@@ -44,7 +44,7 @@ struct ThemeMixView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
-            ThemeStage(theme: .resolve(pack: pack, overrides: pending ?? store.overrides, increaseContrast: store.increaseContrast))
+            ThemeStage(theme: .resolve(pack: pack, overrides: pending ?? store.overrides, increaseContrast: store.increaseContrast, size: store.size))
             HStack(spacing: 4 * panelScale) {
                 ForEach(Part.allCases, id: \.self) { item in
                     PartTab(title: item.title, isSelected: part == item, action: { part = item; pending = nil }) {
@@ -79,7 +79,20 @@ struct ThemeMixView: View {
             PartGrid(columns: 3) {
                 ForEach(PanelLayout.allCases, id: \.self) { layout in
                     cell(\.layout, layout, name: layout.label, hint: layout.hint, isSelected: store.resolved.layout == layout, height: 50) {
-                        WindowGlyph(width: layout.homeWidth(.soft) ?? PanelBox.standard.width)
+                        WindowGlyph(width: (store.size ?? layout.ownSize).width)
+                    }
+                }
+            }
+            HStack(spacing: 8 * panelScale) {
+                Text("Size", comment: "How wide the panel is.").panelFont(size: 12).foregroundColor(TerminalColors.primaryText).accessibilityHidden(true)
+                Spacer(minLength: 0)
+                PanelSizeStepper()
+            }
+            if store.resolved.layout.usesCards {
+                Text("Cards", comment: "What a theme's cards are made of.").panelFont(size: 12).foregroundColor(TerminalColors.primaryText)
+                PartGrid(columns: 4) {
+                    ForEach(CardMaterial.allCases, id: \.self) { material in
+                        cell(\.material, material, name: material.label, isSelected: store.resolved.material == material, height: 44) { cardSwatch(material) }
                     }
                 }
             }
@@ -157,6 +170,15 @@ struct ThemeMixView: View {
             .contrast(isLight ? 1.8 : 1.6)
     }
 
+    private func cardSwatch(_ material: CardMaterial) -> some View {
+        var theme = store.resolved
+        theme.material = material
+        return CardSurface(theme: theme, radius: theme.corners.radius(10) * panelScale)
+            .padding(.horizontal, 12 * panelScale)
+            .padding(.vertical, 9 * panelScale)
+            .background(theme.palette.ground)
+    }
+
     private func row<Option: Hashable>(
         _ title: LocalizedStringKey, _ options: [Option], _ field: WritableKeyPath<ThemeOverrides, Option?>, current: Option, name: @escaping (Option) -> String
     ) -> some View {
@@ -185,7 +207,7 @@ struct ThemeMixView: View {
                     Text("Saved as \(saved.name)").panelFont(size: 11).foregroundColor(TerminalColors.secondaryText)
                 } else {
                     PanelTextAction(title: "Save as preset", role: .alive, size: .small) {
-                        ThemeMixStore.shared.save(pack: pack, overrides: store.overrides, mascots: mascots)
+                        ThemeMixStore.shared.save(pack: pack, overrides: store.overrides, mascots: mascots, size: store.resolved.size)
                         onSave()
                     }
                 }
@@ -219,5 +241,45 @@ private struct WindowGlyph: View {
             .overlay(alignment: .top) { Rectangle().fill(NightPalette.ink).frame(height: 5) }
             .clipShape(shape)
             .frame(width: width / 8 * panelScale, height: 24 * panelScale)
+    }
+}
+
+/// Smaller and larger, with the size between them, and the way back to the theme's own.
+struct PanelSizeStepper: View {
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        let store = ThemeStore.shared
+        let size = store.resolved.size
+        HStack(spacing: 4 * panelScale) {
+            if store.size != nil {
+                PanelTextAction(title: "Theme's own", role: .quiet, size: .small) { store.size = nil }
+            }
+            step("minus", String(localized: "Smaller panel"), to: size.stepped(-1))
+            Text(size.label)
+                .panelFont(size: 12, weight: .semibold)
+                .foregroundColor(TerminalColors.primaryText)
+                .lineLimit(1)
+                .frame(minWidth: 62 * panelScale)
+            step("plus", String(localized: "Larger panel"), to: size.stepped(1))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Size", comment: "How wide the panel is."))
+        .accessibilityValue(size.label)
+    }
+
+    private func step(_ symbol: String, _ label: String, to size: PanelSize?) -> some View {
+        Button { ThemeStore.shared.size = size } label: {
+            Image(systemName: symbol)
+                .panelIcon(size: 11, weight: .bold)
+                .foregroundColor(size == nil ? NightPalette.slate : TerminalColors.primaryText)
+                .frame(width: 26 * panelScale, height: 26 * panelScale)
+                .background(NightPalette.slateDeep.opacity(0.55), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .disabled(size == nil)
+        .help(label)
+        .accessibilityLabel(label)
     }
 }

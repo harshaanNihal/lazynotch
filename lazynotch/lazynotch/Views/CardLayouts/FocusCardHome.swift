@@ -11,27 +11,17 @@ struct FocusCardHome: View {
     let onPick: (String) -> Void
     @Environment(\.panelScale) private var panelScale
 
-    static let chipColumn: CGFloat = 168
-
     var body: some View {
         VStack(alignment: .leading, spacing: 12 * panelScale) {
-            HStack(alignment: .top, spacing: 12 * panelScale) {
+            // Alone, the agent is already on the card.
+            CardSplit(sideIsCard: false, hasSide: members.count > 1) {
                 if let session, !session.pendingQuestions.isEmpty {
                     HomeRequest(lead: lead, session: session, sessionStore: sessionStore)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .modifier(HomeCard(radius: 18, padding: 14))
                 } else {
                     focusCard
                 }
-                // Alone, the agent is already on the card.
-                if members.count > 1 {
-                    VStack(spacing: 5 * panelScale) {
-                        ForEach(members) { member in
-                            AgentChip(member: member, isSelected: member.id == lead.id, isCompact: members.count > 4) { onPick(member.id) }
-                        }
-                    }
-                    .frame(width: Self.chipColumn * panelScale)
-                }
+            } side: {
+                AgentChips(members: members, selectedId: lead.id, onPick: onPick)
             }
             HomeHairlines(session: session, windows: windows, openUsage: actions.openUsage)
         }
@@ -87,7 +77,23 @@ struct FocusCardHome: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(HomeCard(radius: 18, padding: 14))
+    }
+}
+
+/// Every agent as a chip: a column beside the card, two columns under it at the Normal size.
+struct AgentChips: View {
+    let members: [FlockMember]
+    let selectedId: String?
+    let onPick: (String) -> Void
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        let stacks = ThemeStore.shared.resolved.size.sideWidth == nil
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6 * panelScale), count: stacks ? 2 : 1), spacing: 5 * panelScale) {
+            ForEach(members) { member in
+                AgentChip(member: member, isSelected: member.id == selectedId, isCompact: stacks ? members.count > 6 : members.count > 4) { onPick(member.id) }
+            }
+        }
     }
 }
 

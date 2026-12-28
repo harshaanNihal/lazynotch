@@ -117,7 +117,7 @@ struct ThemesSettingsView: View {
         let before = before
         let store = ThemeStore.shared
         let replacesEdits = store.hasEdits && (store.showsTwin || activeMix(store) == nil)
-        ThemeStore.shared.apply(mix.selection)
+        ThemeStore.shared.apply(mix)
         if let mascots = mix.mascots { Extensions.mascots.restore(mascots) }
         undo = replacesEdits || Extensions.mascots.snapshot != before.mascots ? before : nil
     }

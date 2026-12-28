@@ -33,7 +33,8 @@ extension ThemePack {
             moments: [],
             backdrop: ThemePack.swissSignal.backdrop,
             creature: ThemePack.swissSignal.creature,
-            framing: ThemePack.swissSignal.framing
+            framing: ThemePack.swissSignal.framing,
+            material: .rule
         )
     }()
 }

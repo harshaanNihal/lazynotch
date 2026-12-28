@@ -88,7 +88,8 @@ extension ThemePack {
             glow: .off,
             colorScheme: .light,
             twinId: "velvet",
-            backdrop: .paperGrain
+            backdrop: .paperGrain,
+            material: .stitched
         )
     }()
 }

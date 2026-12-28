@@ -28,10 +28,16 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     var mascot: MascotKind? = nil
     /// What Default draws, for Customize.
     var creatureLabel: String? { creature?.label ?? mascot?.displayName }
-    /// The open panel's home page; a pack's own layout may bend the card and glow rules (`DESIGN.md`), the others may not.
-    var layout: PanelLayout = .standard
+    /// How the open panel is arranged.
+    var layout: PanelLayout = .focusCard
     /// The project whose look the pack follows, named and linked under the gallery; lazyNotch is not affiliated with it.
     var inspiration: URL? = nil
+    /// What the pack's cards are made of.
+    var material: CardMaterial = .soft
+    /// Alert cards drop with this pack until the user chooses.
+    var dropsAlertCards = false
+    /// The closed notch's right side shows the other agents, not the ring, until the user chooses.
+    var showsOthersInEar = false
 
     /// The Accent option that is this pack's own alive colour, if the pack's alive colour is one of them.
     var accentChoice: AccentChoice? {
@@ -85,8 +91,12 @@ struct ResolvedTheme: Equatable, Sendable {
     /// As in `ThemePack`; an Avatar pick replaces it.
     var mascot: MascotKind? = nil
     var framing: ThemeFraming = .none
-    var layout: PanelLayout = .standard
+    var layout: PanelLayout = .focusCard
     var look: PanelLook = .soft
+    var size: PanelSize = .expanded
+    var material: CardMaterial = .soft
+    var dropsAlertCards = false
+    var showsOthersInEar = false
 
     func withAvatar(_ style: AvatarStyle) -> ResolvedTheme {
         var theme = self
@@ -96,7 +106,8 @@ struct ResolvedTheme: Equatable, Sendable {
         return theme
     }
 
-    static func resolve(pack: ThemePack, overrides: ThemeOverrides, increaseContrast: Bool = false) -> ResolvedTheme {
+    /// `size` is the user's own pick; nil is the layout's.
+    static func resolve(pack: ThemePack, overrides: ThemeOverrides, increaseContrast: Bool = false, size: PanelSize? = nil) -> ResolvedTheme {
         var palette = pack.palette
         // Grounds first, so the Accent is darkened against the ground the user actually sees.
         let scheme = palette.applyGroundOverrides(overrides.colours, colorScheme: pack.colorScheme)
@@ -108,6 +119,9 @@ struct ResolvedTheme: Equatable, Sendable {
         }
         palette.applyColourOverrides(overrides.colours, colorScheme: pack.colorScheme)
         if increaseContrast { palette = palette.increasedContrast() }
+        let layout = overrides.layout ?? pack.layout
+        let material = overrides.material ?? pack.material
+        if layout.usesCards { palette = material.legible(palette, isLight: scheme == .light) }
 
         let typography: ThemeTypography = if let fontDesign = overrides.fontDesign {
             ThemeTypography(design: fontDesign.fontDesign, customFamily: nil, headlineFollowsPack: true)
@@ -129,8 +143,12 @@ struct ResolvedTheme: Equatable, Sendable {
             creature: overrides.avatar == nil ? pack.creature : nil,
             mascot: overrides.avatar == nil ? pack.mascot : nil,
             framing: pack.framing,
-            layout: overrides.layout ?? pack.layout,
-            look: overrides.look ?? .soft
+            layout: layout,
+            look: overrides.look ?? .soft,
+            size: size ?? layout.ownSize,
+            material: material,
+            dropsAlertCards: pack.dropsAlertCards,
+            showsOthersInEar: pack.showsOthersInEar
         )
     }
 }

@@ -39,7 +39,8 @@ extension ThemePack {
             moments: [],
             backdrop: .swissGrid,
             creature: .swissCross,
-            framing: ThemeFraming(strokeWidth: 1.0, strokeOpacity: 0.75, usesPrimaryStroke: true, shadowOffset: 0)
+            framing: ThemeFraming(strokeWidth: 1.0, strokeOpacity: 0.75, usesPrimaryStroke: true, shadowOffset: 0),
+            material: .rule
         )
     }()
 }

@@ -57,17 +57,27 @@ final class ThemeStore {
         }
     }
 
-    /// The pick and the twin's own slot, so Undo can bring both back.
+    /// The panel's size, kept when the theme changes; nil is each layout's own.
+    var size: PanelSize? {
+        didSet {
+            if persists, size != oldValue { defaults.set(size?.rawValue, forKey: AppSettings.panelSizeKey) }
+            recompute()
+        }
+    }
+
+    /// The pick, the twin's own slot and the size, so Undo can bring them back.
     struct Snapshot: Equatable {
         var selection: ThemeSelection
         var twin: ThemeOverrides?
+        var size: PanelSize?
     }
 
-    var snapshot: Snapshot { Snapshot(selection: selection, twin: twinSlot) }
+    var snapshot: Snapshot { Snapshot(selection: selection, twin: twinSlot, size: size) }
 
     func restore(_ s: Snapshot) {
         apply(s.selection)
         if let t = s.twin { twinSlot = t }
+        size = s.size
     }
 
     func apply(_ selection: ThemeSelection) {
@@ -165,6 +175,11 @@ final class ThemeStore {
         self.selection = ThemeSelection(packId: effectivePackId, overrides: effectiveOverrides)
         self.followsSystem = persists && defaults.bool(forKey: AppSettings.themeFollowsSystemKey)
         self.twinSlot = persists ? defaults.decoded(ThemeOverrides.self, forKey: AppSettings.themeTwinOverridesKey) : nil
+        #if DEBUG
+        self.size = PanelSize(rawValue: persists ? defaults.string(forKey: AppSettings.panelSizeKey) ?? "" : environment["NOTCHDECK_SIZE"] ?? "")
+        #else
+        self.size = defaults.string(forKey: AppSettings.panelSizeKey).flatMap(PanelSize.init(rawValue:))
+        #endif
         self.resolved = .resolve(pack: .night, overrides: ThemeOverrides(), increaseContrast: increaseContrast)
         recompute()
         if observesSystemAppearance {
@@ -195,7 +210,7 @@ final class ThemeStore {
     private func recompute() {
         // The twin is seeded once, the first time it shows, so a later edit of the pick never reaches it.
         if !isApplying, twinSlot == nil, showsTwin { twinSlot = twinOverrides; return }
-        resolved = ResolvedTheme.resolve(pack: currentPack, overrides: overrides, increaseContrast: increaseContrast)
+        resolved = ResolvedTheme.resolve(pack: currentPack, overrides: overrides, increaseContrast: increaseContrast, size: size)
     }
 }
 
@@ -225,6 +240,12 @@ extension ThemeStore {
 
     /// Whether switching would lose anything mixed here, on either half of a followed pair.
     var hasEdits: Bool { !overrides.isEmpty || !selection.overrides.isEmpty || twinSlot?.isEmpty == false }
+
+    /// Shows a saved theme, at the size it was saved with.
+    func apply(_ mix: ThemeMix) {
+        apply(mix.selection)
+        if let saved = mix.size { size = saved == resolved.layout.ownSize ? nil : saved }
+    }
 
     /// Switches to a preset: it fills in every part, so what was mixed before goes. Returns whether anything did.
     @discardableResult

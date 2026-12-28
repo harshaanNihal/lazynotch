@@ -18,6 +18,8 @@ struct ThemeMix: Codable, Identifiable, Equatable, Sendable {
     var overrides: ThemeOverrides
     /// nil in themes saved before mascots were a part: applying one leaves the mascots alone.
     var mascots: ThemeMascots?
+    /// nil in themes saved before sizes: applying one leaves the size alone.
+    var size: PanelSize?
 
     var selection: ThemeSelection { ThemeSelection(packId: packId, overrides: overrides) }
 }
@@ -62,7 +64,7 @@ final class ThemeMixStore {
 
     /// Saves the mix as "My Night", then "My Night 2". Returns nil when there is nothing to save or it is already saved.
     @discardableResult
-    func save(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots? = nil) -> ThemeMix? {
+    func save(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots? = nil, size: PanelSize? = nil) -> ThemeMix? {
         let overrides = overrides.normalized(for: pack)
         guard !overrides.isEmpty || (mascots ?? ThemeMascots()) != ThemeMascots(),
               saved(pack: pack, overrides: overrides, mascots: mascots) == nil else { return nil }
@@ -73,7 +75,7 @@ final class ThemeMixStore {
             name = "\(base) \(n)"
             n += 1
         }
-        let mix = ThemeMix(id: UUID().uuidString, name: name, packId: pack.id, overrides: overrides, mascots: mascots)
+        let mix = ThemeMix(id: UUID().uuidString, name: name, packId: pack.id, overrides: overrides, mascots: mascots, size: size)
         mixes.append(mix)
         persist()
         return mix

@@ -192,6 +192,7 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
     /// Only the moment layout has looks; nil is Soft.
     var look: PanelLook?
     var layout: PanelLayout?
+    var material: CardMaterial?
     var backdrop: ThemeBackdrop?
     /// Colour-role overrides: `ThemeColourRole.rawValue` to `#rrggbb`. nil (not empty) when none, so old stored data still decodes.
     var colours: [String: String]?
@@ -225,6 +226,7 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
         if o.motion == pack.motion { o.motion = nil }
         if o.glow == pack.glow { o.glow = nil }
         if o.layout == pack.layout { o.layout = nil }
+        if o.material == pack.material { o.material = nil }
         if o.backdrop == .own(pack) { o.backdrop = nil }
         if o.look == .soft || (o.layout ?? pack.layout) != .moment { o.look = nil }
         if let design = o.fontDesign, pack.typography.customFamily == nil, design.fontDesign == pack.typography.design { o.fontDesign = nil }
@@ -240,6 +242,7 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
             && glow == nil
             && look == nil
             && layout == nil
+            && material == nil
             && backdrop == nil
             && (colours?.isEmpty ?? true)
     }

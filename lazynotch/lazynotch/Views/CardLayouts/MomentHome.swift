@@ -15,32 +15,46 @@ struct MomentHome: View {
     private var palette: ThemePalette { ThemeStore.shared.resolved.palette }
     private var others: [FlockMember] { members.filter { $0.id != lead.id } }
 
+    private var size: PanelSize { ThemeStore.shared.resolved.size }
+    /// Only the Large card has room for the other agents beside the words.
+    private var railBeside: Bool { size == .large }
+
     var body: some View {
-        HStack(alignment: .top, spacing: look.space(12) * panelScale) {
+        let gap = ThemeStore.shared.resolved.material.gap
+        let split = size.sideWidth == nil ? AnyLayout(VStackLayout(alignment: .leading, spacing: gap * panelScale)) : AnyLayout(HStackLayout(alignment: .top, spacing: look.space(gap) * panelScale))
+        split {
             momentCard
             LimitsCard(
                 windows: LimitsCard.shown(windows, provider: session?.provider ?? AppSettings.lastUsedAgentProvider), look: look, actions: actions
             )
-                .frame(width: 204 * panelScale)
+                .frame(width: size.sideWidth.map { $0 * panelScale })
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
     private var momentCard: some View {
-        HStack(alignment: .top, spacing: look.space(18) * panelScale) {
-            HomeCreature(
-                member: lead, size: look == .dense ? 48 : 66, headroom: look == .dense ? 8 : 14,
-                thinking: HomeText.isThinking(session), sweating: HomeText.isNearLimit(session, windows: windows)
-            )
-            VStack(alignment: .leading, spacing: look.space(8) * panelScale) {
-                if let session, !session.pendingQuestions.isEmpty {
-                    HomeRequest(lead: lead, session: session, sessionStore: sessionStore)
-                } else {
-                    words
+        let small = look == .dense || !railBeside
+        return VStack(alignment: .leading, spacing: look.space(14) * panelScale) {
+            HStack(alignment: .top, spacing: look.space(small ? 14 : 18) * panelScale) {
+                HomeCreature(
+                    member: lead, size: small ? 46 : 66, headroom: small ? 8 : 14,
+                    thinking: HomeText.isThinking(session), sweating: HomeText.isNearLimit(session, windows: windows)
+                )
+                VStack(alignment: .leading, spacing: look.space(8) * panelScale) {
+                    if let session, !session.pendingQuestions.isEmpty {
+                        HomeRequest(lead: lead, session: session, sessionStore: sessionStore)
+                    } else {
+                        words
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                if !others.isEmpty, railBeside { rail }
+            }
+            if !others.isEmpty, !railBeside {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 58 * panelScale), spacing: 4 * panelScale)], alignment: .leading, spacing: look.space(10) * panelScale) {
+                    ForEach(others) { member in RailAgent(member: member, since: since(member)) { onPick(member.id) } }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            if !others.isEmpty { rail }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .modifier(HomeCard(radius: look.radius(24), padding: look.space(18), glow: lead.moment.glow(palette)))

@@ -34,7 +34,8 @@ extension ThemePack {
             moments: [.glowReveal],
             backdrop: .prismCaustic,
             creature: .prismDiamond,
-            framing: ThemeFraming(strokeWidth: 1.0, strokeOpacity: 0.45, usesPrimaryStroke: false, shadowOffset: 0)
+            framing: ThemeFraming(strokeWidth: 1.0, strokeOpacity: 0.45, usesPrimaryStroke: false, shadowOffset: 0),
+            material: .glass
         )
     }()
 }

@@ -88,7 +88,7 @@ final class ThemeMixTests: XCTestCase {
         XCTAssertNil(ResolvedTheme.resolve(pack: .fern, overrides: ThemeOverrides(backdrop: .plain)).backdrop)
         XCTAssertNil(ResolvedTheme.resolve(pack: .night, overrides: mixed, increaseContrast: true).backdrop)
 
-        XCTAssertTrue(ThemeOverrides(layout: .standard, backdrop: .plain).normalized(for: .night).isEmpty, "the preset's own parts are no change")
+        XCTAssertTrue(ThemeOverrides(layout: .focusCard, backdrop: .plain).normalized(for: .night).isEmpty, "the preset's own parts are no change")
         // A look belongs to the Moments window, whichever theme it is in.
         XCTAssertEqual(ThemeOverrides(look: .dense, layout: .moment).normalized(for: .night).look, .dense)
         XCTAssertNil(ThemeOverrides(look: .dense, layout: .standard).normalized(for: .clawdius).look)

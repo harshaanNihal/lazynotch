@@ -20,7 +20,9 @@ struct SettingsAppearanceView: View {
                 path.append(.themes)
             }
 
-            PanelSizeSettingsView()
+            PanelSizeRow()
+
+            PanelZoomSettingsView()
 
             MainUsageBarSettingsView()
 
@@ -66,7 +68,15 @@ private struct NotchlessShapeSettingsView: View {
     }
 }
 
-private struct PanelSizeSettingsView: View {
+private struct PanelSizeRow: View {
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        SettingsRowView(icon: "arrow.left.and.right", title: "Panel size") { PanelSizeStepper() }
+    }
+}
+
+private struct PanelZoomSettingsView: View {
     @AppStorage(AppSettings.expandedPanelScaleKey) private var scale = ExpandedPanelScale.automatic
 
     private var automaticName: String {
@@ -74,7 +84,7 @@ private struct PanelSizeSettingsView: View {
     }
 
     var body: some View {
-        SettingsChoiceRow("Panel size", icon: "arrow.up.left.and.arrow.down.right", $scale, name: \.displayName, hint: "Automatic picks \(automaticName) on this screen.")
+        SettingsChoiceRow("Zoom", icon: "plus.magnifyingglass", $scale, name: \.displayName, hint: "Automatic picks \(automaticName) on this screen.")
     }
 }
 

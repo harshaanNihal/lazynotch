@@ -40,15 +40,48 @@ final class CardLayoutTests: XCTestCase {
         XCTAssertEqual(PanelBox.standard.width, NotchConstants.expandedPanelContentWidth)
         XCTAssertEqual(PanelBox.home(width: 580, notchHeight: 32, contentHeight: 200), PanelBox(width: 580, height: 232))
         XCTAssertEqual(PanelBox.home(width: 580, notchHeight: 32, contentHeight: 2000).height, PanelBox.standard.height)
-        XCTAssertNil(PanelLayout.standard.homeWidth(.soft))
         for scale in [1, 1.25] as [CGFloat] {
-            for layout in [PanelLayout.focusCard, .moment] {
-                for look in PanelLook.allCases {
-                    let width = layout.homeWidth(look)!
-                    XCTAssertLessThan(NotchConstants.panelSize(scale: scale, box: PanelBox(width: width, height: 300)).width, 1280)
-                }
+            for size in PanelSize.allCases {
+                XCTAssertLessThan(NotchConstants.panelSize(scale: scale, box: PanelBox(width: size.width, height: 300)).width, 1280)
             }
         }
+    }
+
+    func testSizeIsTheLayoutsOwnUntilTheUserPicksOneAndThenStays() {
+        XCTAssertEqual(ResolvedTheme.resolve(pack: .night, overrides: ThemeOverrides()).size, .expanded)
+        XCTAssertEqual(ResolvedTheme.resolve(pack: .clawdius, overrides: ThemeOverrides()).size, .large)
+        var classic = ThemeOverrides()
+        classic.layout = .standard
+        XCTAssertEqual(ResolvedTheme.resolve(pack: .night, overrides: classic).size, .normal)
+
+        let store = ThemeStore.shared
+        let before = store.snapshot
+        defer { store.restore(before) }
+        store.size = .normal
+        store.apply(ThemeSelection(packId: ThemePack.clawdius.id, overrides: ThemeOverrides()))
+        XCTAssertEqual(store.resolved.size, .normal, "a picked size stays when the theme changes")
+        store.size = nil
+        XCTAssertEqual(store.resolved.size, .large)
+    }
+
+    func testASavedThemeBringsItsSizeAndAnOldOneLeavesItAlone() throws {
+        let store = ThemeStore.shared
+        let before = store.snapshot
+        defer { store.restore(before) }
+        store.size = .large
+        store.apply(ThemeMix(id: "mix-new", name: "New", packId: "night", overrides: ThemeOverrides(), mascots: nil, size: .normal))
+        XCTAssertEqual(store.resolved.size, .normal)
+        let old = try JSONDecoder().decode(ThemeMix.self, from: Data(#"{"id":"mix-old","name":"Old","packId":"fern","overrides":{}}"#.utf8))
+        store.size = .large
+        store.apply(old)
+        XCTAssertEqual(store.resolved.size, .large)
+    }
+
+    func testStepsStopAtTheEnds() {
+        XCTAssertNil(PanelSize.normal.stepped(-1))
+        XCTAssertEqual(PanelSize.normal.stepped(1), .expanded)
+        XCTAssertEqual(PanelSize.expanded.stepped(1), .large)
+        XCTAssertNil(PanelSize.large.stepped(1))
     }
 
     func testAChangeOfBoxKeepsTheTopCentre() {
@@ -72,9 +105,15 @@ final class CardLayoutTests: XCTestCase {
     }
 
     func testTheOtherAgentsTakeTheRightEarOnlyUntilTheUserChooses() {
-        XCTAssertEqual(NotchSlotContent.right(nil, layout: .focusCard), .others)
-        XCTAssertEqual(NotchSlotContent.right(nil, layout: .standard), .ring)
-        XCTAssertEqual(NotchSlotContent.right("ring", layout: .focusCard), .ring)
+        XCTAssertEqual(NotchSlotContent.right(nil, showsOthers: true), .others)
+        XCTAssertEqual(NotchSlotContent.right(nil, showsOthers: false), .ring)
+        XCTAssertEqual(NotchSlotContent.right("ring", showsOthers: true), .ring)
+    }
+
+    /// Cards on every theme must not switch on what only three of them brought.
+    func testOnlyTheThreeThemesChangeTheEarAndDropAlertCards() {
+        XCTAssertEqual(ThemePack.allPacks.filter(\.dropsAlertCards).map(\.id).sorted(), ["clawdius", "clawdius-light", "omarchy"])
+        XCTAssertEqual(ThemePack.allPacks.filter(\.showsOthersInEar).map(\.id), ["omarchy"])
     }
 
     func testTheLookIsKeptOnlyWhereItMeansSomething() {
@@ -96,16 +135,23 @@ final class CardLayoutTests: XCTestCase {
         XCTAssertEqual(HomeTime.short(since: now.addingTimeInterval(-7300), now: now, locale: en), "2h")
     }
 
-    /// The card's light must not cost any ink its contrast.
-    func testInksKeepTheirContrastOverTheCardGlow() {
-        for pack in ThemePack.allPacks where pack.layout != .standard {
-            let p = pack.palette
-            for glow in [p.needsYouFill, p.aliveFill, p.fault] {
-                let ground = ThemePalette.mix(p.well, glow, HomeCard.glowOpacity)
-                for ink in [p.inkPrimary, p.inkSecondary, p.inkDimText, p.aliveInk, p.needsYouInk, p.fault] {
-                    XCTAssertGreaterThanOrEqual(ThemePalette.contrastRatio(ink, ground), 4.5, "\(pack.id)")
+    /// Every ink on every theme's every material, which Mix your own can put together, with and without the card's light.
+    func testInksKeepTheirContrastOnEveryCardMaterial() {
+        var weak: Set<String> = []
+        for pack in ThemePack.allPacks {
+            for material in CardMaterial.allCases {
+                let p = ResolvedTheme.resolve(pack: pack, overrides: ThemeOverrides(material: material)).palette
+                for ground in material.grounds(p, isLight: ThemeTwins.isLight(pack)) {
+                    let lit = pack.glow == .off ? [] : [p.needsYouFill, p.aliveFill, p.fault].map { ThemePalette.mix(ground, $0, CardSurface.glowOpacity) }
+                    for surface in [ground] + lit {
+                        for (name, ink) in [("primary", p.inkPrimary), ("secondary", p.inkSecondary), ("dim", p.inkDimText), ("alive", p.aliveInk), ("needsYou", p.needsYouInk), ("fault", p.fault)] {
+                            let ratio = ThemePalette.contrastRatio(ink, surface)
+                            if ratio < 4.5 { weak.insert("\(pack.id) \(material.rawValue) \(name) \(String(format: "%.2f", ratio))") }
+                        }
+                    }
                 }
             }
         }
+        XCTAssertEqual(weak.sorted(), [])
     }
 }

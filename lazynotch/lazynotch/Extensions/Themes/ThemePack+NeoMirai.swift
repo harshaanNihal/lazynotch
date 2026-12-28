@@ -90,7 +90,8 @@ extension ThemePack {
             glow: .off,
             colorScheme: nil,
             moments: [.feedRail],
-            backdrop: .neoHorizon
+            backdrop: .neoHorizon,
+            material: .cut
         )
     }()
 }

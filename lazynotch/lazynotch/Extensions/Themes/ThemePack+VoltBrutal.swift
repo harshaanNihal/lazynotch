@@ -33,7 +33,8 @@ extension ThemePack {
             moments: [.glowReveal],
             backdrop: .voltGrid,
             creature: .voltBlock,
-            framing: ThemeFraming(strokeWidth: 1.5, strokeOpacity: 0.72, usesPrimaryStroke: false, shadowOffset: 2.0)
+            framing: ThemeFraming(strokeWidth: 1.5, strokeOpacity: 0.72, usesPrimaryStroke: false, shadowOffset: 2.0),
+            material: .block
         )
     }()
 }

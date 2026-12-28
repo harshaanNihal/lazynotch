@@ -180,7 +180,8 @@ final class ThemeTests: XCTestCase {
             fontDesign: .serif,
             corners: .round,
             motion: .still,
-            glow: .bright
+            glow: .bright,
+            layout: .standard
         )
 
         let resolved = ResolvedTheme.resolve(pack: base, overrides: overrides)
@@ -397,9 +398,11 @@ final class ThemeTests: XCTestCase {
     }
 
     func testIncreaseContrastIsOffByDefaultAndAppliedWhenResolved() {
-        let off = ResolvedTheme.resolve(pack: .night, overrides: ThemeOverrides())
+        // Classic: on cards the small-text inks are also held to the card (`CardLayoutTests`).
+        let classic = ThemeOverrides(layout: .standard)
+        let off = ResolvedTheme.resolve(pack: .night, overrides: classic)
         XCTAssertEqual(off.palette, ThemePack.night.palette)
-        let on = ResolvedTheme.resolve(pack: .night, overrides: ThemeOverrides(), increaseContrast: true)
+        let on = ResolvedTheme.resolve(pack: .night, overrides: classic, increaseContrast: true)
         XCTAssertEqual(on.palette, ThemePack.night.palette.increasedContrast())
         XCTAssertNotEqual(on.palette, off.palette)
     }

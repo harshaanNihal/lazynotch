@@ -32,7 +32,8 @@ extension ThemePack {
             colorScheme: nil,
             moments: [.glowReveal],
             backdrop: .constellationDrift,
-            creature: .constellationTriangle
+            creature: .constellationTriangle,
+            material: .glass
         )
     }()
 }

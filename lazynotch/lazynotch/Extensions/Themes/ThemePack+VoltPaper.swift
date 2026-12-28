@@ -38,7 +38,8 @@ extension ThemePack {
             moments: [],
             backdrop: ThemePack.voltBrutal.backdrop,
             creature: ThemePack.voltBrutal.creature,
-            framing: ThemePack.voltBrutal.framing
+            framing: ThemePack.voltBrutal.framing,
+            material: .block
         )
     }()
 }

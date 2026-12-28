@@ -39,7 +39,8 @@ extension ThemePack {
             moments: [],
             backdrop: ThemePack.prism.backdrop,
             creature: ThemePack.prism.creature,
-            framing: ThemePack.prism.framing
+            framing: ThemePack.prism.framing,
+            material: .glass
         )
     }()
 }

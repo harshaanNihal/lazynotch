@@ -1,7 +1,7 @@
 import Foundation
 
-/// How a pack lays out the open panel's Fleet home. Every other page keeps the standard box, in the pack's colours.
-/// A theme brings one, and Theme › Mix your own can swap it.
+/// How the open panel is arranged. Classic is one column without cards; the other two put every page on cards and differ in
+/// their Fleet page. A theme brings one, and Theme › Mix your own can swap it. How wide it is is `PanelSize`.
 nonisolated enum PanelLayout: String, Codable, CaseIterable, Equatable, Sendable {
     /// Headline, flock strip and session list (`ExpandedPanelView`).
     case standard
@@ -13,8 +13,8 @@ nonisolated enum PanelLayout: String, Codable, CaseIterable, Equatable, Sendable
     var label: String {
         switch self {
         case .standard: String(localized: "Classic", comment: "The panel's usual window.")
-        case .focusCard: String(localized: "Focus card", comment: "A wider panel window with one agent on a card.")
-        case .moment: String(localized: "Moments", comment: "The widest panel window: one moment at a time beside the limits.")
+        case .focusCard: String(localized: "Focus card", comment: "A panel window with one agent on a card.")
+        case .moment: String(localized: "Moments", comment: "A panel window with one moment at a time beside the limits.")
         }
     }
 
@@ -29,23 +29,60 @@ nonisolated enum PanelLayout: String, Codable, CaseIterable, Equatable, Sendable
 
     var hint: String {
         switch self {
-        case .standard: String(localized: "Every agent in a list")
-        case .focusCard: String(localized: "Wider, one agent on a card")
-        case .moment: String(localized: "Widest, with your limits")
+        case .standard: String(localized: "One column, no cards")
+        case .focusCard: String(localized: "One agent on a card")
+        case .moment: String(localized: "The latest moment and your limits")
         }
     }
 
-    /// The home's content width before scaling; nil keeps the standard box.
-    func homeWidth(_ look: PanelLook) -> CGFloat? {
+    var usesCards: Bool { self != .standard }
+
+    /// The size the layout has until the user picks one.
+    var ownSize: PanelSize {
         switch self {
-        case .standard: nil
-        case .focusCard: 580
-        case .moment: look == .dense ? 700 : 780
+        case .standard: .normal
+        case .focusCard: .expanded
+        case .moment: .large
+        }
+    }
+}
+
+/// How wide the open panel is. One choice for every theme; none is the layout's own.
+nonisolated enum PanelSize: String, Codable, CaseIterable, Equatable, Sendable {
+    case normal, expanded, large
+
+    var label: String {
+        switch self {
+        case .normal: String(localized: "Normal", comment: "A panel size: the narrowest.")
+        case .expanded: String(localized: "Expanded", comment: "A panel size: wide enough for two cards side by side.")
+        case .large: String(localized: "Large", comment: "A panel size: the widest.")
         }
     }
 
-    /// Packs with their own layout drop alert cards unless the user switched them off.
-    var dropsAlertCards: Bool { self != .standard }
+    /// The content's width before scaling.
+    var width: CGFloat {
+        switch self {
+        case .normal: PanelBox.standard.width
+        case .expanded: 580
+        case .large: 780
+        }
+    }
+
+    /// The narrow second card or column; nil where cards stack.
+    var sideWidth: CGFloat? {
+        switch self {
+        case .normal: nil
+        case .expanded: 172
+        case .large: 220
+        }
+    }
+
+    /// The next size down or up, nil at the ends.
+    func stepped(_ by: Int) -> PanelSize? {
+        let all = Self.allCases
+        let index = all.firstIndex(of: self)! + by
+        return all.indices.contains(index) ? all[index] : nil
+    }
 }
 
 /// How tightly the moment layout is cut: the Customize "Look" row.
@@ -75,13 +112,13 @@ nonisolated struct PanelBox: Equatable, Sendable {
     var width: CGFloat
     var height: CGFloat
 
-    /// The box every page but a pack's own home uses, and the tallest any page may be: the docked window is cut to it.
+    /// The classic layout's box, and the tallest any page may be: the docked window is cut to it.
     static let standard = PanelBox(
         width: 450 - 48, // expandedPanelSize less its content inset
         height: 450 - 24 // and less its vertical inset
     )
 
-    /// A home as tall as its content, up to the standard box.
+    /// A page of cards as tall as its content, up to the standard box.
     static func home(width: CGFloat, notchHeight: CGFloat, contentHeight: CGFloat) -> PanelBox {
         PanelBox(width: width, height: min(standard.height, notchHeight + contentHeight))
     }

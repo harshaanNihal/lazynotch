@@ -87,7 +87,8 @@ extension ThemePack {
             glow: .bright,
             colorScheme: nil,
             twinId: "linen",
-            moments: [.glowReveal]
+            moments: [.glowReveal],
+            material: .stitched
         )
     }()
 }

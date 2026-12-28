@@ -9,7 +9,7 @@ struct HomeActions {
     let openProviders: () -> Void
 }
 
-/// The Fleet page of a pack with its own layout: a row of pages, then the pack's cards.
+/// The Fleet page on cards, as the layout arranges it.
 struct PanelHome: View {
     let layout: PanelLayout
     let members: [FlockMember]
@@ -27,7 +27,6 @@ struct PanelHome: View {
     var body: some View {
         let lead = focus.lead(of: members)
         VStack(alignment: .leading, spacing: look.space(10) * panelScale) {
-            HomePageRow(members: members, openPage: actions.openPage)
             if let lead {
                 let session = sessionStore.sortedSessions.first { $0.id == lead.id }
                 switch layout {
@@ -45,9 +44,6 @@ struct PanelHome: View {
                 .padding(.vertical, 20 * panelScale)
             }
         }
-        .panelContentInset()
-        .padding(.top, 8 * panelScale)
-        .padding(.bottom, 14 * panelScale)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: lead?.id)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: lead?.moment)
     }
@@ -57,82 +53,7 @@ struct PanelHome: View {
     }
 }
 
-/// The pages as icons, what the agents are doing, and a new agent. The standard tab row belongs to the standard box.
-private struct HomePageRow: View {
-    let members: [FlockMember]
-    let openPage: (AuxPage?) -> Void
-    @Environment(\.panelScale) private var panelScale
-
-    var body: some View {
-        let pages = PanelPageTabs.currentTabs()
-        HStack(spacing: 6 * panelScale) {
-            if pages.count > 1 {
-                ForEach(pages, id: \.title) { tab in
-                    HomeIconButton(symbol: Self.symbol(tab.page), label: tab.title, isOn: tab.page == nil) { openPage(tab.page) }
-                }
-            }
-            Spacer(minLength: 0)
-            if let summary = Self.summary(members.map(\.mood)) {
-                Text(summary)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.dimmedText)
-                    .lineLimit(1)
-            }
-            if PanelPageTabs.canStartAgent {
-                HomeIconButton(symbol: "plus", label: String(localized: "New agent")) { openPage(.ask) }
-            }
-        }
-        .frame(minHeight: 28 * panelScale)
-    }
-
-    static func symbol(_ page: AuxPage?) -> String {
-        switch page {
-        case nil: "house"
-        case .planner: "calendar"
-        case .media: "music.note"
-        case .clips: "camera.viewfinder"
-        case .ask: "text.bubble"
-        case .shelf: "tray"
-        }
-    }
-
-    /// "1 needs you, 2 busy"; nil with nobody about.
-    static func summary(_ moods: [PetMood]) -> String? {
-        let counts = [PetMood.needsYou, .working, .idle, .asleep].compactMap { mood -> String? in
-            let count = moods.filter { $0 == mood }.count
-            return count == 0 ? nil : "\(count) \(mood.label)"
-        }
-        return counts.isEmpty ? nil : counts.joined(separator: ", ")
-    }
-}
-
-private struct HomeIconButton: View {
-    let symbol: String
-    let label: String
-    var isOn = false
-    let action: () -> Void
-    @Environment(\.panelScale) private var panelScale
-    @State private var isHovered = false
-
-    var body: some View {
-        let palette = ThemeStore.shared.resolved.palette
-        Button(action: action) {
-            Image(systemName: symbol)
-                .panelIcon(size: 13, weight: .medium)
-                .foregroundColor(isOn ? palette.inkPrimary : palette.inkSecondary)
-                .frame(width: 32 * panelScale, height: 28 * panelScale)
-                .background(isOn || isHovered ? palette.well : .clear, in: RoundedRectangle(cornerRadius: 9 * panelScale, style: .continuous))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableButtonStyle())
-        .onHover { isHovered = $0 }
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-        .help(label)
-    }
-}
-
-/// The card both homes are built from.
+/// The card every page is built from, in the theme's material.
 struct HomeCard: ViewModifier {
     let radius: CGFloat
     let padding: CGFloat
@@ -142,22 +63,11 @@ struct HomeCard: ViewModifier {
 
     func body(content: Content) -> some View {
         let theme = ThemeStore.shared.resolved
-        let shape = RoundedRectangle(cornerRadius: theme.corners.radius(radius) * panelScale, style: .continuous)
         content
-            .padding(padding * panelScale)
-            .background {
-                ZStack {
-                    shape.fill(theme.palette.well)
-                    if let glow, theme.glow != .off {
-                        // Low enough that every ink on the well keeps its contrast (`CardLayoutTests`).
-                        shape.fill(LinearGradient(colors: [glow.opacity(Self.glowOpacity), glow.opacity(0)], startPoint: .bottom, endPoint: .center))
-                    }
-                    shape.strokeBorder(theme.palette.inkPrimary.opacity(0.1), lineWidth: 1)
-                }
-            }
+            .padding(.vertical, padding * panelScale)
+            .padding(.horizontal, theme.material.inset(padding) * panelScale)
+            .background { CardSurface(theme: theme, radius: theme.corners.radius(radius) * panelScale, glow: glow) }
     }
-
-    nonisolated static let glowOpacity = 0.08
 }
 
 /// The agent's creature, dressed the same everywhere on a home.

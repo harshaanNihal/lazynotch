@@ -8,9 +8,13 @@ struct ExpandedPanelView: View {
     let devinUsageService: DevinUsageService
     @Binding var nav: PanelNavigation
     @Binding var hoveredSessionId: String?
-    /// The pack's own Fleet home while it is on screen, `.standard` otherwise.
-    let home: PanelLayout
-    let onHomeHeight: (CGFloat) -> Void
+    /// How the pages are arranged; `.standard` is the classic column.
+    let layout: PanelLayout
+    /// The tallest the pages may be, in screen points.
+    let maxHeight: CGFloat
+    let onPageHeight: (CGFloat) -> Void
+    @State private var tabRowHeight: CGFloat = 0
+    @State private var pageHeight: CGFloat = 0
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = false
@@ -53,11 +57,13 @@ struct ExpandedPanelView: View {
         devinUsageService: DevinUsageService,
         nav: Binding<PanelNavigation>,
         hoveredSessionId: Binding<String?>,
-        home: PanelLayout = .standard,
-        onHomeHeight: @escaping (CGFloat) -> Void = { _ in }
+        layout: PanelLayout = .standard,
+        maxHeight: CGFloat = PanelBox.standard.height,
+        onPageHeight: @escaping (CGFloat) -> Void = { _ in }
     ) {
-        self.home = home
-        self.onHomeHeight = onHomeHeight
+        self.layout = layout
+        self.maxHeight = maxHeight
+        self.onPageHeight = onPageHeight
         self.sessionStore = sessionStore
         self.usageService = usageService
         self.codexUsageService = codexUsageService
@@ -235,8 +241,8 @@ struct ExpandedPanelView: View {
                     SetupView(sessionStore: sessionStore)
                         .frame(width: geometry.size.width)
                         .transition(primaryContentTransition)
-                } else if home != .standard {
-                    homePage(members: members, banners: banners)
+                } else if layout.usesCards {
+                    cardPages(members: members, banners: banners)
                         .transition(primaryContentTransition)
                 } else if !nav.route.isSettings {
                     VStack(alignment: .leading, spacing: 0) {
@@ -378,7 +384,7 @@ struct ExpandedPanelView: View {
                     .animation(jarAnimation, value: members.isEmpty)
                 }
 
-                if nav.route.isSettings {
+                if nav.route.isSettings, !layout.usesCards {
                     PanelSettingsView(path: Binding(
                         get: { nav.route.settingsPath },
                         set: { nav.setSettingsPath($0) }
@@ -401,7 +407,7 @@ struct ExpandedPanelView: View {
         .background { PanelPageShortcuts(onJump: jumpToPage) }
         // On the body, not on activityContent: that view is the opposite branch to the session list this answers.
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
-            _ = Self.openLeadCard(sessions: sessionStore.stableSessions, pickerShowing: shouldShowSessionPicker && home == .standard, route: nav.route, select: selectFlockSession)
+            _ = Self.openLeadCard(sessions: sessionStore.stableSessions, pickerShowing: shouldShowSessionPicker && !layout.usesCards, route: nav.route, select: selectFlockSession)
         }
         .onChange(of: nav.route.isSettings) { _, isShowing in
             if isShowing { pendingLiveQuotaConfirmation = nil }
@@ -474,28 +480,123 @@ struct ExpandedPanelView: View {
         }
     }
 
-    /// The pack's own Fleet home, as tall as it needs; past the panel's tallest it scrolls.
-    private func homePage(members: [FlockMember], banners: [MergeGuard.Collision]) -> some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                FleetMasthead(headline: nil, isNeedsYou: false, sessionStore: sessionStore, onOpenProviders: openProviders)
-                    .panelContentInset()
-                quietFocusPill
-                fleetNotices(banners)
-                PanelHome(
-                    layout: home, members: members, sessionStore: sessionStore,
-                    windows: UsageWindow.live(), readHooklessAgentActivity: readHooklessAgentActivity,
-                    actions: HomeActions(
-                        openConversation: openConversation, openPage: selectPage,
-                        openUsage: { nav.openUsage($0 == .antigravity ? .init(tab: .antigravity) : .init(provider: $0)) }, openProviders: openProviders
-                    )
-                )
-                if localServicesOn { LocalServiceLightsView() }
+    /// Every page on cards: the row of pages, then the page, as tall as it needs. Past the panel's tallest it scrolls.
+    private func cardPages(members: [FlockMember], banners: [MergeGuard.Collision]) -> some View {
+        let bottom = 16 * panelScale
+        return VStack(alignment: .leading, spacing: 0) {
+            CardTabRow(selection: cardTab, members: members, openConversation: openConversation, open: openCardTab)
+                // The first tab's icon, not its background, lines up with the cards.
+                .padding(.leading, -4 * panelScale)
+                .panelContentInset()
+                .padding(.vertical, 8 * panelScale)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tabRowHeight = $0 }
+            ZStack(alignment: .top) {
+                ScrollView(showsIndicators: false) {
+                    cardPage(members: members, banners: banners)
+                        // Drawn outside the card: a sticker's border, a block's shadow.
+                        .padding(.top, 4 * panelScale)
+                        .padding(.bottom, bottom)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .panelScrollFade(scale: panelScale, bottomClearance: bottom)
+                // A new page starts at its top.
+                .id(cardPageId)
+                .transition(primaryContentTransition)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHomeHeight($0) }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .panelScrollFade(scale: panelScale)
+        .environment(\.cardPage, CardPage(height: max(0, maxHeight - tabRowHeight - bottom - 4 * panelScale)))
+        .onChange(of: tabRowHeight + pageHeight, initial: true) { _, height in onPageHeight(height) }
+    }
+
+    private var cardTab: CardTabRow.Tab? {
+        nav.route.isSettings ? nil : nav.route.isUsage ? .usage : .page(auxPage)
+    }
+
+    private var cardPageId: String {
+        switch nav.route {
+        case .fleet: "fleet"
+        case .session: "session"
+        case .hookless(let id): "hookless \(id)"
+        case .aux(let page): "aux \(page)"
+        case .usage: "usage"
+        case .settings: "settings"
+        }
+    }
+
+    private func openCardTab(_ tab: CardTabRow.Tab) {
+        switch tab {
+        case .usage:
+            guard !nav.route.isUsage else { return }
+            HapticService.shared.playNavigationTap()
+            nav.openUsage(.init())
+        case .page(nil):
+            // From a conversation, Fleet is one step back.
+            if nav.jumpToPage(nil) { pageChosen(nil) }
+            if nav.route != .fleet, nav.back() { sessionStore.clearSelectedSession() }
+        case .page(let page):
+            jumpToPage(page)
+        }
+    }
+
+    @ViewBuilder
+    private func cardPage(members: [FlockMember], banners: [MergeGuard.Collision]) -> some View {
+        switch nav.route {
+        case .fleet: homePage(members: members, banners: banners)
+        case .session:
+            CardSplit(fills: true, sideIsCard: false, hasSide: members.count > 1 && ThemeStore.shared.resolved.size.sideWidth != nil) {
+                activityContent(hasMembers: !members.isEmpty)
+            } side: {
+                ScrollView(showsIndicators: false) {
+                    AgentChips(members: members, selectedId: selectedFlockMemberId, onPick: openConversation)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+            .panelContentInset()
+        case .hookless:
+            if let target = selectedHooklessTarget {
+                CardSplit(fills: true, sideIsCard: false, hasSide: members.count > 1 && ThemeStore.shared.resolved.size.sideWidth != nil) {
+                    HooklessAgentDetailView(target: target).id(target.memberId)
+                } side: {
+                    AgentChips(members: members, selectedId: target.memberId, onPick: openConversation)
+                }
+                .panelContentInset()
+            }
+        case .aux(let page):
+            Group {
+                switch page {
+                case .planner: PlannerView()
+                case .media: MusicView()
+                case .clips: ClipsView()
+                case .ask: AskView()
+                case .shelf: Extensions.shelfPage
+                }
+            }
+            .panelContentInset()
+        case .usage: usageDetailView.panelContentInset()
+        case .settings:
+            PanelSettingsView(path: Binding(get: { nav.route.settingsPath }, set: { nav.setSettingsPath($0) }))
+        }
+    }
+
+    private func homePage(members: [FlockMember], banners: [MergeGuard.Collision]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FleetMasthead(headline: nil, isNeedsYou: false, sessionStore: sessionStore, onOpenProviders: openProviders)
+                .panelContentInset()
+            quietFocusPill
+            fleetNotices(banners)
+            PanelHome(
+                layout: layout, members: members, sessionStore: sessionStore,
+                windows: UsageWindow.live(), readHooklessAgentActivity: readHooklessAgentActivity,
+                actions: HomeActions(
+                    openConversation: openConversation, openPage: selectPage,
+                    openUsage: { nav.openUsage($0 == .antigravity ? .init(tab: .antigravity) : .init(provider: $0)) }, openProviders: openProviders
+                )
+            )
+            .panelContentInset()
+            if localServicesOn { LocalServiceLightsView() }
+        }
     }
 
     private func pageTabsHeader(members: [FlockMember], roster: FlockRoster, hasFleetHeadline: Bool) -> some View {
@@ -645,25 +746,28 @@ struct ExpandedPanelView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    @ViewBuilder
+    private var usageDetailView: some View {
+        UsageDetailView(
+            claudeUsage: usageService,
+            codexUsage: codexUsageService,
+            devinUsage: devinUsageService,
+            costStore: spendOn ? CostHistoryStore.shared : UsageDetailView.unusedCostStore,
+            codexCostStore: spendOn ? CostHistoryStore.sharedCodex : UsageDetailView.unusedCostStore,
+            devinCostStore: spendOn ? CostHistoryStore.sharedDevin : UsageDetailView.unusedCostStore,
+            antigravity: AntigravityUsageStore.shared,
+            defaultProvider: usageDetailDefaultProvider,
+            claudeAccounts: claudeAccountUsages,
+            // Opens on the account whose ring or usage bar led here.
+            initialClaudeAccountId: nav.route.usageRequest?.claudeAccountId
+                ?? ClaudeUsageServices.shared.account(forSession: usageContextSession)?.id,
+            initialTab: nav.route.usageRequest?.tab,
+            showsSpend: spendOn
+        )
+    }
+
     private var usageDetailContent: some View {
         VStack(spacing: 0) {
-            UsageDetailView(
-                claudeUsage: usageService,
-                codexUsage: codexUsageService,
-                devinUsage: devinUsageService,
-                costStore: spendOn ? CostHistoryStore.shared : UsageDetailView.unusedCostStore,
-                codexCostStore: spendOn ? CostHistoryStore.sharedCodex : UsageDetailView.unusedCostStore,
-                devinCostStore: spendOn ? CostHistoryStore.sharedDevin : UsageDetailView.unusedCostStore,
-                antigravity: AntigravityUsageStore.shared,
-                defaultProvider: usageDetailDefaultProvider,
-                claudeAccounts: claudeAccountUsages,
-                // Opens on the account whose ring or usage bar led here.
-                initialClaudeAccountId: nav.route.usageRequest?.claudeAccountId
-                    ?? ClaudeUsageServices.shared.account(forSession: usageContextSession)?.id,
-                initialTab: nav.route.usageRequest?.tab,
-                showsSpend: spendOn
-            )
+            usageDetailView
             .panelContentInset()
             // 4, not the aux pages' 8: the provider tabs' own 5pt padding puts their text level with the page tab row.
             .padding(.top, 4)
@@ -740,7 +844,8 @@ struct ExpandedPanelView: View {
                         .transition(.opacity)
                 }
             }
-            .panelContentInset()
+            // A card brings its own padding.
+            .padding(.horizontal, layout.usesCards ? 0 : PanelMetrics.contentInset(panelScale: panelScale))
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
             // A reply field answers ⌘R itself; this is for the sessions that have none.

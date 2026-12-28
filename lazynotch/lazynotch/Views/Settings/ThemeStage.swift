@@ -12,7 +12,7 @@ struct ThemeStage: View {
 
     private var palette: ThemePalette { theme.palette }
     private var size: CGSize {
-        CGSize(width: theme.layout.homeWidth(theme.look) ?? PanelBox.standard.width, height: theme.layout == .standard ? 276 : 256)
+        CGSize(width: theme.size.width, height: theme.layout == .standard ? 276 : 256)
     }
 
     var body: some View {
@@ -33,6 +33,7 @@ struct ThemeStage: View {
         .background(NightPalette.slateDeep.opacity(0.55))
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(12 * panelScale), style: .continuous))
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: theme.layout)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: theme.size)
         .environment(\.isAnimationPaused, theme.motion == .still || reduceMotion)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Preview"))
@@ -82,7 +83,7 @@ struct ThemeStage: View {
                     task
                 }
             }
-            VStack(spacing: 8) {
+            if theme.size != .normal { VStack(spacing: 8) {
                 ForEach(Self.agents) { agent in
                     card(height: 37, inset: 10) {
                         HStack(spacing: 10) {
@@ -92,7 +93,7 @@ struct ThemeStage: View {
                     }
                 }
             }
-            .frame(width: 176)
+            .frame(width: 176) }
         }
     }
 
@@ -106,17 +107,17 @@ struct ThemeStage: View {
                         task
                     }
                     Spacer(minLength: 0)
-                    VStack(spacing: 14) { ForEach(Self.agents.dropFirst()) { pet($0, size: 28) } }.padding(.top, 10)
+                    if theme.size == .large { VStack(spacing: 14) { ForEach(Self.agents.dropFirst()) { pet($0, size: 28) } }.padding(.top, 10) }
                 }
             }
-            card(height: 178) {
+            if theme.size != .normal { card(height: 178) {
                 VStack(alignment: .leading, spacing: 9) {
                     text("Limits", weight: .semibold)
                     limit("Session", 0.38)
                     limit("Weekly", 0.64)
                 }
             }
-            .frame(width: 210)
+            .frame(width: theme.size == .large ? 210 : 172) }
         }
     }
 
@@ -184,10 +185,18 @@ struct ThemeStage: View {
     }
 
     private func card(height: CGFloat, inset: CGFloat = 18, @ViewBuilder content: () -> some View) -> some View {
-        content()
+        let isChip = inset < 18
+        let radius = theme.look.radius(theme.corners.radius(isChip ? 12 : 18))
+        return content()
             .padding(inset)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .frame(height: height, alignment: inset < 18 ? .center : .top)
-            .background(RoundedRectangle(cornerRadius: theme.look.radius(theme.corners.radius(inset < 18 ? 12 : 18)), style: .continuous).fill(palette.well))
+            .frame(height: height, alignment: isChip ? .center : .top)
+            .background {
+                if isChip {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous).fill(palette.well)
+                } else {
+                    CardSurface(theme: theme, radius: radius)
+                }
+            }
     }
 }

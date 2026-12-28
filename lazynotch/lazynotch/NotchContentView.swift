@@ -65,8 +65,8 @@ struct NotchContentView: View {
     @AppStorage(AppSettings.isMutedKey) private var isMuted = false
     @State private var hoveredSessionId: String?
     @State private var headerSettleGeneration = 0
-    /// What a pack's own home measured, in screen points; the first open starts from a usual height.
-    @State private var homeHeight: CGFloat = 230
+    /// What the page of cards measured, in screen points; the first open starts from a usual height.
+    @State private var cardPageHeight: CGFloat = 230
     // Set once the expanded panel has finished fading out the collapsed header sprites.
     @State private var hasExpandedPanelSettled = false
 
@@ -674,8 +674,9 @@ struct NotchContentView: View {
                             devinUsageService: DevinUsageService.shared,
                             nav: $nav,
                             hoveredSessionId: $hoveredSessionId,
-                            home: showsHome ? ThemeStore.shared.resolved.layout : .standard,
-                            onHomeHeight: { homeHeight = $0 }
+                            layout: ThemeStore.shared.resolved.layout,
+                            maxHeight: (PanelBox.standard.height - notchSize.height - headroom) * panelScale,
+                            onPageHeight: { cardPageHeight = $0 }
                         )
                     }
                     .environment(\.panelScale, panelScale)
@@ -735,17 +736,15 @@ struct NotchContentView: View {
         }
     }
 
-    /// A pack's own Fleet home, on its own page only: not under the quiet cover or over setup.
-    private var hasHome: Bool { ThemeStore.shared.resolved.layout != .standard }
-    private var showsHome: Bool {
-        hasHome && nav.route == .fleet && !quiet.isHidden && !SetupState.shared.isSetupShowing
-    }
+    /// On cards, Fleet is always there to return to, even with one session.
+    private var hasHome: Bool { ThemeStore.shared.resolved.layout.usesCards }
 
-    /// The panel follows the home's own height; every other page has the standard box.
+    /// On cards the panel follows the page's own height. The quiet cover and first-run setup keep the standard box.
     private var wantedBox: PanelBox {
         let theme = ThemeStore.shared.resolved
-        guard showsHome, let width = theme.layout.homeWidth(theme.look) else { return .standard }
-        return .home(width: width, notchHeight: notchSize.height, contentHeight: homeHeight / panelScale + headroom)
+        if !nav.route.isSettings, quiet.isHidden || SetupState.shared.isSetupShowing { return .standard }
+        guard theme.layout.usesCards else { return PanelBox(width: theme.size.width, height: PanelBox.standard.height) }
+        return .home(width: theme.size.width, notchHeight: notchSize.height, contentHeight: cardPageHeight / panelScale + headroom)
     }
 
     /// The card's own click: that agent's page, whichever agent a pack's home would lead with. Its terminal is left alone.

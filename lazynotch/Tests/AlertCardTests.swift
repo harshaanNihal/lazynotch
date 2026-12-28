@@ -37,12 +37,12 @@ final class AlertCardTests: XCTestCase {
     func testTheThemeDecidesOnlyUntilTheUserDoes() {
         let defaults = UserDefaults(suiteName: "alert-card-switch-tests")!
         defaults.removePersistentDomain(forName: "alert-card-switch-tests")
-        XCTAssertFalse(AppSettings.alertCards(in: defaults, layout: .standard))
-        XCTAssertTrue(AppSettings.alertCards(in: defaults, layout: .moment))
+        XCTAssertFalse(AppSettings.alertCards(in: defaults, themeDrops: false))
+        XCTAssertTrue(AppSettings.alertCards(in: defaults, themeDrops: true))
         defaults.set(false, forKey: AppSettings.alertCardsKey)
-        XCTAssertFalse(AppSettings.alertCards(in: defaults, layout: .moment))
+        XCTAssertFalse(AppSettings.alertCards(in: defaults, themeDrops: true))
         defaults.set(true, forKey: AppSettings.alertCardsKey)
-        XCTAssertTrue(AppSettings.alertCards(in: defaults, layout: .standard))
+        XCTAssertTrue(AppSettings.alertCards(in: defaults, themeDrops: false))
     }
 
     func testHidingForFullscreenEndsTheCard() {

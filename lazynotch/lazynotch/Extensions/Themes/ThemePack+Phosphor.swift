@@ -36,7 +36,8 @@ extension ThemePack {
             colorScheme: nil,
             moments: [.glowReveal],
             backdrop: .phosphorRaster,
-            creature: .phosphorSprite
+            creature: .phosphorSprite,
+            material: .screen
         )
     }()
 }

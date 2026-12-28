@@ -43,13 +43,13 @@ enum NotchSlotContent: String, CaseIterable, Identifiable {
         }
     }
 
-    /// What the right side shows: the stored choice, else the theme's own (the focus-card layout puts the other agents on the right).
-    static func right(_ raw: String?, layout: PanelLayout) -> NotchSlotContent {
-        raw.flatMap(Self.init(rawValue:)) ?? (layout == .focusCard ? .others : .ring)
+    /// What the right side shows: the stored choice, else the theme's own.
+    static func right(_ raw: String?, showsOthers: Bool) -> NotchSlotContent {
+        raw.flatMap(Self.init(rawValue:)) ?? (showsOthers ? .others : .ring)
     }
 
     @MainActor
-    static func right(_ raw: String?) -> NotchSlotContent { right(raw, layout: ThemeStore.shared.resolved.layout) }
+    static func right(_ raw: String?) -> NotchSlotContent { right(raw, showsOthers: ThemeStore.shared.resolved.showsOthersInEar) }
 
     static func conflict(_ a: NotchSlotContent, _ b: NotchSlotContent) -> Bool {
         guard a != .nothing, b != .nothing else { return false }

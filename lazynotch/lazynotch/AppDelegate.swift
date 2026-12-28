@@ -31,7 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Capture mode (DEBUG) starts from default preferences and skips the first-run detection, which would write them
         // and open onboarding over every shot; `NOTCHDECK_SETUP=1` still shows it.
         let shouldShowSetup = isRunningTests || CaptureMode.isOn ? false : SetupState.configureInitialState()
-        if CaptureMode.isOn { ExtensionMigration.applyCaptureOverride() }
+        // Tests share the installed app's preferences.
+        if CaptureMode.isOn, !isRunningTests { ExtensionMigration.applyCaptureOverride() }
         AppSettings.registerDefaults()
         guard !isRunningTests else { return }
         SetupState.shared.isSetupShowing = shouldShowSetup

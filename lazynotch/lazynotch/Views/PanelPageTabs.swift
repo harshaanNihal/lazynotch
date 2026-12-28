@@ -64,6 +64,9 @@ struct PanelPageTabs: View {
         return visiblePages.contains(page) ? .some(page) : nil
     }
 
+    /// Something new on a page not opened since.
+    static func showsDot(_ page: AuxPage?) -> Bool { page == .clips && ClipStore.shared.hasUnseen }
+
     /// The tab's Control-number hint, or nil for a page with no shortcut.
     static func shortcutNumber(for page: AuxPage?) -> Int? {
         shortcutPages.firstIndex(of: page).map { $0 + 1 }
@@ -127,7 +130,7 @@ struct PanelPageTabs: View {
         tabs.map { tab in
             QuietTabItem(
                 id: tab.page, title: tab.title,
-                showsDot: tab.page == .clips && ClipStore.shared.hasUnseen,
+                showsDot: Self.showsDot(tab.page),
                 springsOpen: tab.page == nil && selection != nil,
                 hint: Self.shortcutNumber(for: tab.page).map { String(localized: "Control-\($0)") }
             )

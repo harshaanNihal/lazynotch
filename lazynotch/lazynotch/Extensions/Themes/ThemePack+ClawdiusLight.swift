@@ -36,7 +36,9 @@ extension ThemePack {
             moments: [],
             mascot: .crab,
             layout: .moment,
-            inspiration: URL(string: "https://github.com/cybercivizen/omarchy-clawdius")
+            inspiration: URL(string: "https://github.com/cybercivizen/omarchy-clawdius"),
+            material: .outline,
+            dropsAlertCards: true
         )
     }()
 }

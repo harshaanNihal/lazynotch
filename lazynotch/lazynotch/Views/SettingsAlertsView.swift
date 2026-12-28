@@ -12,7 +12,7 @@ struct SettingsAlertsView: View {
 
     @Environment(\.panelScale) private var panelScale
     private var quiet: CallQuiet { .shared }
-    private var alertCards: Bool { alertCardsChoice ?? ThemeStore.shared.resolved.layout.dropsAlertCards }
+    private var alertCards: Bool { alertCardsChoice ?? ThemeStore.shared.resolved.dropsAlertCards }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {

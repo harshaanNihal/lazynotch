@@ -100,7 +100,7 @@ final class CardLayoutRenderTests: XCTestCase {
             UsageWindow(source: .claude, title: "Session", isWeekly: false, period: QuotaPeriod(utilization: 38, resetsAt: resets), isStale: false),
             UsageWindow(source: .claude, title: "Weekly", isWeekly: true, period: QuotaPeriod(utilization: 91, resetsAt: resets), isStale: false),
         ]
-        for pack in ThemePack.allPacks where pack.layout != .standard {
+        for pack in ThemePack.allPacks where pack.dropsAlertCards {
             for look in pack.layout == .moment ? PanelLook.allCases : [.soft] {
                 var overrides = ThemeOverrides()
                 overrides.look = look == .soft ? nil : look
@@ -121,7 +121,8 @@ final class CardLayoutRenderTests: XCTestCase {
                         windows: scene == "finished" ? [] : windows, readHooklessAgentActivity: false,
                         actions: HomeActions(openConversation: { _ in }, openPage: { _ in }, openUsage: { _ in }, openProviders: {})
                     )
-                    .frame(width: pack.layout.homeWidth(look)!)
+                    .padding(14)
+                    .frame(width: theme.size.width)
                     .background(theme.palette.ground)
                     try render(home, to: out.appendingPathComponent("\(pack.id)-\(look.rawValue)-\(scene).png"))
                 }
@@ -163,11 +164,11 @@ final class CardLayoutRenderTests: XCTestCase {
         window.contentView = NSHostingView(rootView: NotchContentView().frame(width: 1100, height: 620, alignment: .top).background(Color.gray))
         window.orderBack(nil)
         defer { window.close() }
-        for (pack, width) in [(ThemePack.night, PanelBox.standard.width), (.omarchy, 580), (.clawdius, 780), (.clawdiusLight, 780)] {
+        for (pack, width) in [(ThemePack.night, CGFloat(580)), (.omarchy, 580), (.clawdius, 780), (.clawdiusLight, 780)] {
             ThemeStore.shared.apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides()))
             // The theme's own ear, whatever this Mac has stored.
             UserDefaults.standard.setVolatileDomain(
-                arguments.merging([AppSettings.notchRightContentKey: NotchSlotContent.right(nil, layout: pack.layout).rawValue]) { $1 },
+                arguments.merging([AppSettings.notchRightContentKey: NotchSlotContent.right(nil, showsOthers: pack.showsOthersInEar).rawValue]) { $1 },
                 forName: UserDefaults.argumentDomain
             )
             manager.expand()
@@ -189,6 +190,69 @@ final class CardLayoutRenderTests: XCTestCase {
             try picture(window, "root-\(pack.id)-card")
             AlertCardController.shared.dismiss()
             XCTAssertEqual(manager.presentation, .closed)
+        }
+    }
+
+    /// Every page through the app's own root view, with the sample data the docs pictures use. Runs only with
+    /// `TEST_RUNNER_NOTCHDECK_CAPTURE=1`, which keeps the accounts, calendar and files of this Mac out of it.
+    /// `NOTCHFLY_TOUR_THEMES`, `_SIZES` and `_PAGES` narrow it, comma separated.
+    func testPageTour() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard CaptureMode.isOn, environment["NOTCHFLY_CARD_PREVIEWS"]?.isEmpty == false else { throw XCTSkip("NOTCHDECK_CAPTURE is not set") }
+        func list(_ key: String, _ all: [String]) -> [String] {
+            environment["NOTCHFLY_TOUR_" + key].map { $0.split(separator: ",").map(String.init) } ?? all
+        }
+        let themes = list("THEMES", ["night"])
+        let sizes = list("SIZES", PanelSize.allCases.map(\.rawValue)).compactMap(PanelSize.init(rawValue:))
+        let pages = list("PAGES", [
+            "fleet", "session", "day-today", "day-focus", "day-notes", "media", "clips", "shelf", "rewrite", "dispatch", "usage", "settings",
+            "settings-general", "settings-appearance", "settings-themes", "settings-extensions", "settings-ext-day", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy", "settings-ring",
+        ])
+        let manager = NotchPanelManager.shared
+        let before = ThemeStore.shared.snapshot
+        let original = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        // Every extension on, as launch arguments: the stored settings are the installed app's.
+        let arguments = original.merging(ExtensionID.allCases.map { ($0.key, true) }) { $1 }
+        UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        let geometry = (manager.notchSize, manager.notchRect, manager.dockedPanelRect)
+        defer {
+            UserDefaults.standard.setVolatileDomain(original, forName: UserDefaults.argumentDomain)
+            ThemeStore.shared.restore(before)
+            manager.collapse()
+            manager.setPanelBox(.standard)
+            manager.setGeometryForTesting(notchSize: geometry.0, notchRect: geometry.1, panelRect: geometry.2)
+        }
+        manager.setGeometryForTesting(
+            notchSize: CGSize(width: 185, height: 32), notchRect: CGRect(x: 400, y: 900, width: 185, height: 32),
+            panelRect: CGRect(x: 250, y: 482, width: 488, height: 450)
+        )
+        fill("request")
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 860, height: 470), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: NotchContentView().frame(width: 860, height: 470, alignment: .top).background(Color.gray))
+        window.orderBack(nil)
+        defer { window.close() }
+        manager.expand()
+        if !manager.isPinned { manager.togglePin() }
+        for theme in themes {
+            ThemeStore.shared.apply(ThemeSelection(packId: theme, overrides: ThemeOverrides()))
+            for size in sizes {
+                ThemeStore.shared.size = size
+                for page in pages {
+                    var route = page
+                    if page.hasPrefix("day-") {
+                        // The section comes from the launch arguments, so the stored one is left alone.
+                        UserDefaults.standard.setVolatileDomain(arguments.merging([PlannerSection.storageKey: String(page.dropFirst(4))]) { $1 }, forName: UserDefaults.argumentDomain)
+                        route = "day"
+                    }
+                    if page == "session", let first = store.sortedSessions.first { store.selectSession(first.sessionKey) }
+                    NotificationCenter.default.post(name: .notchDeckOpenPage, object: route)
+                    try await Task.sleep(for: .milliseconds(700))
+                    try picture(window, "\(theme)-\(size.rawValue)-\(page)")
+                    XCTAssertEqual(manager.panelBox.width, size.width, "\(theme) \(page)")
+                    XCTAssertLessThanOrEqual(manager.panelBox.height, PanelBox.standard.height, "\(theme) \(page)")
+                }
+            }
         }
     }
 

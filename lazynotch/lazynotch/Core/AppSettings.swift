@@ -61,6 +61,7 @@ struct AppSettings {
     static let themeFollowsSystemKey = "themeFollowsSystem"
     static let themeTwinOverridesKey = "themeTwinOverrides"
     static let themeMixesKey = "themeMixes"
+    static let panelSizeKey = "panelSize"
     static let chartPaletteKey = "chartPalette"
     static let chartPaletteCustomKey = "chartPaletteCustom"
     static let localServicesKey = "localServices"
@@ -357,9 +358,9 @@ struct AppSettings {
         set { UserDefaults.standard.set(newValue, forKey: hideInFullscreenKey) }
     }
 
-    /// The user's own choice, else the shown theme's: packs with their own layout drop cards, the others do not.
-    static func alertCards(in defaults: UserDefaults = .standard, layout: PanelLayout? = nil) -> Bool {
-        defaults.object(forKey: alertCardsKey) as? Bool ?? (layout ?? ThemeStore.shared.resolved.layout).dropsAlertCards
+    /// The user's own choice, else the shown theme's.
+    static func alertCards(in defaults: UserDefaults = .standard, themeDrops: Bool? = nil) -> Bool {
+        defaults.object(forKey: alertCardsKey) as? Bool ?? themeDrops ?? ThemeStore.shared.resolved.dropsAlertCards
     }
 
     static var liveEars: Bool {
