@@ -151,7 +151,7 @@ It adds no tab. The test run fails on `LocalizationCoverageTests` until you tran
    Naming `WeatherView` in `ExpandedPanelView` is a new core-to-extension reference, and the allowlist sits at its ceiling. Either route the view through a type in `Extensions/Host/`, or add the line `Views/ExpandedPanelView.swift: WeatherView` and raise `allowlistCeiling` in `ExtensionBoundaryTests.swift` by one, deliberately. Keep the file sorted.
    :::
 8. <span class="tag">Optional</span> **Add a capture route.** `PanelRoute` already handles any `AuxPage`, but capture routes are a fixed list of strings. `NOTCHDECK_OPEN=weather` does nothing until you add a case in the `.notchDeckOpenPage` handler and in `auxPage(forRoute:)` in `NotchContentView.swift`. These names keep the app's earlier name, NotchDeck. Debug-only extras go in `openDebugRoute`.
-9. **Presets: nothing to write.** The **Minimal** and **Everything** presets loop over `Extensions.all`, so Minimal turns your extension off and Everything turns it on (if `isAvailable` allows). They sit in **Settings › Extensions** and in first-run setup. Check by switching your extension on, then choosing each preset.
+9. **Presets: nothing to write.** The **Minimal** and **Everything** presets loop over `Extensions.all`, so Minimal turns your extension off and Everything turns it on (if `isAvailable` allows). They sit in first-run setup. Check by switching your extension on, then choosing each preset.
 10. **Localize.** Add these to `Localizable.xcstrings`, each translated into Japanese, Korean, Vietnamese, Simplified Chinese and Traditional Chinese (ja, ko, vi, zh-Hans, zh-Hant), with the same placeholders:
 
     - the extension’s name and summary, and the requirement if you set one;

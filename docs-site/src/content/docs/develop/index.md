@@ -52,20 +52,18 @@ The core is Fleet (the agent list, the notch, approvals and hooks) plus the Nigh
 
 ## The extension host {#host}
 
-Four types in `Extensions/Host/` define the system.
+Three types in `Extensions/Host/` define the system.
 
 <dl class="terms">
 <dt><code>ExtensionID</code></dt>
-<dd>An enum of the twelve feature extensions, in Settings order. Each case has a <code>key</code>. Older features keep their pre-extension key (for example <code>showDaySection</code>) so a downgrade sees the same value; new ones use <code>extension.&lt;id&gt;</code>. <code>isOn(in:)</code> is safe from any thread, including the socket server’s hook handling. The keys are deliberately not registered as defaults, so a missing key reads as off.</dd>
+<dd>An enum of the feature extensions, plus <code>mascots</code>, which keeps its key but is a part of the theme now. Each case has a <code>key</code>. Older features keep their pre-extension key (for example <code>showDaySection</code>) so a downgrade sees the same value; new ones use <code>extension.&lt;id&gt;</code>. <code>isOn(in:)</code> is safe from any thread, including the socket server’s hook handling. The keys are deliberately not registered as defaults, so a missing key reads as off.</dd>
 <dt><code>Extensions.all</code></dt>
-<dd>The catalog: one <code>FeatureExtension</code> per ID, in the order <strong>Settings › Extensions</strong> lists them. A test requires one entry per <code>ExtensionID</code> in <code>allCases</code> order. Each entry has an <code>id</code>, <code>name</code>, <code>summary</code>, SF Symbol and optional <code>page</code> (the panel tab), <code>isAvailable</code>, <code>requirement</code>, <code>settings</code>, <code>activate</code> and <code>deactivate</code>.</dd>
+<dd>The catalog: one <code>FeatureExtension</code> per ID, in the order <strong>Settings › Extensions</strong> lists them. A test requires one entry for every other <code>ExtensionID</code>, group by group. Each entry has an <code>id</code>, <code>name</code>, <code>summary</code>, SF Symbol and optional <code>page</code> (the panel tab), <code>isAvailable</code>, <code>requirement</code>, <code>settings</code>, <code>activate</code> and <code>deactivate</code>.</dd>
 <dt><code>Extensions.set(_:on:)</code></dt>
 <dd>The one switch. It writes the key, then calls <code>activate</code> or <code>deactivate</code>. Setting the state it is already in does nothing. <code>Extensions.activateEnabled()</code> starts every extension that is on, at launch and when first-run setup finishes.</dd>
-<dt><code>ThemeExtension</code> and <code>ThemeExtensions</code></dt>
-<dd>The theme side. <code>ThemeExtension.all</code> lists 11 extensions, each with an <code>id</code> and its <code>packIds</code>; the key is <code>extension.theme.&lt;id&gt;</code>. <code>ThemeExtensions.setOn</code> handles switching one off while its pack is in use.</dd>
 </dl>
 
-Two more files live there: `ExtensionMigration.swift` and `ExtensionPreset.swift`. The **Minimal** and **Everything** presets loop over `Extensions.all` and `ThemeExtension.all`, so a new extension is picked up automatically. Presets only flip extension switches; opt-ins that send data, such as Show lyrics, keep their own switches. **Everything** skips an extension whose `isAvailable` is false, such as Dispatch with neither Herdr nor tmux.
+Three more files live there: `ExtensionMigration.swift`, `ExtensionPreset.swift` and `ExtensionPicture.swift`, which holds each extension’s group on the Extensions page and its picture. The **Minimal** and **Everything** presets loop over `Extensions.all`, so a new extension is picked up automatically. Presets only flip extension switches; opt-ins that send data, such as Show lyrics, keep their own switches. **Everything** skips an extension whose `isAvailable` is false, such as Dispatch with neither Herdr nor tmux.
 
 ## The “off costs nothing” rule {#off-costs-nothing}
 
@@ -92,14 +90,14 @@ The ceiling only goes down. When a new reference appears, route it through a typ
 
 ## Theme packs {#themes}
 
-A pack is a `ThemePack` value in a file named `ThemePack+<Name>.swift`, registered in `ThemePack.allPacks` in `Theme/ThemePacks.swift`. The gallery shows Night, Daylight and any pack whose `ThemeExtension` is on. `ThemeExtension.all` keeps both halves of a light and dark pair in one entry; `ThemeExtensionsTests` enforces it. See [Build a theme](/lazynotch/docs/develop/theme.html) for the recipe and `Theme/Packs/README.md` for the contract.
+A pack is a `ThemePack` value in a file named `ThemePack+<Name>.swift`, registered in `ThemePack.allPacks` in `Theme/ThemePacks.swift`. The gallery shows every registered pack. A pack is a preset: `ThemeOverrides` swaps its parts (window, background, font, corners, motion, glow, avatar, colours), and `ThemeMix` saves the result with its mascots. `ThemeBackdropTests` checks the text contrast of every background in every pack. See [Build a theme](/lazynotch/docs/develop/theme.html) for the recipe and `Theme/Packs/README.md` for the contract.
 
 ## Migration rules {#migration}
 
 `ExtensionMigration` runs once, guarded by the marker key `extensionsMigrated`, and never overwrites a stored value.
 
-- **New install** (no saved preferences for the bundle id): every extension and every theme extension is off, the marker is set and setup shows.
-- **Existing install**, first launch of a build with extensions: each extension whose key is unset gets what it effectively was. Day, Music, Dispatch and Spend on; Screens, Rewrite and Agent tools off; Mascots on; Edge glow off unless the older edge-flash setting is still pending; Local services on only if saved local services exist; every theme extension on.
+- **New install** (no saved preferences for the bundle id): every extension is off, the marker is set and setup shows.
+- **Existing install**, first launch of a build with extensions: each extension whose key is unset gets what it effectively was. Day, Music, Dispatch and Spend on; Screens, Rewrite and Agent tools off; Mascots on; Edge glow off unless the older edge-flash setting is still pending; Local services on only if saved local services exist.
 - **A new extension in a later version** starts off for everyone, because the migration has already run. A default-off extension therefore needs no migration line. Add `keep(.<id>, whenUnset: ...)` in `migrateExistingInstall` only when existing users must keep something on.
 
 ## Where extensions and themes live {#where-they-live}
@@ -109,9 +107,9 @@ Short version: everything is compiled in, and outside programs use local surface
 ### The decision
 
 - Feature extensions stay in this repository and are compiled into the app. Each has an `ExtensionID` and an entry in `Extensions.all`. An extension that is off builds nothing and runs nothing.
-- Themes stay in this repository and are compiled in. Night and Daylight live in `Theme/Packs/`; every other pack lives in `Extensions/Themes/` and is registered in `ThemeExtension.all`.
+- Themes stay in this repository and are compiled in. Night and Daylight live in `Theme/Packs/`; every other pack lives in `Extensions/Themes/`. All are in `ThemePack.allPacks`.
 - There is no separate extensions or themes repository for now. The trigger to revisit is the first theme or extension that someone outside this repository wants to ship.
-- There are no separate minimal and full builds. Setup offers two presets, **Minimal** (Fleet, Night and Daylight) and **Everything** (every extension). Users fine-tune afterwards in **Settings › Extensions**. Opt-ins that send data, such as Show lyrics, live quota and Devin Cloud, keep their own switches.
+- There are no separate minimal and full builds. Setup offers two presets, **Minimal** (every extension off) and **Everything** (every extension). Users fine-tune afterwards in **Settings › Extensions**. Opt-ins that send data, such as Show lyrics, live quota and Devin Cloud, keep their own switches.
 - Outside programs extend lazyNotch over its local surfaces rather than by loading code into the app: signals from a script, the Agent tools MCP server, and Local services URLs. All three are documented under [Extensions](/lazynotch/docs/extensions/index.html).
 
 ### Why
@@ -145,7 +143,7 @@ scripts/test.sh all      # the full suite
 ```
 
 :::note[Note]
-The default focused run includes `ExtensionBoundaryTests`, `ExtensionsTests`, `ExtensionPresetTests`, `ThemeExtensionsTests`, `ThemePackRegistryTests` and `LocalizationCoverageTests`. Run `scripts/test.sh all` for everything else.
+The default focused run includes `ExtensionBoundaryTests`, `ExtensionsTests`, `ExtensionPresetTests`, `ThemeMixTests`, `ThemePackRegistryTests` and `LocalizationCoverageTests`. Run `scripts/test.sh all` for everything else.
 :::
 
 To run one suite:

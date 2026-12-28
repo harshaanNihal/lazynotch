@@ -1,14 +1,14 @@
 ---
 title: "Build a theme"
-description: "Add a theme pack to lazyNotch: scaffold it, fill in its look, register it as a theme extension and prove it with tests and stills."
+description: "Add a theme pack to lazyNotch: scaffold it, fill in its look and prove it with tests and stills."
 ---
 
-Add a theme pack to lazyNotch: scaffold it, fill in its look, register it as a theme extension and prove it with tests and stills.
+Add a theme pack to lazyNotch: scaffold it, fill in its look and prove it with tests and stills.
 
 <dl class="glance">
-<div><dt>What you touch</dt><dd>One new pack file, string keys. The scaffolder adds the pack to <code>ThemePack.allPacks</code> and its entry to <code>ThemeExtension.all</code>.</dd></div>
+<div><dt>What you touch</dt><dd>One new pack file, string keys. The scaffolder adds the pack to <code>ThemePack.allPacks</code>.</dd></div>
 <div><dt>Rebuild</dt><dd>Required. Themes are compiled in; there is no runtime loading.</dd></div>
-<div><dt>Default</dt><dd>Off, for new and existing users. Users switch it on in Settings › Extensions › Themes.</dd></div>
+<div><dt>Default</dt><dd>In the gallery for everyone. Night stays the theme people start with.</dd></div>
 <div><dt>Easy to miss</dt><dd>The new tagline (<code>momentsLabel</code>) needs five translations, and <code>DESIGN.md</code> and <code>PRODUCT.md</code> list every pack.</dd></div>
 </dl>
 
@@ -20,7 +20,7 @@ Paths are relative to `lazynotch/lazynotch/` unless they start with `scripts/`. 
 
 1. [Scaffold the pack](#scaffold) with `scripts/new-theme.sh`.
 2. [Fill in](#fields) palette, type, avatar, corners, motion and glow, and add [code-backed parts](#code-backed) if you want them.
-3. [Check the theme extension entry](#register), and merge a pair into one entry.
+3. [Check it against the shared backgrounds](#register).
 4. <span class="tag">Optional</span> Make a light and dark pair: [twins](#twins).
 5. Check [contrast](#contrast), add [strings](#strings-fonts) (and a font if you need one).
 6. Run the [tests](#tests), then [capture stills](#stills).
@@ -34,12 +34,12 @@ scripts/new-theme.sh --dry-run ember "Ember" dark
 
 The `id` must be lowercase kebab-case (`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`). The script refuses an id, alias, name, registry entry or file name (case-insensitive) that already exists. `--dry-run` shows what it would do.
 
-It writes `Extensions/Themes/ThemePack+<PascalName>.swift` from a dark or light seed template and inserts `.<camelName>,` into `ThemePack.allPacks` in `Theme/ThemePacks.swift` and a `ThemeExtension` entry into `ThemeExtension.all`. No Xcode project edit is needed.
+It writes `Extensions/Themes/ThemePack+<PascalName>.swift` from a dark or light seed template and inserts `.<camelName>,` into `ThemePack.allPacks` in `Theme/ThemePacks.swift`. No Xcode project edit is needed.
 
 The file must be named `ThemePack+<static name>.swift` and hold exactly one `static let <name>: ThemePack` with one `ThemePack(id:)`. Every pack file must be in `allPacks` and the other way round; `ThemePackRegistryTests` checks both.
 
 :::note[Note]
-The scaffolder adds the `ThemeExtension` entry and its printed checklist has a Gallery step. Without that entry the pack never appears in the gallery. See [the entry](#register).
+The scaffolder’s printed checklist lists what is left to do.
 :::
 
 <details class="more">
@@ -162,20 +162,17 @@ Pack files have lane rules, enforced by `ThemePackRegistryTests`: no `ThemeStore
 
 </details>
 
-## Register the theme extension {#register}
+## Check the shared backgrounds {#register}
 
-`scripts/new-theme.sh` adds one entry to `ThemeExtension.all` in `Extensions/Host/ThemeExtension.swift`. The extension id equals the pack id. For a twin pair, merge both ids into one entry.
+People can put any background on any theme under **Mix your own**. `ThemeBackdropTests` draws all of them in your pack and fails where a text ink drops below 4.5:1. For each one it names, add a strength to `ThemeBackdrop.strength` in `Theme/ThemeBackdrop.swift`, in steps of 0.05, until it passes:
 
-```swift title="Extensions/Host/ThemeExtension.swift"
-ThemeExtension(id: "ember", packIds: ["ember"]),
-ThemeExtension(id: "velvet-linen", packIds: ["velvet", "linen"]),
+```swift title="Theme/ThemeBackdrop.swift"
+"ember": [.stars: 0.6, .scan: 0.8],
 ```
-
-Without the entry the pack never shows in the gallery, because `isPackOn` is false, and `ThemeExtensionsTests` fails. The extension is stored under `extension.theme.<id>` and starts off. Users switch it on in **Settings › Extensions › Themes**, where its row is named from the pack names, for example **Velvet &amp; Linen**. Night and Daylight are the only packs outside this list.
 
 ## Twins <span class="tag">Optional</span> {#twins}
 
-For a light and dark pair, set `twinId` on both halves, each naming the other, one light and one dark. A light pack must declare `colorScheme: .light` and its ground must really be light; tests check both ways. The second half can reuse the first half’s backdrop, creature and framing, as Volt Paper, Swiss Carbon and Quartz do. Put both in one `ThemeExtension`.
+For a light and dark pair, set `twinId` on both halves, each naming the other, one light and one dark. A light pack must declare `colorScheme: .light` and its ground must really be light; tests check both ways. The second half can reuse the first half’s backdrop, creature and framing, as Volt Paper, Swiss Carbon and Quartz do.
 
 ## Contrast rules {#contrast}
 
@@ -206,7 +203,7 @@ xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
   -only-testing:Tests/ThemePackRegistryTests \
   -only-testing:Tests/ThemeContractTests \
-  -only-testing:Tests/ThemeExtensionsTests \
+  -only-testing:Tests/ThemeBackdropTests \
   -only-testing:Tests/LocalizationCoverageTests
 CI=1 scripts/test.sh all
 ```
@@ -240,12 +237,12 @@ The script takes over the screen and restores your preferences and the installed
 
 ## Existing installs {#existing}
 
-A pack added in a later version is off for existing and new users alike, because the migration enables only the theme extensions that existed when it ran. Users switch it on in **Settings › Extensions**.
+A new pack appears in everyone’s gallery after they update. It never changes the theme they use.
 
 ## Checklist {#checklist}
 
 - Scaffolded with `scripts/new-theme.sh`; file named `ThemePack+<Name>.swift`; entry in `ThemePack.allPacks`.
-- `ThemeExtension(id:packIds:)` in `ThemeExtension.all` (added by the scaffolder), both twins in one entry.
+- `ThemeBackdropTests` passes, with an entry in `ThemeBackdrop.strength` where it asked for one.
 - Palette, typography, avatar, corners, motion and glow filled in; placeholder hexes replaced.
 - `twinId` on both halves for a pair; light pack has `colorScheme: .light`.
 - Backdrop and creature follow their rules; a creature pack names `avatar: .dot`.

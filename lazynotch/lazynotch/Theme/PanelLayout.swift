@@ -1,13 +1,39 @@
 import Foundation
 
 /// How a pack lays out the open panel's Fleet home. Every other page keeps the standard box, in the pack's colours.
-nonisolated enum PanelLayout: Sendable {
+/// A theme brings one, and Theme › Mix your own can swap it.
+nonisolated enum PanelLayout: String, Codable, CaseIterable, Equatable, Sendable {
     /// Headline, flock strip and session list (`ExpandedPanelView`).
     case standard
     /// One agent in focus on a card, the others as chips beside it (`FocusCardHome`).
     case focusCard
     /// One moment at a time beside a limits card (`MomentHome`).
     case moment
+
+    var label: String {
+        switch self {
+        case .standard: String(localized: "Classic", comment: "The panel's usual window.")
+        case .focusCard: String(localized: "Focus card", comment: "A wider panel window with one agent on a card.")
+        case .moment: String(localized: "Moments", comment: "The widest panel window: one moment at a time beside the limits.")
+        }
+    }
+
+    /// The line under a preset's name.
+    var windowName: String {
+        switch self {
+        case .standard: String(localized: "Classic window")
+        case .focusCard: String(localized: "Focus card window")
+        case .moment: String(localized: "Moments window")
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .standard: String(localized: "Every agent in a list")
+        case .focusCard: String(localized: "Wider, one agent on a card")
+        case .moment: String(localized: "Widest, with your limits")
+        }
+    }
 
     /// The home's content width before scaling; nil keeps the standard box.
     func homeWidth(_ look: PanelLook) -> CGFloat? {

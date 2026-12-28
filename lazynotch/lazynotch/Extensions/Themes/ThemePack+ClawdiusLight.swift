@@ -35,7 +35,8 @@ extension ThemePack {
             twinId: "clawdius",
             moments: [],
             mascot: .crab,
-            layout: .moment
+            layout: .moment,
+            inspiration: URL(string: "https://github.com/cybercivizen/omarchy-clawdius")
         )
     }()
 }

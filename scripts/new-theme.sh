@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Scaffolds a new plug-and-play theme pack: one Swift file in Extensions/Themes/, one line in ThemePacks.swift,
-# and its ThemeExtension entry (without it the pack never shows in the gallery).
+# Scaffolds a new plug-and-play theme pack: one Swift file in Extensions/Themes/, one line in ThemePacks.swift.
 # Usage: scripts/new-theme.sh [--dry-run] <id> "<Display Name>" <dark|light>
 set -euo pipefail
 
@@ -40,9 +39,8 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 packs_dir="$repo_root/lazynotch/lazynotch/Extensions/Themes"
 core_packs_dir="$repo_root/lazynotch/lazynotch/Theme/Packs"
 registry_file="$repo_root/lazynotch/lazynotch/Theme/ThemePacks.swift"
-ext_file="$repo_root/lazynotch/lazynotch/Extensions/Host/ThemeExtension.swift"
 
-if [[ ! -d "$packs_dir" || ! -f "$registry_file" || ! -f "$ext_file" ]]; then
+if [[ ! -d "$packs_dir" || ! -f "$registry_file" ]]; then
   echo "error: could not locate theme directories under $repo_root." >&2
   exit 1
 fi
@@ -64,8 +62,6 @@ pack_file="$packs_dir/ThemePack+${pascal_name}.swift"
 rel_pack_file="lazynotch/lazynotch/Extensions/Themes/ThemePack+${pascal_name}.swift"
 rel_registry_file="lazynotch/lazynotch/Theme/ThemePacks.swift"
 registry_line="        .${camel_name},"
-ext_line="        ThemeExtension(id: \"${id}\", packIds: [\"${id}\"]),"
-rel_ext_file="lazynotch/lazynotch/Extensions/Host/ThemeExtension.swift"
 
 # Guard against overwriting an existing pack file (case-insensitive check for macOS APFS).
 if [[ -e "$pack_file" ]]; then
@@ -79,7 +75,7 @@ if [[ -n "$existing_ci" ]]; then
 fi
 
 # Guard against colliding with any existing pack id, alias, or registry entry.
-if ! python3 - "$packs_dir" "$registry_file" "$id" "$camel_name" "$ext_file" <<'PY'
+if ! python3 - "$packs_dir" "$registry_file" "$id" "$camel_name" <<'PY'
 import pathlib, re, sys
 
 packs_dir = pathlib.Path(sys.argv[1])
@@ -110,12 +106,6 @@ if not m_reg:
 for entry in re.findall(r'^\s*\.([A-Za-z0-9_]+)\s*,', m_reg.group(1), re.M):
     if entry.lower() == new_static:
         print(f"error: registry entry '.{entry}' already exists in ThemePacks.swift", file=sys.stderr)
-        sys.exit(1)
-
-extensions = pathlib.Path(sys.argv[5]).read_text(encoding="utf-8")
-for ext_id in re.findall(r'ThemeExtension\(id:\s*"([^"]+)"', extensions):
-    if ext_id.lower() == new_id:
-        print(f"error: id '{new_id}' already used by a theme extension in ThemeExtension.swift", file=sys.stderr)
         sys.exit(1)
 PY
 then
@@ -240,8 +230,6 @@ if [[ "$dry_run" -eq 1 ]]; then
   echo "[dry-run] Would register in: $rel_registry_file"
   echo "[dry-run] Would insert line before '    ]' in ThemePack.allPacks:"
   echo "  $registry_line"
-  echo "[dry-run] Would add to ThemeExtension.all in $rel_ext_file:"
-  echo "  $ext_line"
   echo "[dry-run] Identifiers: static let $camel_name | id: \"$id\" | mode: $mode"
 else
   printf '%s\n' "$pack_contents" > "$pack_file"
@@ -263,25 +251,8 @@ updated = text[:match.start(2)] + line + "\n" + text[match.start(2):]
 path.write_text(updated, encoding="utf-8")
 PY
 
-  python3 - "$ext_file" "$ext_line" <<'PY'
-import pathlib, re, sys
-
-path = pathlib.Path(sys.argv[1])
-line = sys.argv[2]
-text = path.read_text(encoding="utf-8")
-
-pattern = re.compile(r'(static let all: \[ThemeExtension\] = \[\n.*?)(    \]\n)', re.S)
-match = pattern.search(text)
-if not match:
-    print("error: could not locate ThemeExtension.all; add this line by hand:\n" + line, file=sys.stderr)
-    sys.exit(1)
-
-path.write_text(text[:match.start(2)] + line + "\n" + text[match.start(2):], encoding="utf-8")
-PY
-
   echo "Created: $rel_pack_file"
   echo "Updated: $rel_registry_file (+$registry_line)"
-  echo "Updated: $rel_ext_file (+$ext_line)"
 fi
 
 cat <<CHECKLIST
@@ -291,15 +262,15 @@ Remaining checklist:
      - "${moments_label}"  (new momentsLabel key — required before ThemePackRegistryTests passes)
      - "${accent_label}"   (already in catalog; add the new key if you change accentLabel)
      - If you enable the creature stub, wrap its label in String(localized:) and translate that key too.
-  2. Gallery: the pack shows only while its ThemeExtension is on. The script added the entry to ThemeExtension.all;
-     to ship a dark/light pair as one switch, merge both ids into one entry's packIds.
+  2. Backgrounds: people can put any background on any theme. Where ThemeBackdropTests fails for this pack, add a
+     strength to ThemeBackdrop.strength in Theme/ThemeBackdrop.swift.
   3. Replace placeholder palette hexes/comment and tune style, backdrop, creature, or twinId.
   4. Update DESIGN.md (pack subsection, Signature Moments line, Provider Hue Rule sentence) and PRODUCT.md (Theming pack list).
   5. Run tests:
      xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch \\
        -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test \\
        CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \\
-       -only-testing:Tests/ThemePackRegistryTests -only-testing:Tests/ThemeContractTests -only-testing:Tests/LocalizationCoverageTests
+       -only-testing:Tests/ThemePackRegistryTests -only-testing:Tests/ThemeContractTests -only-testing:Tests/ThemeBackdropTests -only-testing:Tests/LocalizationCoverageTests
   6. Render previews:
      scripts/theme-previews.sh ${id}-a /tmp/lazynotch-${id}-a
      scripts/theme-previews.sh ${id}-b /tmp/lazynotch-${id}-b

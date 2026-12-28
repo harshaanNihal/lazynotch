@@ -157,13 +157,50 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(MascotSlot(.devin), .devin)
     }
 
-    func testAThemesFaceIsBareWhileMascotsIsOff() {
-        let defaults = mascotsOn("mascot-worn-")
-        let settings = MascotSettings(defaults: defaults)
+    // MARK: A part of the theme
+
+    func testTheFirstPickLeavesTheOtherAgentsWhereTheyWere() {
+        let settings = MascotSettings(defaults: UserDefaults(suiteName: "mascot-pick-\(UUID())")!)
+        settings.pick(.mascot(.faceCat), for: .codex)
+        XCTAssertTrue(settings.enabled)
+        XCTAssertTrue(settings.inNotch, "a pick shows in the closed notch too, until someone turns that off")
+        XCTAssertEqual(settings.choice(for: .codex), .mascot(.faceCat))
+        XCTAssertEqual(settings.choice(for: .claude), .theme)
+        XCTAssertNil(settings.everyone)
+    }
+
+    func testEveryoneAndEachItsOwn() {
+        let settings = MascotSettings(defaults: UserDefaults(suiteName: "mascot-everyone-\(UUID())")!)
+        XCTAssertEqual(settings.everyone, .theme)
+        settings.pickForEveryone(.mascot(.owl))
+        XCTAssertEqual(settings.everyone, .mascot(.owl))
+        settings.pickEachItsOwn()
+        XCTAssertTrue(settings.isEachItsOwn)
         settings.setAccessory(.crown)
-        XCTAssertEqual(settings.worn, .crown)
-        settings.setEnabled(false)
-        XCTAssertNil(settings.worn)
+        settings.pickForEveryone(.theme)
+        XCTAssertFalse(settings.enabled)
+        XCTAssertEqual(settings.snapshot, ThemeMascots(accessory: "crown"), "a hat stays on the theme's own face")
+    }
+
+    func testASavedThemeBringsItsMascotsBack() {
+        let defaults = UserDefaults(suiteName: "mascot-saved-\(UUID())")!
+        let settings = MascotSettings(defaults: defaults)
+        settings.pickForEveryone(.mascot(.owl))
+        settings.pick(.avatar(.dot), for: .devin)
+        let saved = settings.snapshot
+        settings.restore(ThemeMascots())
+        XCTAssertEqual(settings.everyone, .theme)
+        settings.restore(saved)
+        XCTAssertEqual(settings.snapshot, saved)
+        XCTAssertEqual(MascotSettings(defaults: defaults).snapshot, saved, "and after a restart")
+        XCTAssertEqual(settings.choice(for: .devin), .avatar(.dot))
+    }
+
+    func testAPresetKeepsTheMascotsUnlessToldNotTo() {
+        let defaults = UserDefaults(suiteName: "mascot-keep-\(UUID())")!
+        XCTAssertTrue(MascotSettings(defaults: defaults).keepsOnPreset)
+        MascotSettings(defaults: defaults).keepsOnPreset = false
+        XCTAssertFalse(MascotSettings(defaults: defaults).keepsOnPreset)
     }
 
     func testStoredKeysAreUnchanged() {

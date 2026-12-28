@@ -120,7 +120,7 @@ route_name() {
     day-*) echo planner ;;
     rewrite|dispatch) echo ask ;;
     settings-services) echo settings-localServices ;;
-    settings-themes|settings-themes-core) echo settings-appearance-themes ;;
+    settings-themes) echo settings-appearance-themes ;;
     settings-ext-day) echo settings-extensions-ext-day ;;
     fleet-core) echo fleet ;;
     *) echo "$1" ;;   # fleet usage session media clips settings settings-general settings-appearance settings-alerts settings-approvals settings-privacy
@@ -243,13 +243,12 @@ panel_shot() {
   esac
   # Capture mode turns every extension on unless NOTCHDECK_EXTENSIONS lists them. Shoot today's default tab row;
   # Rewrite, Screens, Shelf and Local services are off by default, so only their own shots turn them on.
-  local exts=day,music,dispatch,spend,mascots,themes
+  local exts=day,music,dispatch,spend,mascots
   case $route in
     rewrite) exts+=,rewrite ;;
     clips) exts+=,screens ;;
     settings-services) exts+=,localServices ;;
     fleet-core) exts=none ;;   # a new install: Fleet with nothing turned on
-    settings-themes-core) exts=day,music,dispatch,spend,mascots ;;   # only Night and Daylight in the gallery
   esac
   extra+=(NOTCHDECK_EXTENSIONS=$exts)
   if AGENTS=1 open_route "$route" "${TA[@]}" NOTCHDECK_OPEN=${route/fleet-core/fleet} "${extra[@]}"; then
@@ -276,7 +275,7 @@ for r in fleet-core settings-extensions; do panel_shot daylight-core daylight ""
 failed_shots night night "" 1   # the forced readout draws one creature whatever the count
 for r in fleet usage session day-today day-focus day-notes rewrite dispatch media clips \
   fleet-core settings settings-general settings-extensions settings-ext-day settings-appearance settings-alerts \
-  settings-themes settings-themes-core \
+  settings-themes \
   settings-services settings-approvals settings-privacy; do
   panel_shot night night "" "$r"
 done

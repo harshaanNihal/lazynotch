@@ -47,7 +47,7 @@ To update, run the same command again. [Install options](https://harshaannihal.g
 
 ## Extensions and themes
 
-A new install starts with the Fleet tab, which shows your agents, and two themes. Switch on anything else in **Settings › Extensions**. An extension that is off does no work.
+A new install starts with the Fleet tab, which shows your agents, and 20 themes to pick from or mix in **Settings › Appearance › Theme**. Switch on anything else in **Settings › Extensions**. An extension that is off does no work.
 
 | Extension | What it adds |
 |---|---|
@@ -58,7 +58,6 @@ A new install starts with the Fleet tab, which shows your agents, and two themes
 | [Rewrite](https://harshaannihal.github.io/lazynotch/docs/extensions/rewrite.html) | Rewrites the text you copied, through your Claude CLI |
 | [Dispatch](https://harshaannihal.github.io/lazynotch/docs/extensions/dispatch.html) | Starts Claude on a task in tmux or Herdr, a terminal for agents |
 | [Spend](https://harshaannihal.github.io/lazynotch/docs/extensions/spend.html) | What your agents cost, by day and by model |
-| [Mascots](https://harshaannihal.github.io/lazynotch/docs/extensions/mascots.html) | A character for each agent |
 | [Voice typing](https://harshaannihal.github.io/lazynotch/docs/extensions/voice.html) | Hold right Option, speak, and the words are typed at the cursor; or talk to your agents and answer their questions with right Command (macOS 26) |
 | [Edge glow](https://harshaannihal.github.io/lazynotch/docs/extensions/edge-glow.html) | A soft glow when an agent needs you |
 | [Local services](https://harshaannihal.github.io/lazynotch/docs/extensions/local-services.html) | Status lights for your dev servers |

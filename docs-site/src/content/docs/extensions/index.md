@@ -8,7 +8,7 @@ Extensions add features to Fleet. Each is off until you switch it on.
 <dl class="glance">
 <div><dt>What it is</dt><dd>Optional features for Fleet, each with one switch.</dd></div>
 <div><dt>Where it lives</dt><dd>Settings › Extensions</dd></div>
-<div><dt>Defaults</dt><dd>Everything beyond the core (Fleet, Night, Daylight) is off on a new install.</dd></div>
+<div><dt>Defaults</dt><dd>Everything beyond the core is off on a new install.</dd></div>
 <div><dt>Needs</dt><dd>Nothing until you use a feature. Dispatch needs Herdr or tmux. Voice typing needs macOS 26.</dd></div>
 </dl>
 
@@ -24,7 +24,6 @@ Every feature starts off on a new install.
 | [Rewrite](/lazynotch/docs/extensions/rewrite.html) | Rewrite what you copied, with a shortcut. | Off |
 | [Dispatch](/lazynotch/docs/extensions/dispatch.html) | Start an agent in Herdr or tmux from the panel. Needs Herdr or tmux. | Off |
 | [Spend](/lazynotch/docs/extensions/spend.html) | What your agents cost, by day and by model. | Off |
-| [Mascots](/lazynotch/docs/extensions/mascots.html) | Give each agent its own character. | Off |
 | [Edge glow](/lazynotch/docs/extensions/edge-glow.html) | A soft glow at the screen edge when an agent needs you. | Off |
 | [Agent tools](/lazynotch/docs/extensions/agent-tools.html) | Let agents add reminders and show you a note. | Off |
 | [Local services](/lazynotch/docs/extensions/local-services.html) | Lights for the dev servers you run. | Off |
@@ -37,30 +36,25 @@ An extension is one feature with one switch. It can add a tab to the panel, a se
 
 ## Core and extensions {#core-and-extensions}
 
-The core is always there: Fleet, and the two themes Night and Daylight. Everything else is an extension. A new install starts with the core only, so every extension is off until you switch it on.
+The core is always there: Fleet, the themes and the mascots. Everything else is an extension. A new install starts with the core only, so every extension is off until you switch it on.
 
 For what an upgrade keeps on, see [Minimal and Everything presets](/lazynotch/docs/install.html#presets).
 
 ## Turn one on or off {#turn-one-on-or-off}
 
-<figure>
-<img loading="lazy" src="/lazynotch/docs/img/settings-extensions.png" alt="The Extensions screen in Settings, with Minimal and Everything actions above the Features list, each row with a switch.">
-<figcaption>Settings › Extensions. The Themes list is below Features. Notice the settings link under a switched-on feature. Sample data.</figcaption>
-</figure>
-
-1. Open **Settings › Extensions**.
-2. Find the extension under **Features** or **Themes**. Each row has an icon, a name, a one-line hint and a switch.
+1. Open **Settings › Extensions**. The line beside the title says how many are on.
+2. Find the extension under **In the panel**, **For your agents** or **Around the notch**. Click its row to see a picture of it.
 3. Flip the switch. The change applies at once.
 
-While a feature is on and has its own settings, a quiet link such as **Day settings** shows under its row. Day, Music, Rewrite, Dispatch, Mascots, Edge glow, Agent tools and Voice typing have one, and Local services has its own settings screen. Agent tools keeps its link while off, for its remove command. Screens, Spend and Shelf have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.
+While an extension is on and has its own settings, a gear on its row opens them. Day, Music, Rewrite, Dispatch, Edge glow, Agent tools, Local services and Voice typing have one. Agent tools keeps its gear while off, for its remove command. Screens, Spend and Shelf have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.
 
-**Dispatch** needs Herdr or tmux. If neither is installed, its row is greyed out and the hint reads **Needs Herdr or tmux**.
+**Dispatch** needs Herdr or tmux. If neither is installed, its switch is greyed out and the row reads **Needs Herdr or tmux**.
 
 First-run Setup also offers a few feature switches under **Customize**: see [Setup, choice by choice](/lazynotch/docs/install.html#first-run).
 
 ## Presets {#presets}
 
-**Minimal** and **Everything** set every switch at once: [Minimal and Everything presets](/lazynotch/docs/install.html#presets).
+In first-run Setup, **Minimal** and **Everything** set every switch at once: [Minimal and Everything presets](/lazynotch/docs/install.html#presets).
 
 ## When an extension is off {#when-its-off}
 
@@ -70,11 +64,9 @@ Your settings and saved data for it are kept. Each extension page lists what sto
 
 lazyNotch raises permission prompts only when you use the feature, not when you switch it on. Each page names the permission it needs.
 
-## Themes are extensions too {#themes}
+## Themes and mascots {#themes}
 
-Night and Daylight are core. The other 15 themes come as 11 theme extensions under **Themes**, and a dark and light pair is one switch, for example **Velvet &amp; Linen**. A theme extension that is off is missing from the gallery in **Settings › Theme**, which also has a **More themes in Extensions** link.
-
-Switching off the extension for the theme you are using moves you to Night or Daylight while keeping your tweaks: see [When the theme in use is switched off](/lazynotch/docs/themes.html#switched-off).
+Themes and mascots are not extensions. Both are in **Settings › Appearance › Theme**, always available: see [Themes](/lazynotch/docs/themes.html) and [Mascots](/lazynotch/docs/extensions/mascots.html).
 
 ## Related {#related}
 

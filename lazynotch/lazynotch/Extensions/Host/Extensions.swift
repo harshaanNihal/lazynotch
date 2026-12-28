@@ -23,7 +23,7 @@ struct FeatureExtension: Identifiable {
     var deactivate: @MainActor () -> Void = {}
 }
 
-/// The catalog of feature extensions, in the order the Extensions screen lists them. An off extension's
+/// The catalog of feature extensions, in the order the Extensions screen lists them within each group. An off extension's
 /// singletons are never touched, so everything that starts or stops one lives in its `activate`/`deactivate`.
 @MainActor
 enum Extensions {
@@ -69,6 +69,13 @@ enum Extensions {
             }
         ),
         FeatureExtension(
+            id: .shelf, name: String(localized: "Shelf"),
+            summary: String(localized: "Keep files at the notch, to AirDrop or give to an agent."),
+            symbol: "tray", page: .shelf,
+            activate: { ShelfDropController.shared.start() },
+            deactivate: { ShelfDropController.stopIfCreated() }
+        ),
+        FeatureExtension(
             id: .dispatch, name: String(localized: "Dispatch"),
             summary: String(localized: "Start an agent in Herdr or tmux from the panel."),
             symbol: "paperplane", page: .ask,
@@ -86,18 +93,6 @@ enum Extensions {
             deactivate: { stopSpend() }
         ),
         FeatureExtension(
-            id: .mascots, name: String(localized: "Mascots"),
-            summary: String(localized: "Give each agent its own character."),
-            symbol: "face.smiling", settings: .extension(.mascots),
-            activate: { MascotSettings.shared.setEnabled(true) },
-            deactivate: { MascotSettings.shared.setEnabled(false) }
-        ),
-        FeatureExtension(
-            id: .edgeGlow, name: String(localized: "Edge glow"),
-            summary: String(localized: "A soft glow at the screen edge when an agent needs you."),
-            symbol: "sparkles.rectangle.stack", settings: .extension(.edgeGlow)
-        ),
-        FeatureExtension(
             id: .agentTools, name: String(localized: "Agent tools"),
             summary: String(localized: "Let agents add reminders and show you a note."),
             symbol: "wrench.and.screwdriver", settings: .extension(.agentTools), settingsWhenOff: true
@@ -110,6 +105,11 @@ enum Extensions {
             deactivate: { LocalServiceMonitor.shared.stop() }
         ),
         FeatureExtension(
+            id: .edgeGlow, name: String(localized: "Edge glow"),
+            summary: String(localized: "A soft glow at the screen edge when an agent needs you."),
+            symbol: "sparkles.rectangle.stack", settings: .extension(.edgeGlow)
+        ),
+        FeatureExtension(
             id: .voice, name: String(localized: "Voice typing"),
             summary: String(localized: "Hold right Option, speak, and your words are typed at the cursor."),
             symbol: "mic",
@@ -118,13 +118,6 @@ enum Extensions {
             settings: .extension(.voice),
             activate: { VoiceStore.shared.start() },
             deactivate: { VoiceStore.stopIfCreated() }
-        ),
-        FeatureExtension(
-            id: .shelf, name: String(localized: "Shelf"),
-            summary: String(localized: "Keep files at the notch, to AirDrop or give to an agent."),
-            symbol: "tray", page: .shelf,
-            activate: { ShelfDropController.shared.start() },
-            deactivate: { ShelfDropController.stopIfCreated() }
         ),
     ]
 
@@ -143,6 +136,14 @@ enum Extensions {
 
     /// The Shelf tab, so core views need not name the extension's types.
     static var shelfPage: some View { ShelfView() }
+
+    /// Mascots are a part of the theme, not a switch of their own; the Theme page reaches them here.
+    static var mascots: MascotSettings { .shared }
+    static var mascotPart: some View { MascotPartView() }
+    /// `theme` with the creature `provider`'s agents draw.
+    static func themed(_ theme: ResolvedTheme, for provider: AgentProvider) -> ResolvedTheme {
+        MascotSettings.shared.applied(to: theme, slot: MascotSlot(provider))
+    }
 
     static func feature(_ id: ExtensionID) -> FeatureExtension? { all.first { $0.id == id } }
 

@@ -71,7 +71,7 @@ if [[ "$preset" == "focused" ]]; then
         "-only-testing:Tests/ExtensionBoundaryTests"
         "-only-testing:Tests/ExtensionsTests"
         "-only-testing:Tests/ExtensionPresetTests"
-        "-only-testing:Tests/ThemeExtensionsTests"
+        "-only-testing:Tests/ThemeMixTests"
         "-only-testing:Tests/ThemePackRegistryTests"
         "-only-testing:Tests/LocalizationCoverageTests"
     )

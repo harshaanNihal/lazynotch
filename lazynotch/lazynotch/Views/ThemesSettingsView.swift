@@ -1,20 +1,22 @@
 import SwiftUI
 
+/// Settings › Theme. Presets fill in every part of the look; Mix your own swaps one part at a time and saves the result as a preset.
 struct ThemesSettingsView: View {
-    @Binding var path: [SettingsScreen]
-    /// What the last pack pick replaced, so it can be undone.
-    @State private var undo: ThemeStore.Snapshot?
+    private enum Tab: Hashable { case presets, mix }
+
+    /// What the last preset replaced, so it can be undone.
+    private struct Before {
+        let theme: ThemeStore.Snapshot
+        let mascots: ThemeMascots
+    }
+
+    @State private var tab = Tab.presets
+    @State private var undo: Before?
     /// The saved theme the last delete removed, so it can be put back. The selection needs no restoring: it is the
     /// pack plus overrides, so the card is selected again as soon as it returns.
     @State private var deletedMix: (mix: ThemeMix, index: Int)?
-    /// A hovered Customize option, previewed on the selected card and the pinned strip. Never committed.
-    @State private var pending: ThemeOverrides?
-    /// Whether the gallery has scrolled away, which is when the pinned strip earns its place.
-    @State private var galleryHeight: CGFloat = 0
-    @State private var pinsPreview = false
     /// Each card's natural text-block height, so every card in the gallery can share the tallest one in their row.
     @State private var cardBodyHeights: [String: CGFloat] = [:]
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
 
     /// The tallest natural body among the cards sharing a row of the two-column gallery, so a row's cards match
@@ -35,36 +37,88 @@ struct ThemesSettingsView: View {
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
     var body: some View {
-        let store = ThemeStore.shared
-        ScrollView {
-            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-                gallery(store)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { galleryHeight = $0 }
-
-                ThemeCustomizeSection(path: $path, pending: $pending)
-
-                ChartColoursSection()
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            SettingsPageHeader(String(localized: "Theme")) {
+                QuietTabs(
+                    items: [
+                        QuietTabItem(id: Tab.presets, title: String(localized: "Presets")),
+                        QuietTabItem(id: Tab.mix, title: String(localized: "Mix your own")),
+                    ],
+                    selection: $tab, size: .compact
+                )
+                .fixedSize()
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            switch tab {
+            case .presets: presets
+            case .mix: ThemeMixView(onSave: { tab = .presets })
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var presets: some View {
+        ScrollView {
+            gallery(ThemeStore.shared).frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
         // The top fade is 10 pt tall: start the content below it so the first row isn't dimmed at rest.
         .contentMargins(.top, 10 * panelScale, for: .scrollContent)
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y > 0 && geometry.contentOffset.y > galleryHeight - 40 * panelScale
-        } action: { _, pinned in
-            pinsPreview = pinned
-        }
         .panelScrollFade(scale: panelScale)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if pinsPreview {
-                ThemeMiniPreview(theme: .resolve(pack: store.currentPack, overrides: pending ?? store.overrides))
-                    .padding(.bottom, 6 * panelScale)
-                    .transition(.opacity)
+        // Below the scroll, so it shows wherever the picked card is.
+        .safeAreaInset(edge: .bottom, spacing: 0) { undoRows(ThemeStore.shared) }
+    }
+
+    @ViewBuilder
+    private func undoRows(_ store: ThemeStore) -> some View {
+        if undo != nil || deletedMix != nil {
+            VStack(alignment: .leading, spacing: 2) {
+                if let previous = undo {
+                    HStack(spacing: 6) {
+                        Text("Your changes were replaced")
+                            .panelFont(size: 11)
+                            .foregroundColor(TerminalColors.secondaryText)
+                        PanelTextAction(title: "Undo", role: .quiet, size: .small) {
+                            store.restore(previous.theme)
+                            Extensions.mascots.restore(previous.mascots)
+                            undo = nil
+                        }
+                    }
+                }
+
+                if let deleted = deletedMix {
+                    HStack(spacing: 6) {
+                        Text("Theme deleted")
+                            .panelFont(size: 11)
+                            .foregroundColor(TerminalColors.secondaryText)
+                        PanelTextAction(title: "Undo", role: .quiet, size: .small) {
+                            mixStore.restore(deleted.mix, at: deleted.index)
+                            deletedMix = nil
+                        }
+                    }
+                }
             }
+            .padding(.vertical, 6 * panelScale)
         }
-        .animation(Motion.select(store.resolved.motion, reduceMotion: reduceMotion), value: pinsPreview)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var before: Before { Before(theme: ThemeStore.shared.snapshot, mascots: Extensions.mascots.snapshot) }
+
+    private func pick(_ pack: ThemePack) {
+        let before = before
+        var replaced = ThemeStore.shared.select(pack)
+        if !Extensions.mascots.keepsOnPreset, before.mascots != ThemeMascots() {
+            Extensions.mascots.restore(ThemeMascots())
+            replaced = true
+        }
+        undo = replaced ? before : nil
+    }
+
+    private func pick(_ mix: ThemeMix) {
+        let before = before
+        let replacesEdits = !ThemeStore.shared.overrides.isEmpty && activeMix(ThemeStore.shared) == nil
+        ThemeStore.shared.apply(mix.selection)
+        if let mascots = mix.mascots { Extensions.mascots.restore(mascots) }
+        undo = replacesEdits || Extensions.mascots.snapshot != before.mascots ? before : nil
     }
 
     private func followToggle(_ store: ThemeStore) -> some View {
@@ -85,12 +139,11 @@ struct ThemesSettingsView: View {
     }
 
     private var mixStore: ThemeMixStore { ThemeMixStore.shared }
-    private func shownMixes(_ store: ThemeStore) -> [ThemeMix] { store.galleryMixes(mixStore.mixes) }
-    private func cardIds(_ store: ThemeStore) -> [String] { store.galleryPacks.map(\.id) + shownMixes(store).map(\.id) }
+    private func cardIds(_ store: ThemeStore) -> [String] { mixStore.mixes.map(\.id) + ThemePack.allPacks.map(\.id) }
 
     /// The saved mix the shown pack and overrides amount to, so one card carries the selection, not two.
     private func activeMix(_ store: ThemeStore) -> ThemeMix? {
-        mixStore.mix(pack: store.currentPack, overrides: store.overrides)
+        mixStore.mix(pack: store.currentPack, overrides: store.overrides, mascots: Extensions.mascots.snapshot)
     }
 
     private func mixCard(_ mix: ThemeMix, index: Int, store: ThemeStore) -> some View {
@@ -99,15 +152,12 @@ struct ThemesSettingsView: View {
         // Applied while following in the opposite mode, the mix is the pick but the twin is on screen.
         let isHiddenPick = store.showsTwin && store.selection == mix.selection
         return Button {
-            let before = store.snapshot
-            let replacesEdits = !store.overrides.isEmpty && activeMix(store) == nil
-            store.apply(mix.selection)
-            undo = replacesEdits ? before : nil
+            pick(mix)
         } label: {
             ThemePackCard(
                 name: mix.name,
                 moments: String(localized: "From \(pack.displayName)"),
-                theme: .resolve(pack: pack, overrides: isSelected ? pending ?? mix.overrides : mix.overrides),
+                theme: .resolve(pack: pack, overrides: mix.overrides),
                 isSelected: isSelected,
                 modeNote: isHiddenPick ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
                 minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds(store), heights: cardBodyHeights),
@@ -125,102 +175,62 @@ struct ThemesSettingsView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             followToggle(store)
             LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(Array(store.galleryPacks.enumerated()), id: \.element.id) { index, pack in
+                // What you saved comes first.
+                ForEach(Array(mixStore.mixes.enumerated()), id: \.element.id) { index, mix in
+                    mixCard(mix, index: index, store: store)
+                }
+                ForEach(Array(ThemePack.allPacks.enumerated()), id: \.element.id) { offset, pack in
+                    let index = mixStore.mixes.count + offset
                     let isPair = store.followsSystem && (pack.id == store.packId || pack.id == ThemeTwins.twin(of: store.pickedPack)?.id)
                     Button {
                         // While following, either card of the shown pair is already in play: nothing to pick.
                         guard !isPair else { return }
-                        let previous = store.snapshot
-                        undo = store.select(pack) ? previous : nil
+                        pick(pack)
                     } label: {
                         let isSelected = store.currentPack.id == pack.id && activeMix(store) == nil
                         ThemePackCard(
                             name: pack.displayName,
-                            moments: pack.momentsLabel,
-                            theme: .resolve(pack: pack, overrides: isSelected ? pending ?? store.overrides : ThemeOverrides()),
+                            moments: pack.layout.windowName,
+                            theme: .resolve(pack: pack, overrides: isSelected ? store.overrides : ThemeOverrides()),
                             isSelected: isSelected,
                             isCustomized: isSelected && !store.overrides.isEmpty,
                             modeNote: isPair && !isSelected ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
                             minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds(store), heights: cardBodyHeights),
                             onBodyHeight: { cardBodyHeights[pack.id] = $0 }
                         )
-                            .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
                     }
                     .buttonStyle(PressableButtonStyle())
+                    .help(pack.momentsLabel)
                     .accessibilityLabel(pack.displayName)
                     .accessibilityValue(Self.cardValue(modeNote: isPair && store.currentPack.id != pack.id ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil, customized: store.currentPack.id == pack.id && !store.overrides.isEmpty))
                     .accessibilityAddTraits(store.currentPack.id == pack.id && activeMix(store) == nil ? .isSelected : [])
                 }
-                ForEach(Array(shownMixes(store).enumerated()), id: \.element.id) { offset, mix in
-                    mixCard(mix, index: store.galleryPacks.count + offset, store: store)
-                }
             }
 
-            PanelTextAction(
-                title: "More themes in Extensions", role: .quiet, size: .small, accessibilityLabel: String(localized: "More themes in Extensions"),
-                trailing: { Image(systemName: "chevron.right").panelIcon(size: 8, weight: .semibold) },
-                action: { path.append(.extensions) }
-            )
-            .frame(minHeight: 24 * panelScale, alignment: .leading)
-
-            if let previous = undo {
-                HStack(spacing: 6) {
-                    Text("Customizations reset")
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
-                    PanelTextAction(title: "Undo", role: .quiet, size: .tiny) {
-                        store.restore(previous)
-                        undo = nil
-                    }
-                }
-            }
-
-            if let deleted = deletedMix {
-                HStack(spacing: 6) {
-                    Text("Theme deleted")
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
-                    PanelTextAction(title: "Undo", role: .quiet, size: .tiny) {
-                        mixStore.restore(deleted.mix, at: deleted.index)
-                        deletedMix = nil
-                    }
-                }
-            }
+            credits
         }
     }
-}
 
-/// The 44pt strip that stays at the top of the Theme page once the gallery has scrolled away: the creature
-/// band and one ink line, drawn from whatever the pointer is over, so Font, Corners, Motion and Glow still preview.
-private struct ThemeMiniPreview: View {
-    let theme: ResolvedTheme
-    @Environment(\.panelScale) private var panelScale
-
-    var body: some View {
-        let palette = theme.palette
-        let fontScale = PanelTypography.fontScale(panelScale: panelScale)
-        VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                ForEach(Array(zip([PetMood.working, .needsYou, .idle], ["A", "B", "C"])), id: \.0) { mood, letter in
-                    GlowPet(mood: mood, size: 14, onBand: true, theme: theme, label: letter)
+    /// The projects some presets follow, once each.
+    private var credits: some View {
+        let packs = ThemePack.allPacks.filter { pack in
+            pack.inspiration != nil && ThemePack.allPacks.first { $0.inspiration == pack.inspiration }?.id == pack.id
+        }
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(packs) { pack in
+                if let project = pack.inspiration {
+                    Text("\(pack.displayName) is inspired by \(project.lastPathComponent). Not affiliated with it.")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
+                    PanelTextAction(
+                        title: "Open the project", role: .quiet, size: .tiny,
+                        accessibilityLabel: String(localized: "Open \(project.lastPathComponent) on GitHub"),
+                        action: { NSWorkspace.shared.open(project) }
+                    )
+                    .frame(minHeight: 24 * panelScale, alignment: .leading)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 24)
-            .background(palette.bandBlack)
-            Text(verbatim: "Refactor auth flow  3 tools · 2m")
-                .font(theme.typography.font(size: 10 * fontScale, weight: .medium))
-                .foregroundColor(palette.inkPrimary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .padding(.horizontal, 8)
-                .background(palette.ground)
         }
-        .frame(height: 44 * panelScale)
-        .clipShape(RoundedRectangle(cornerRadius: theme.corners.radius(10), style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: theme.corners.radius(10), style: .continuous).stroke(palette.inkDim.opacity(0.3), lineWidth: 1))
-        .environment(\.isAnimationPaused, theme.motion == .still)
-        .accessibilityHidden(true)
     }
 }
 

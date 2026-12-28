@@ -8,7 +8,6 @@ enum ExtensionMigration {
     /// A new install: every extension off, so Fleet is all there is until someone turns something on.
     static func markNewInstall(in defaults: UserDefaults) {
         for id in ExtensionID.allCases { defaults.set(false, forKey: id.key) }
-        for ext in ThemeExtension.all { defaults.set(false, forKey: ext.key) }
         // Written here because the keys above would make `registerDefaults` take a new install for an upgrade.
         defaults.set(false, forKey: AppSettings.isCodexUsageEnabledKey)
         defaults.set(true, forKey: markerKey)
@@ -34,16 +33,14 @@ enum ExtensionMigration {
         keep(.agentTools, whenUnset: false)
         let hadServices = !(defaults.decoded([LocalService].self, forKey: AppSettings.localServicesKey) ?? []).isEmpty
         keep(.localServices, whenUnset: hadServices)
-        for ext in ThemeExtension.all where defaults.object(forKey: ext.key) == nil { defaults.set(true, forKey: ext.key) }
         defaults.set(true, forKey: markerKey)
     }
 
     /// Capture mode: every extension on so each shot finds its page, unless `NOTCHDECK_EXTENSIONS` says otherwise.
-    /// It is a comma-separated list of extension ids (`day,music`), `themes` for the theme extensions, or `none`.
+    /// It is a comma-separated list of extension ids (`day,music`), or `none`.
     static func applyCaptureOverride(environment: [String: String] = ProcessInfo.processInfo.environment, in defaults: UserDefaults = .standard) {
         let raw = environment["NOTCHDECK_EXTENSIONS"]
         let listed = Set((raw ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
         for id in ExtensionID.allCases { defaults.set(raw == nil || listed.contains(id.rawValue), forKey: id.key) }
-        for ext in ThemeExtension.all { defaults.set(raw == nil || listed.contains("themes"), forKey: ext.key) }
     }
 }

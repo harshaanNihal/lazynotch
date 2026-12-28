@@ -32,7 +32,8 @@ extension ThemePack {
             twinId: nil,
             moments: [],
             mascot: .faceOrb,
-            layout: .focusCard
+            layout: .focusCard,
+            inspiration: URL(string: "https://github.com/GNSB/omarchy-agent-notch")
         )
     }()
 }

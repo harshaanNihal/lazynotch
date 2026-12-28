@@ -82,11 +82,11 @@ export const PARTS: { title: string; text: string[]; head: string; note: string;
   {
     title: 'Extensions',
     text: [
-      'Extensions add features to Fleet: Day, Music, Screens, Spend and eight more. Each is off until you switch it on.',
+      'Extensions add features to Fleet: Day, Music, Screens, Spend and seven more. Each is off until you switch it on.',
       'An extension that is off costs nothing. It starts no timers, watchers or helper processes and makes no requests.',
     ],
     head: 'Two presets',
-    note: '<b>Minimal</b> and <b>Everything</b>, in <b>Settings › Extensions</b>.',
+    note: '<b>Minimal</b> and <b>Everything</b>, in Setup.',
   },
   {
     title: 'What leaves your Mac',

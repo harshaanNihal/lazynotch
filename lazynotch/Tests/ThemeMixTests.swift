@@ -30,7 +30,7 @@ final class ThemeMixTests: XCTestCase {
         theme.apply(mix.selection)
         XCTAssertEqual(theme.currentPack.id, ThemePack.daylight.id)
         XCTAssertEqual(theme.overrides, mix.overrides)
-        XCTAssertTrue(store.contains(pack: theme.currentPack, overrides: theme.overrides))
+        XCTAssertNotNil(store.mix(pack: theme.currentPack, overrides: theme.overrides))
     }
 
     /// The gallery marks one card selected (the saved mix the shown theme equals) and the Customize header reads its name.
@@ -78,6 +78,37 @@ final class ThemeMixTests: XCTestCase {
         ], forKey: AppSettings.themeMixesKey)
         XCTAssertEqual(ThemeMixStore(defaults: defaults).mixes.map(\.name), ["Kept"])
         _ = store
+    }
+
+    func testWindowAndBackgroundAreParts() {
+        let mixed = ThemeOverrides(layout: .moment, backdrop: .stars)
+        let theme = ResolvedTheme.resolve(pack: .night, overrides: mixed)
+        XCTAssertEqual(theme.layout, .moment)
+        XCTAssertNotNil(theme.backdrop)
+        XCTAssertNil(ResolvedTheme.resolve(pack: .fern, overrides: ThemeOverrides(backdrop: .plain)).backdrop)
+        XCTAssertNil(ResolvedTheme.resolve(pack: .night, overrides: mixed, increaseContrast: true).backdrop)
+
+        XCTAssertTrue(ThemeOverrides(layout: .standard, backdrop: .plain).normalized(for: .night).isEmpty, "the preset's own parts are no change")
+        // A look belongs to the Moments window, whichever theme it is in.
+        XCTAssertEqual(ThemeOverrides(look: .dense, layout: .moment).normalized(for: .night).look, .dense)
+        XCTAssertNil(ThemeOverrides(look: .dense, layout: .standard).normalized(for: .clawdius).look)
+    }
+
+    func testThemesSavedBeforeThePartsExistedStillLoad() throws {
+        let old = Data(#"[{"id":"1","name":"My Night","packId":"night","overrides":{"corners":"square"}}]"#.utf8)
+        let mix = try XCTUnwrap(JSONDecoder().decode([ThemeMix].self, from: old).first)
+        XCTAssertEqual(mix.overrides, ThemeOverrides(corners: .square))
+        XCTAssertNil(mix.mascots)
+    }
+
+    func testMascotsAreSavedWithTheTheme() throws {
+        let (store, defaults) = makeStore()
+        let cats = ThemeMascots(choices: ["claude": "faceCat"], accessory: "crown")
+        XCTAssertNil(store.save(pack: .night, overrides: ThemeOverrides(), mascots: ThemeMascots()), "nothing was mixed")
+        let mix = try XCTUnwrap(store.save(pack: .night, overrides: ThemeOverrides(), mascots: cats))
+        XCTAssertEqual(ThemeMixStore(defaults: defaults).mixes, [mix])
+        XCTAssertEqual(store.mix(pack: .night, overrides: ThemeOverrides(), mascots: cats), mix)
+        XCTAssertNil(store.mix(pack: .night, overrides: ThemeOverrides(), mascots: ThemeMascots()))
     }
 
     func testRowBodyHeightCoversMixIds() {

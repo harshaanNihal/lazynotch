@@ -24,7 +24,6 @@ final class ExtensionsTests: XCTestCase {
         XCTAssertTrue(SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName))
 
         for id in ExtensionID.allCases { XCTAssertFalse(id.isOn(in: defaults), "\(id)") }
-        for ext in ThemeExtension.all { XCTAssertFalse(ext.isOn(in: defaults), ext.id) }
         XCTAssertTrue(defaults.bool(forKey: ExtensionMigration.markerKey))
     }
 
@@ -36,7 +35,6 @@ final class ExtensionsTests: XCTestCase {
 
         for id: ExtensionID in [.day, .music, .dispatch, .mascots, .spend] { XCTAssertTrue(id.isOn(in: defaults), "\(id)") }
         for id: ExtensionID in [.rewrite, .screens, .edgeGlow, .agentTools, .localServices] { XCTAssertFalse(id.isOn(in: defaults), "\(id)") }
-        for ext in ThemeExtension.all { XCTAssertTrue(ext.isOn(in: defaults), ext.id) }
         XCTAssertTrue(defaults.bool(forKey: ExtensionMigration.markerKey))
     }
 
@@ -78,15 +76,12 @@ final class ExtensionsTests: XCTestCase {
     func testCaptureModeTurnsEverythingOnUnlessTheEnvironmentListsIds() {
         ExtensionMigration.applyCaptureOverride(environment: [:], in: defaults)
         for id in ExtensionID.allCases { XCTAssertTrue(id.isOn(in: defaults), "\(id)") }
-        for ext in ThemeExtension.all { XCTAssertTrue(ext.isOn(in: defaults), ext.id) }
 
         ExtensionMigration.applyCaptureOverride(environment: ["NOTCHDECK_EXTENSIONS": "none"], in: defaults)
         for id in ExtensionID.allCases { XCTAssertFalse(id.isOn(in: defaults), "\(id)") }
-        for ext in ThemeExtension.all { XCTAssertFalse(ext.isOn(in: defaults), ext.id) }
 
-        ExtensionMigration.applyCaptureOverride(environment: ["NOTCHDECK_EXTENSIONS": "day, music,themes"], in: defaults)
+        ExtensionMigration.applyCaptureOverride(environment: ["NOTCHDECK_EXTENSIONS": "day, music"], in: defaults)
         XCTAssertEqual(ExtensionID.allCases.filter { $0.isOn(in: defaults) }, [.day, .music])
-        for ext in ThemeExtension.all { XCTAssertTrue(ext.isOn(in: defaults), ext.id) }
     }
 
     // MARK: Switch
@@ -122,8 +117,19 @@ final class ExtensionsTests: XCTestCase {
         XCTAssertEqual(started, [.screens])
     }
 
-    func testCatalogListsEveryExtensionOnceInSettingsOrder() {
-        XCTAssertEqual(Extensions.all.map(\.id), ExtensionID.allCases)
+    func testCatalogListsEveryExtensionOnceGroupByGroup() {
+        // Mascots keep their key, but they are a part of the theme now.
+        XCTAssertEqual(Set(Extensions.all.map(\.id)), Set(ExtensionID.allCases).subtracting([.mascots]))
+        XCTAssertEqual(Extensions.all.count, ExtensionID.allCases.count - 1)
+        let groups = Extensions.all.map(\.id.group)
+        XCTAssertEqual(groups, ExtensionGroup.allCases.flatMap { group in groups.filter { $0 == group } })
+    }
+
+    func testEveryPictureOnThePageIsInTheApp() {
+        for id in ExtensionID.allCases {
+            guard let picture = id.picture else { continue }
+            XCTAssertNotNil(NSImage(named: picture), picture)
+        }
     }
 
     func testTurningRewriteOffReleasesItsHotkey() {

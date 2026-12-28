@@ -123,8 +123,6 @@ Views/Settings/ClosedNotchPreview.swift: NowPlayingService
 Views/Settings/SectionDeckPreview.swift: DispatchBackend
 Views/SetupScreens.swift: MascotSlot
 Views/SetupView.swift: DispatchBackend
-Views/ThemeCustomizeSection.swift: MascotSettings
-Views/ThemeCustomizeSection.swift: MascotSlot
 Views/UsageDetailView.swift: AgentHoursView
 Views/UsageDetailView.swift: CaptureUsageSample
 Views/UsageDetailView.swift: CostDashboardView

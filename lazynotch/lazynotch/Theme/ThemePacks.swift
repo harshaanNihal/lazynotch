@@ -30,6 +30,8 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     var creatureLabel: String? { creature?.label ?? mascot?.displayName }
     /// The open panel's home page; a pack's own layout may bend the card and glow rules (`DESIGN.md`), the others may not.
     var layout: PanelLayout = .standard
+    /// The project whose look the pack follows, named and linked under the gallery; lazyNotch is not affiliated with it.
+    var inspiration: URL? = nil
 
     /// The Accent option that is this pack's own alive colour, if the pack's alive colour is one of them.
     var accentChoice: AccentChoice? {
@@ -123,11 +125,11 @@ struct ResolvedTheme: Equatable, Sendable {
             glow: overrides.glow ?? pack.glow,
             colorScheme: scheme,
             moments: pack.moments,
-            backdrop: increaseContrast ? nil : pack.backdrop,
+            backdrop: increaseContrast ? nil : overrides.backdrop.map { $0.effect(on: pack) } ?? pack.backdrop,
             creature: overrides.avatar == nil ? pack.creature : nil,
             mascot: overrides.avatar == nil ? pack.mascot : nil,
             framing: pack.framing,
-            layout: pack.layout,
+            layout: overrides.layout ?? pack.layout,
             look: overrides.look ?? .soft
         )
     }

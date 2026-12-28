@@ -24,9 +24,6 @@ final class ThemeStore {
     nonisolated deinit {}
 
     private let defaults: UserDefaults
-    /// Whether a pack's extension is on; the gallery and Match system appearance only use packs that are.
-    /// `ThemePack.pack(id:)` still resolves every compiled pack, so a pick whose extension is off keeps rendering.
-    let isPackOn: (String) -> Bool
     /// False when `NOTCHDECK_THEME` drove the selection (DEBUG captures), so nothing is written back to defaults.
     private let persists: Bool
 
@@ -132,11 +129,9 @@ final class ThemeStore {
         environment: [String: String] = ProcessInfo.processInfo.environment,
         increaseContrast: Bool = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
         systemIsDark: Bool = ThemeStore.currentSystemIsDark,
-        observesSystemAppearance: Bool = true,
-        isPackOn: @escaping (String) -> Bool = { ThemeExtension.isPackOn($0) }
+        observesSystemAppearance: Bool = true
     ) {
         self.defaults = defaults
-        self.isPackOn = isPackOn
         self.increaseContrast = increaseContrast
         self.systemIsDark = systemIsDark
         let storedPackId = defaults.decoded(String.self, forKey: AppSettings.themePackIdKey)
@@ -208,17 +203,11 @@ extension ThemeStore {
     /// The pack the person picked; `currentPack` is the one shown, which differs only while following the system.
     var pickedPack: ThemePack { ThemePack.pack(id: packId) ?? .night }
 
-    /// The packs the gallery offers: Night, Daylight and every pack whose extension is on.
-    var galleryPacks: [ThemePack] { ThemePack.allPacks.filter { isPackOn($0.id) } }
-
-    /// Saved mixes show only while their pack is on; the rest stay stored.
-    func galleryMixes(_ mixes: [ThemeMix]) -> [ThemeMix] { mixes.filter { isPackOn($0.packId) } }
-
     /// The pick's twin when following the system, a twin exists and the pick's lightness differs from the system's.
     var showsTwin: Bool { shownTwin != nil }
 
     private var shownTwin: ThemePack? {
-        guard followsSystem, let twin = ThemeTwins.twin(of: pickedPack), isPackOn(twin.id),
+        guard followsSystem, let twin = ThemeTwins.twin(of: pickedPack),
               ThemeTwins.isLight(pickedPack) == systemIsDark else { return nil }
         return twin
     }
@@ -234,18 +223,12 @@ extension ThemeStore {
         return seed.normalized(for: twin)
     }
 
-    /// Switches pack. Font, Motion, Glow and Corners are about the person, so they stay; the Avatar, Accent and
-    /// colour picks are tuned to one pack and reset. Returns whether any of those were cleared.
+    /// Switches to a preset: it fills in every part, so what was mixed before goes. Returns whether anything did.
     @discardableResult
     func select(_ pack: ThemePack) -> Bool {
-        var kept = ThemeOverrides()
-        kept.fontDesign = overrides.fontDesign
-        kept.motion = overrides.motion
-        kept.glow = overrides.glow
-        kept.corners = overrides.corners
-        let clearedPackBound = overrides.avatar != nil || overrides.accent != nil || !(overrides.colours?.isEmpty ?? true)
-        apply(ThemeSelection(packId: pack.id, overrides: kept.normalized(for: pack)))
-        return clearedPackBound
+        let hadEdits = !overrides.isEmpty
+        apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides()))
+        return hadEdits
     }
 }
 

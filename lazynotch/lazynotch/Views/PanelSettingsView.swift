@@ -104,16 +104,10 @@ struct PanelSettingsView: View {
     private func subScreen(for screen: SettingsScreen) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             if let title = subScreenTitle(screen) {
-                VStack(alignment: .leading, spacing: 2 * panelScale) {
-                    if let group = Self.groupName(screen) {
-                        Text(group).panelKicker().accessibilityHidden(true)
-                    }
-                    PanelHeadline(title)
-                }
-                .padding(.top, 4 * panelScale)
+                SettingsPageHeader(title)
             }
             switch screen {
-            case .approvals, .localServices, .themes, .checkSetup:
+            case .approvals, .localServices, .themes, .extensions, .checkSetup:
                 subScreenContent(for: screen) // pin their own header and scroll only a list
             default:
                 ScrollView {
@@ -131,12 +125,11 @@ struct PanelSettingsView: View {
     private func subScreenTitle(_ screen: SettingsScreen) -> String? {
         switch screen {
         case .general: String(localized: "General")
-        case .extensions: String(localized: "Extensions")
+        case .extensions, .themes: nil // their header holds a count or tabs
         case .providers: String(localized: "Providers")
         case .checkSetup: String(localized: "Check my setup")
         case .appearance: String(localized: "Appearance")
         case .alerts: String(localized: "Alerts")
-        case .themes: String(localized: "Theme")
         case .usageRing: String(localized: "Usage ring")
         case .localServices: String(localized: "Local services")
         case .extension(let id): Extensions.feature(id)?.name
@@ -146,20 +139,6 @@ struct PanelSettingsView: View {
         case .claudeAccount(let id): ClaudeAccountStore.shared.accounts.first { $0.id == id }?.name
         }
     }
-
-    /// The index group a page lives under; sub-pages repeat it above their headline.
-    private static func groupName(_ screen: SettingsScreen) -> LocalizedStringKey? {
-        switch screen {
-        case .general, .extensions, .appearance, .alerts: "App"
-        case .extension: "Extensions"
-        case .providers: "Connections"
-        case .checkSetup: nil
-        case .themes, .usageRing: "Appearance"
-        case .localServices, .approvals, .privacy: "Agents & data"
-        case .claudeAccount, .devinCloud: "Providers"
-        }
-    }
-
 
     @ViewBuilder
     private func subScreenContent(for screen: SettingsScreen) -> some View {
@@ -177,7 +156,7 @@ struct PanelSettingsView: View {
         case .alerts:
             SettingsAlertsView()
         case .themes:
-            ThemesSettingsView(path: $path)
+            ThemesSettingsView()
         case .usageRing:
             RingSettingsView()
         case .localServices:
@@ -197,9 +176,7 @@ struct PanelSettingsView: View {
 
     private var mainSettings: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Pinned like a sub-page's headline, and set as low as theirs (kicker line + 2pt gap).
-            PanelHeadline(String(localized: "Settings"))
-                .padding(.top, 16 * panelScale)
+            SettingsPageHeader(String(localized: "Settings"))
                 .padding(.bottom, SettingsLayout.sectionSpacing)
             ScrollView {
                 VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {

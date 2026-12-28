@@ -33,3 +33,24 @@ enum SettingsLayout {
         pickerViewportHeight(rowCount: rowCount, scale: scale)
     }
 }
+
+/// A settings page's headline, with an optional count or tabs on its line. Pinned: only what is below it scrolls.
+struct SettingsPageHeader<Trailing: View>: View {
+    let title: String
+    @ViewBuilder let trailing: () -> Trailing
+    @Environment(\.panelScale) private var panelScale
+
+    init(_ title: String, @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }) {
+        self.title = title
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12 * panelScale) {
+            PanelHeadline(title).lineLimit(1)
+            Spacer(minLength: 0)
+            trailing()
+        }
+        .padding(.top, 16 * panelScale)
+    }
+}

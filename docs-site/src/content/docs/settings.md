@@ -107,12 +107,16 @@ The line under the preview can also read:
 
 ## Theme {#theme}
 
-Reached from **Appearance › Theme**. A gallery of cards shows the packs you have, then your saved themes. Night and Daylight are always there. Other packs appear while their theme extension is on, and **More themes in Extensions** opens that screen. [Themes](/lazynotch/docs/themes.html) describes each pack.
+Reached from **Appearance › Theme**. **Presets** shows the themes you saved, then all 20 packs. **Mix your own** swaps one part at a time. [Themes](/lazynotch/docs/themes.html) describes each pack and part.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Match system appearance | Off | Uses the dark pack in dark mode and the light pack in light mode. A pack with no twin stays as it is. |
-| Avatar | Pack default | Glow, Orb, Monogram, Dot or Sun disc. Dimmed while mascots are on. |
+| Window | Pack default | Classic, Focus card or Moments. Moments adds **Look**: Soft, Compact or Dense. |
+| Background | Pack default | Plain, Paper, Stars, Grid, Blocks, Dots, Glass, Horizon or Screen lines. |
+| Mascots | Pack default | One character for everyone or for each agent. See [Mascots](/lazynotch/docs/extensions/mascots.html). |
+| Show them in the closed notch | On once you pick a mascot | Off keeps the theme’s creature in the closed notch. |
+| Keep them when I pick another preset | On | Off goes back to the theme’s creature when you pick a preset. |
 | Accent | Pack default | Lime, Mint, Glacier, Lilac or Orchid. |
 | Font | Pack default | Rounded, System, Serif or Mono. |
 | Corners | Pack default | Round, Soft or Square. |
@@ -121,7 +125,7 @@ Reached from **Appearance › Theme**. A gallery of cards shows the packs you ha
 | Colours | Pack colours | Per-role colour pickers behind **Show colours**, with **Reset all colours**. The amber of **Needs you** is reserved and cannot be set. The screen warns about low contrast and colours that are close together. |
 | Series colours | Brand | Chart colours: **Brand**, **Moon &amp; teal** or **Custom**, with **Reset chart colours**. Charts only. |
 
-Once you change anything, **Save as theme** and **Reset to &lt;Pack&gt; defaults** appear. Picking a pack that clears your changes shows **Customizations reset** with **Undo**. Deleting a saved theme shows **Theme deleted** with **Undo**. Hovering an option previews it without saving.
+Once you change anything, **Save as preset** and **Reset to &lt;Pack&gt; defaults** appear. Picking a preset that replaces your changes shows **Your changes were replaced** with **Undo**. Deleting a saved theme shows **Theme deleted** with **Undo**. Hovering a choice previews it without saving.
 
 ## Alerts {#alerts}
 
@@ -149,7 +153,7 @@ The bell button in the panel header mutes and unmutes sounds. With Day on, **Hol
 
 ## Extensions {#extensions}
 
-The screen opens with the **Minimal** and **Everything** presets (see [Install options](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. A feature with settings of its own has a settings screen for them.
+The list has three groups: **In the panel**, **For your agents** and **Around the notch**. Click a row to see what it looks like; the gear opens its settings. Every switch starts off on a new install.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -159,13 +163,11 @@ The screen opens with the **Minimal** and **Everything** presets (see [Install o
 | Rewrite | Off | Rewrite what you copied, with a shortcut. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
 | Dispatch | Off | Start an agent in Herdr or tmux from the panel. With both installed, Dispatch settings chooses which. The row is disabled and reads **Needs Herdr or tmux** when neither is installed. See [Dispatch](/lazynotch/docs/extensions/dispatch.html). |
 | Spend | Off | What your agents cost, by day and by model. See [Spend](/lazynotch/docs/extensions/spend.html). |
-| Mascots | Off | Give each agent its own character. See [Mascots](/lazynotch/docs/extensions/mascots.html). |
 | Edge glow | Off | A soft glow at the screen edge when an agent needs you. See [Edge glow](/lazynotch/docs/extensions/edge-glow.html). |
 | Agent tools | Off | Let agents add reminders and show you a note. See [Agent tools](/lazynotch/docs/extensions/agent-tools.html). |
 | Local services | Off | Lights for the dev servers you run. See [Local services](/lazynotch/docs/extensions/local-services.html). |
 | Voice typing | Off | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. See [Voice typing](/lazynotch/docs/extensions/voice.html). |
 | Shelf | Off | Keep files at the notch, to AirDrop or give to an agent. See [Shelf](/lazynotch/docs/extensions/shelf.html). |
-| Theme extensions | Off | Thirteen switches: Minimal Mono, Neo Mirai, Lab, Fern, Velvet &amp; Linen, Phosphor, Constellation, Sticker, Volt Brutal &amp; Volt Paper, Swiss Signal &amp; Swiss Carbon, Prism &amp; Quartz, Omarchy, Clawdius &amp; Clawdius Light. See [Themes](/lazynotch/docs/themes.html). Switching off the theme in use moves you to Night, or Daylight for a light theme, and keeps your changes as a saved theme. |
 
 ## Providers {#providers}
 

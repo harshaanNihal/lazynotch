@@ -136,9 +136,10 @@ extension AppSettings {
     static let themeCreatureChoice = "theme"
     /// Raw `MascotAccessory`; absent means none.
     static let mascotAccessoryKey = "mascotAccessory"
+    static let keepMascotsKey = "themeKeepsMascots"
 }
 
-/// The Appearance › Mascots settings. Observable so a creature redraws the moment the choice changes.
+/// The Mascots part of Theme › Mix your own. Observable so a creature redraws the moment the choice changes.
 @MainActor
 @Observable
 final class MascotSettings {
@@ -184,8 +185,78 @@ final class MascotSettings {
         defaults.set(value?.rawValue, forKey: AppSettings.mascotAccessoryKey)
     }
 
-    /// What a face wears now. A theme's own face is bare while Mascots is off, where nobody could take the hat off.
-    var worn: MascotAccessory? { enabled ? accessory : nil }
+    var worn: MascotAccessory? { accessory }
+
+    /// Picking another preset leaves the mascots as they are.
+    var keepsOnPreset: Bool {
+        get { access(keyPath: \.keepsOnPreset); return defaults.object(forKey: AppSettings.keepMascotsKey) as? Bool ?? true }
+        set { withMutation(keyPath: \.keepsOnPreset) { defaults.set(newValue, forKey: AppSettings.keepMascotsKey) } }
+    }
+
+    /// One agent's creature. The first pick leaves the other agents on the theme's creature, where they were.
+    func pick(_ choice: MascotChoice, for slot: MascotSlot) {
+        turnOn()
+        setChoice(choice, for: slot)
+    }
+
+    /// The same creature for every agent; the theme's own hands the choice back to the theme.
+    func pickForEveryone(_ choice: MascotChoice) {
+        guard choice != .theme else { return restore(ThemeMascots(accessory: accessory?.rawValue)) }
+        turnOn()
+        MascotSlot.allCases.forEach { setChoice(choice, for: $0) }
+    }
+
+    /// Claude's mascot for Claude, Codex's for Codex, and so on.
+    func pickEachItsOwn() {
+        turnOn()
+        MascotSlot.allCases.forEach { setChoice(.mascot($0.defaultKind), for: $0) }
+    }
+
+    private func turnOn() {
+        guard !enabled else { return }
+        MascotSlot.allCases.forEach { setChoice(.theme, for: $0) }
+        setEnabled(true)
+        if defaults.object(forKey: AppSettings.mascotsInNotchKey) == nil { setInNotch(true) }
+    }
+
+    /// What every agent draws when they all draw the same; nil when they differ.
+    var everyone: MascotChoice? {
+        let all = MascotSlot.allCases.map { choice(for: $0) }
+        return all.allSatisfy { $0 == all[0] } ? all[0] : nil
+    }
+
+    var isEachItsOwn: Bool { MascotSlot.allCases.allSatisfy { choice(for: $0) == .mascot($0.defaultKind) } }
+
+    /// What a saved theme keeps. Every slot is written out, so a later change of defaults can't alter it.
+    var snapshot: ThemeMascots {
+        let drawn = MascotSlot.allCases.map { ($0.rawValue, choice(for: $0)) }
+        let isTheme = drawn.allSatisfy { $0.1 == .theme }
+        return ThemeMascots(
+            choices: isTheme ? [:] : Dictionary(uniqueKeysWithValues: drawn.map { ($0.0, $0.1.rawValue) }), accessory: accessory?.rawValue
+        )
+    }
+
+    func restore(_ saved: ThemeMascots) {
+        for slot in MascotSlot.allCases {
+            choices[slot] = saved.choices[slot.rawValue]
+            defaults.set(saved.choices[slot.rawValue], forKey: AppSettings.mascotChoiceKey(for: slot))
+        }
+        setEnabled(!saved.choices.isEmpty)
+        setAccessory(saved.accessory.flatMap(MascotAccessory.init))
+    }
+
+    /// `theme` drawing what `slot` draws, for a preview that isn't the live theme.
+    func applied(to theme: ResolvedTheme, slot: MascotSlot) -> ResolvedTheme {
+        switch choice(for: slot, themeMascot: theme.mascot) {
+        case .theme: return theme
+        case .avatar(let style): return theme.withAvatar(style)
+        case .mascot(let kind):
+            var theme = theme
+            theme.creature = nil
+            theme.mascot = kind
+            return theme
+        }
+    }
 
     /// The mascot a slot draws, picked or the theme's own; nil when it draws an avatar.
     func mascot(for slot: MascotSlot?, inNotch ear: Bool = false) -> MascotKind? {
@@ -196,11 +267,9 @@ final class MascotSettings {
         }
     }
 
-    /// The first face some slot wears; nil when no slot draws a face.
+    /// The first face some slot draws, picked or the theme's own; nil when none does.
     var chosenFace: MascotKind? {
-        MascotSlot.allCases.lazy.compactMap { slot in
-            if case .mascot(let kind) = self.choice(for: slot), kind.isFace { kind } else { nil }
-        }.first
+        MascotSlot.allCases.lazy.compactMap { self.mascot(for: $0) }.first { $0.isFace }
     }
 
     /// What a creature of this slot draws; `.theme` when the slot is unknown or mascots are off.

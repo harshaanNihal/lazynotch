@@ -173,6 +173,8 @@ struct MascotView: View {
                 )
             }
             .frame(width: size * 2, height: size * 2)
+            // The crab is drawn in the middle of its canvas, so the canvas is centred on the square, not stood on its bottom.
+            .frame(width: size, height: size)
         }
     }
 

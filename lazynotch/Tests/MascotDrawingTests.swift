@@ -171,6 +171,15 @@ final class MascotDrawingTests: XCTestCase {
         }
     }
 
+    func testTheCrabIsShownInsideItsSquare() throws {
+        let size: CGFloat = 40
+        let shown = MascotView(kind: .crab, mood: .working, size: size, color: .green, accessory: nil).padding(size).environment(\.isAnimationPaused, true)
+        let square = CGRect(x: size, y: size, width: size, height: size).insetBy(dx: -0.25, dy: -0.25)
+        let drawn = try bounds(shown, scale: 8)
+        XCTAssertTrue(square.contains(drawn), "\(drawn) leaves \(square)")
+        XCTAssertEqual(drawn.maxY, square.maxY, accuracy: 0.6, "it stands on the bottom edge")
+    }
+
     func testCrabPosesFollowTheMood() {
         func pose(_ mood: PetMood, _ emotion: MascotEmotion.Kind = .neutral, thinking: Bool = false, frame: Int = 0) -> MascotCrab.Pose {
             MascotCrab.pose(mood: mood, emotion: emotion, thinking: thinking, frame: frame)

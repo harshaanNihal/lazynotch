@@ -54,18 +54,18 @@ Setup opens by itself about two seconds after launch on a new install. It does n
 
 ## Minimal and Everything presets {#presets}
 
-Two presets set every [extension](/lazynotch/docs/concepts/core-and-extensions.html) switch at once. Find them in **Settings › Extensions** and in **Customize** in Setup. Pick one, then adjust single switches.
+Two presets set every [extension](/lazynotch/docs/concepts/core-and-extensions.html) switch at once. Find them in **Customize** in Setup; run Setup again from **Settings › Providers**. Pick one, then adjust single switches.
 
 | Preset | What it does |
 | --- | --- |
-| Minimal | Turns every extension off. You keep Fleet with the Night and Daylight themes. |
-| Everything | Turns on every feature extension and every theme extension. **Dispatch** turns on only when Herdr or tmux is installed, and **Voice typing** only on macOS 26 or later. The hint says it also turns on 11 theme extensions, and that it may ask for Music and Desktop folder access: turning on **Music** and **Screens** can lead macOS to ask. See [What lazyNotch reads and sends](/lazynotch/docs/privacy.html). |
+| Minimal | Turns every extension off. You keep Fleet, the themes and the mascots. |
+| Everything | Turns on every extension. **Dispatch** turns on only when Herdr or tmux is installed, and **Voice typing** only on macOS 26 or later. The hint says it may ask for Music and Desktop folder access: turning on **Music** and **Screens** can lead macOS to ask. See [What lazyNotch reads and sends](/lazynotch/docs/privacy.html). |
 
 A preset only flips extension switches. It never changes a setting inside an extension, or an opt-in, such as **Show lyrics** or **Claude live quota**.
 
 <span id="extend">To switch on one feature later:</span> [Extensions overview](/lazynotch/docs/extensions/index.html#turn-one-on-or-off).
 
-A new install starts with Fleet, Night and Daylight only. An install from before version 0.26 keeps every feature it had on and gets every theme switched on. A theme or extension added in a later version starts off.
+A new install starts with every extension off. An install from before version 0.26 keeps every feature it had on. An extension added in a later version starts off.
 
 ## Build from source {#build}
 

@@ -28,18 +28,13 @@ final class ThemesGalleryTests: XCTestCase {
         XCTAssertFalse(store.select(.night))
     }
 
-    func testSwitchingPacksKeepsPersonalOverridesAndResetsPackBoundOnes() {
+    func testAPresetFillsInEveryPart() {
         let (store, _) = makeStore()
         store.select(.daylight)
         store.overrides = ThemeOverrides(avatar: .monogram, accent: .lilac, fontDesign: .serif, corners: .square, motion: .still, glow: .bright)
         XCTAssertTrue(store.select(.night))
-        XCTAssertNil(store.overrides.avatar)
-        XCTAssertNil(store.overrides.accent)
-        XCTAssertEqual(store.overrides.fontDesign, .serif)
-        XCTAssertEqual(store.overrides.corners, .square)
-        XCTAssertEqual(store.overrides.motion, .still)
-        XCTAssertEqual(store.overrides.glow, .bright)
-        // Nothing pack-bound left to clear: no Undo prompt.
+        XCTAssertTrue(store.overrides.isEmpty)
+        // Nothing left to replace: no Undo prompt.
         XCTAssertFalse(store.select(.fern))
     }
 

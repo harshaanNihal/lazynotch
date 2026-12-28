@@ -10,7 +10,7 @@ struct ExtensionSettingsView: View {
         case .day: DaySettingsView()
         case .music: MusicSettingsView()
         case .rewrite: RewriteSettingsView()
-        case .mascots: MascotSettingsView()
+        case .mascots: EmptyView() // a part of the theme
         case .edgeGlow: EdgeGlowSettingsView()
         case .agentTools: AgentToolsSettingsView()
         case .localServices: LocalServicesSettingsView()

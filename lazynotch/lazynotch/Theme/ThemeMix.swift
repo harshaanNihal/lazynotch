@@ -1,12 +1,20 @@
 import Foundation
 import Observation
 
-/// A pack plus a set of Customize picks, saved as a card in the Theme gallery ("My Night").
+/// Which creature each agent draws and what faces wear, as saved with a theme. `choices` is empty for the theme's own creature.
+struct ThemeMascots: Codable, Equatable, Sendable {
+    var choices: [String: String] = [:]
+    var accessory: String?
+}
+
+/// A pack plus the parts that were swapped, saved as a card in the Theme gallery ("My Night").
 struct ThemeMix: Codable, Identifiable, Equatable, Sendable {
     var id: String
     var name: String
     var packId: String
     var overrides: ThemeOverrides
+    /// nil in themes saved before mascots were a part: applying one leaves the mascots alone.
+    var mascots: ThemeMascots?
 
     var selection: ThemeSelection { ThemeSelection(packId: packId, overrides: overrides) }
 }
@@ -36,19 +44,18 @@ final class ThemeMixStore {
             .filter { ThemePack.pack(id: $0.packId) != nil }
     }
 
-    func mix(pack: ThemePack, overrides: ThemeOverrides) -> ThemeMix? {
-        mixes.first { $0.packId == pack.id && $0.overrides == overrides }
-    }
-
-    func contains(pack: ThemePack, overrides: ThemeOverrides) -> Bool {
-        mix(pack: pack, overrides: overrides) != nil
+    func mix(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots? = nil) -> ThemeMix? {
+        mixes.first {
+            $0.packId == pack.id && $0.overrides == overrides && ($0.mascots == nil || mascots == nil || $0.mascots == mascots)
+        }
     }
 
     /// Saves the mix as "My Night", then "My Night 2". Returns nil when there is nothing to save or it is already saved.
     @discardableResult
-    func save(pack: ThemePack, overrides: ThemeOverrides) -> ThemeMix? {
+    func save(pack: ThemePack, overrides: ThemeOverrides, mascots: ThemeMascots? = nil) -> ThemeMix? {
         let overrides = overrides.normalized(for: pack)
-        guard !overrides.isEmpty, !contains(pack: pack, overrides: overrides) else { return nil }
+        guard !overrides.isEmpty || !(mascots ?? ThemeMascots()).choices.isEmpty,
+              mix(pack: pack, overrides: overrides, mascots: mascots) == nil else { return nil }
         let base = String(localized: "My \(pack.displayName)")
         var name = base
         var n = 2
@@ -56,7 +63,7 @@ final class ThemeMixStore {
             name = "\(base) \(n)"
             n += 1
         }
-        let mix = ThemeMix(id: UUID().uuidString, name: name, packId: pack.id, overrides: overrides)
+        let mix = ThemeMix(id: UUID().uuidString, name: name, packId: pack.id, overrides: overrides, mascots: mascots)
         mixes.append(mix)
         persist()
         return mix
