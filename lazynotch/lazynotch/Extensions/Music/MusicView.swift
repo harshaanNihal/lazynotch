@@ -585,12 +585,3 @@ struct MusicView: View {
         return nil
     }
 }
-
-extension View {
-    /// A card's one headline: 18 pt semibold, in the theme's headline face.
-    func cardHeadline() -> some View {
-        panelFont(size: 18, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif)
-            .foregroundColor(TerminalColors.primaryText)
-            .accessibilityAddTraits(.isHeader)
-    }
-}

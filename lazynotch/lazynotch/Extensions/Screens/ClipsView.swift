@@ -294,8 +294,14 @@ private struct ClipRow: View {
 
     private static let listAspectRatio: CGFloat = 140 / 88
     private static let gridAspectRatio: CGFloat = 16 / 10
-    /// Wider at Large, so the name and actions under the big picture stay above the fold.
-    private static var heroAspectRatio: CGFloat { ThemeStore.shared.resolved.size == .large ? 16 / 6 : 16 / 7.6 }
+    /// Close to a screen's own shape where the height allows it; flatter at the others, so what is under it stays in view.
+    private static var heroAspectRatio: CGFloat {
+        switch ThemeStore.shared.resolved.size {
+        case .normal: 16 / 7.6
+        case .expanded: 16 / 10
+        case .large: 16 / 8
+        }
+    }
     private static let ageFormatter = RelativeDateTimeFormatter()
 
     let clip: Clip
