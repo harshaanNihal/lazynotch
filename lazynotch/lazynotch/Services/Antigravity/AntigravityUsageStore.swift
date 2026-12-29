@@ -62,6 +62,11 @@ nonisolated enum AntigravitySamples {
         let output: Int
     }
 
+    /// The relay's log, the older half of a rotated one first.
+    static func read(_ url: URL) -> [Sample] {
+        parse([URL(fileURLWithPath: url.path + ".1"), url].compactMap { try? Data(contentsOf: $0) }.reduce(into: Data()) { $0.append($1) })
+    }
+
     static func parse(_ data: Data) -> [Sample] {
         data.split(separator: UInt8(ascii: "\n")).compactMap { line in
             guard let object = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
@@ -98,10 +103,11 @@ nonisolated enum AntigravitySamples {
     /// What the same tokens would cost on the Gemini API, so Antigravity can stand beside paid providers in the
     /// All chart. The plan itself has no per-token cost; the UI labels this as an estimate.
     /// ponytail: two list-price tiers (Flash vs everything else, ≤200k-context rates); a per-model table if they drift.
-    static func apiEquivalentNanos(model: String, input: Int, output: Int) -> Int {
+    static func apiEquivalentNanos(model: String, input: Int, output: Int, cacheRead: Int = 0) -> Int {
         let isFlash = model.localizedCaseInsensitiveContains("flash")
         let (inputPerMillion, outputPerMillion) = isFlash ? (0.30, 2.50) : (1.25, 10.0)
-        let usd = Double(input) / 1e6 * inputPerMillion + Double(output) / 1e6 * outputPerMillion
+        // Gemini bills what it reads from the cache at a tenth of new input.
+        let usd = (Double(input) + Double(cacheRead) / 10) / 1e6 * inputPerMillion + Double(output) / 1e6 * outputPerMillion
         return Int((usd * 1e9).rounded())
     }
 }
@@ -113,7 +119,7 @@ final class AntigravityUsageStore {
     nonisolated deinit {}
 
     // Tests run inside the app, so the default folders are the user's own and the ring would show their real quota.
-    static let shared = AntigravityUsageStore(statusline: testHostStatusline ?? AntigravityStatusline())
+    static let shared = AntigravityUsageStore(statusline: testHostStatusline ?? AntigravityStatusline(), transcripts: testHostStatusline == nil ? .shared : nil)
 
     private static var testHostStatusline: AntigravityStatusline? {
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil else { return nil }
@@ -145,18 +151,23 @@ final class AntigravityUsageStore {
         statusline: AntigravityStatusline = AntigravityStatusline(),
         calendar: Calendar = .autoupdatingCurrent,
         ledgerURL: URL? = CostLedger.ledgerURL(forCacheFile: "antigravity.json"),
-        ringInterval: TimeInterval = 60
+        ringInterval: TimeInterval = 60,
+        transcripts: AntigravityTranscripts? = nil
     ) {
         self.statusline = statusline
         self.ringInterval = ringInterval
-        let samplesURL = statusline.samplesURL
+        let transcripts = transcripts ?? AntigravityTranscripts(brain: statusline.configDirectory.appendingPathComponent("brain", isDirectory: true))
         makeCostStore = { CostHistoryStore(calendar: calendar, provider: .antigravity, ledgerURL: ledgerURL) { _ in
             // Off the main actor: the log can be several MB. The older half of a rotated log comes first.
             await Task.detached(priority: .utility) {
-                let data = [URL(fileURLWithPath: samplesURL.path + ".1"), samplesURL]
-                    .compactMap { try? Data(contentsOf: $0) }
-                    .reduce(into: Data()) { $0.append($1) }
-                return AntigravitySamples.buckets(from: AntigravitySamples.parse(data), calendar: calendar)
+                let samples = AntigravitySamples.read(statusline.samplesURL)
+                // Reading the chats is part of the opt-in in Providers, like the statusline.
+                let chats = statusline.isInstalled ? transcripts.replies() : [:]
+                // The relay's log only speaks for chats whose transcript is gone.
+                return DailyCostReport.merged([
+                    AntigravityTranscripts.buckets(from: chats, calendar: calendar),
+                    AntigravitySamples.buckets(from: samples.filter { chats[$0.session] == nil }, calendar: calendar),
+                ])
             }.value
         } }
         reload()

@@ -116,7 +116,7 @@ final class CostHistoryStore {
                                            windowDays: windowDays, calendar: calendar)
             return { scanner.scan(cache: $0, now: $1) }
         case .cursor, .antigravity:
-            // Cursor reports activity only. Antigravity has no transcripts to scan: its store is built from the statusline relay's samples.
+            // Cursor reports activity only. Antigravity's store has its own reader, `AntigravityTranscripts`.
             return { cache, _ in cache }
         }
     }

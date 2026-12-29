@@ -13,6 +13,8 @@ nonisolated struct CostLedger: Codable, Equatable, Sendable {
 
     /// Codex rev 1: re-sent `token_count` events no longer count, so older ledger days are inflated.
     static let codexRevision = 1
+    /// Antigravity rev 1: counted from its transcripts; the statusline it was counted from missed background runs.
+    static let antigravityRevision = 1
 
     init(buckets: DayModelBuckets = [:], revision: Int? = nil, staleDays: Set<String> = []) {
         self.buckets = buckets
@@ -21,7 +23,11 @@ nonisolated struct CostLedger: Codable, Equatable, Sendable {
     }
 
     static func requiredRevision(for provider: AgentProvider) -> Int? {
-        provider == .codex ? codexRevision : nil
+        switch provider {
+        case .codex: codexRevision
+        case .antigravity: antigravityRevision
+        default: nil
+        }
     }
 
     static func ledgerFileName(forCacheFile cacheFile: String) -> String {

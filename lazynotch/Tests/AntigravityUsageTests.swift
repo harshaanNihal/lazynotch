@@ -475,6 +475,44 @@ final class AntigravityUsageTests: XCTestCase {
 
     // MARK: - critique fixes
 
+    func testBackgroundRunsAreCountedFromTheTranscriptsAndNoChatTwice() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("agy-chats-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let statusline = AntigravityStatusline(home: root, supportDirectory: root.appendingPathComponent("support"), defaults: UserDefaults(suiteName: "agy-chats-tests")!)
+        let logs = statusline.configDirectory.appendingPathComponent("brain/chat-a/.system_generated/logs")
+        try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: statusline.settingsURL)
+        try statusline.install()
+        let transcript = logs.appendingPathComponent("transcript.jsonl")
+        let first = #"{"source":"USER","content":"private words","created_at":"2026-12-28T10:00:00Z"}"# + "\n"
+            + #"{"source":"MODEL","content":"private reply","created_at":"2026-12-28T10:00:05Z","model":"gemini-4-hydrogen-tiered-high","input_tokens":1000000,"cache_read_tokens":2000000,"output_tokens":100000}"# + "\n"
+        try Data(first.utf8).write(to: transcript)
+        // The relay saw chat-a too, and a chat-b whose transcript is gone.
+        try FileManager.default.createDirectory(at: statusline.dataDirectory, withIntermediateDirectories: true)
+        let day = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-28T10:00:00Z")).timeIntervalSince1970
+        let samples = ["chat-a", "chat-b"].flatMap { chat in [0, 7].map { #"{"t":\#(day + Double($0)),"session_id":"\#(chat)","model":"Gemini 4 Hydrogen (High)","in":\#($0 * 10),"out":\#($0)}"# } }
+        try Data(samples.joined(separator: "\n").utf8).write(to: statusline.samplesURL)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let store = AntigravityUsageStore(statusline: statusline, calendar: calendar, ledgerURL: nil)
+        await store.costStore.refresh()
+        let total = try XCTUnwrap(store.costStore.buckets["2026-12-28"]?["Gemini 4 Hydrogen (High)"])
+        XCTAssertEqual([total.input, total.cacheRead, total.output], [1_000_070, 2_000_000, 100_007])
+        XCTAssertEqual(total.costUSD, 1.25 + 0.25 + 1.0, accuracy: 0.001)
+
+        // A reply added later is picked up; a line still being written is not.
+        try Data((first + #"{"created_at":"2026-12-28T11:00:00Z","model":"gemini-4-hydrogen-high","input_tokens":5,"output_tokens":5}"# + "\n" + #"{"created_at":"2026-12-28T11:00"#).utf8).write(to: transcript)
+        await store.costStore.refresh()
+        XCTAssertEqual(store.costStore.buckets["2026-12-28"]?["Gemini 4 Hydrogen (High)"]?.input, 1_000_075)
+    }
+
+    func testTranscriptModelIdsReadLikeTheStatuslines() {
+        XCTAssertEqual(AntigravityTranscripts.name("gemini-4-hydrogen-high"), "Gemini 4 Hydrogen (High)")
+        XCTAssertEqual(AntigravityTranscripts.name("gemini-4-hydrogen-tiered-high"), "Gemini 4 Hydrogen (High)")
+        XCTAssertEqual(AntigravityTranscripts.name("gemini-3.5-flash-lite"), "Gemini 3.5 Flash Lite")
+    }
+
     func testAllTabBreakdownShowsTheEstimateSoRowsAddUpToTheTotal() {
         let buckets: DayModelBuckets = ["2026-03-01": ["Gemini": ModelTokenTotals(
             input: 1_000_000, costNanos: 1_250_000_000, requestCount: 1, pricedCount: 1)]]

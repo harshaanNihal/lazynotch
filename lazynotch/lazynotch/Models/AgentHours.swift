@@ -406,6 +406,7 @@ nonisolated enum AgentHoursScanner {
         let codexRoots: [URL]
         let devinDatabaseURL: URL?
         let antigravitySamplesURL: URL?
+        var antigravityTranscripts: AntigravityTranscripts?
         let approvalLogURL: URL?
 
         static func live(claudeProjectsRoots: [URL] = defaultClaudeProjectsRoots()) -> Sources {
@@ -418,6 +419,7 @@ nonisolated enum AgentHoursScanner {
                 ],
                 devinDatabaseURL: home.appendingPathComponent(".local/share/devin/cli/sessions.db"),
                 antigravitySamplesURL: AntigravityStatusline().samplesURL,
+                antigravityTranscripts: AntigravityStatusline().isInstalled ? .shared : nil,
                 approvalLogURL: ApprovalLog.defaultFileURL(home: home)
             )
         }
@@ -578,12 +580,18 @@ nonisolated enum AgentHoursScanner {
             }
         }
 
-        // 4. Antigravity statusline relay samples
+        // 4. Antigravity: its transcripts, then the statusline relay's samples for chats without one
+        let chats = sources.antigravityTranscripts?.replies() ?? [:]
+        for (chat, replies) in chats {
+            sessionsWithTranscripts.insert(chat)
+            for reply in replies { noteTimestamp(reply.time) }
+            let times = replies.map(\.time).filter { $0 >= sevenDayStart && $0 < windowEnd }
+            guard !times.isEmpty else { continue }
+            intervals.append(contentsOf: AgentHoursReport.intervals(fromTimestamps: times, sessionId: chat, provider: .antigravity))
+        }
         if let samplesURL = sources.antigravitySamplesURL {
-            let urls = [URL(fileURLWithPath: samplesURL.path + ".1"), samplesURL]
-            let data = urls.compactMap { try? Data(contentsOf: $0) }.reduce(into: Data()) { $0.append($1) }
-            if !data.isEmpty {
-                let samples = AntigravitySamples.parse(data)
+            let samples = AntigravitySamples.read(samplesURL).filter { chats[$0.session] == nil }
+            if !samples.isEmpty {
                 var bySession: [String: [Date]] = [:]
                 for sample in samples {
                     let date = Date(timeIntervalSince1970: sample.time)
