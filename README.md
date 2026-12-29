@@ -87,6 +87,10 @@ Then follow [Build an extension](https://harshaannihal.github.io/lazynotch/docs/
 
 lazyNotch started as a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban. Licences for the bundled [mascots](lazynotch/lazynotch/Extensions/Mascots/CREDITS.md), [icons](docs/third-party-licenses.md) and [third-party code](THIRD_PARTY.md) are in the repo.
 
+## Donate
+
+lazyNotch is free. If it helps you, you can [donate through GitHub Sponsors](https://github.com/sponsors/harshaanNihal).
+
 ## License
 
 [GPL-3.0-only](LICENSE)
