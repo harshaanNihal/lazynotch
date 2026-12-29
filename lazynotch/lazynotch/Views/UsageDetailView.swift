@@ -708,8 +708,10 @@ struct UsageDetailView: View {
         let figures = cardFigures
         let shown = ([figures.hero].compactMap { $0 } + figures.side).compactMap { $0.limit?.title }
         let theme = ThemeStore.shared.resolved
+        // Stacked, a side card would fall under the chart and out of sight, so its figures go above the chart instead.
+        let isStacked = theme.size.sideWidth == nil
         return VStack(alignment: .leading, spacing: theme.material.gap * panelScale) {
-            CardSplit(hasSide: !figures.side.isEmpty) {
+            CardSplit(hasSide: !figures.side.isEmpty && !isStacked) {
                 VStack(alignment: .leading, spacing: 12 * panelScale) {
                     VStack(alignment: .leading, spacing: 2 * panelScale) {
                         // Only the figure shares the switch's row: a long caption must not push the switch off it.
@@ -728,6 +730,9 @@ struct UsageDetailView: View {
                         if let hero = figures.hero {
                             heroCaption(hero)
                         }
+                    }
+                    if isStacked, !figures.side.isEmpty {
+                        figureRows(figures.side)
                     }
                     if let statusLine {
                         statusLineView(statusLine)
@@ -807,6 +812,20 @@ struct UsageDetailView: View {
         .foregroundColor(TerminalColors.secondaryText)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityHidden(true)
+    }
+
+    /// Up to three abreast; four go two by two.
+    private func figureRows(_ figures: [Figure]) -> some View {
+        let columns = figures.count > 3 ? 2 : figures.count
+        return Grid(alignment: .topLeading, horizontalSpacing: 12 * panelScale, verticalSpacing: 10 * panelScale) {
+            ForEach(Array(stride(from: 0, to: figures.count, by: columns)), id: \.self) { start in
+                GridRow {
+                    ForEach(figures[start..<min(start + columns, figures.count)], id: \.title) {
+                        sideFigure($0).frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
+                }
+            }
+        }
     }
 
     private func sideFigure(_ figure: Figure) -> some View {

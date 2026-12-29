@@ -48,6 +48,39 @@ final class UsageDetailViewTests: XCTestCase {
         XCTAssertTrue(view.codexHasData)
     }
 
+    /// Draws the page with sample costs, for looking at: `NOTCHFLY_CARD_PREVIEWS` names the folder.
+    func testDrawsTheCardsAtEverySize() async throws {
+        guard let folder = ProcessInfo.processInfo.environment["NOTCHFLY_CARD_PREVIEWS"], !folder.isEmpty else { throw XCTSkip("NOTCHFLY_CARD_PREVIEWS is not set") }
+        let before = ThemeStore.shared.snapshot
+        defer { ThemeStore.shared.restore(before) }
+        let claudeCosts = CostHistoryStore { _ in CaptureUsageSample.buckets(provider: .claude) }
+        let codexCosts = CostHistoryStore(provider: .codex) { _ in CaptureUsageSample.buckets(provider: .codex) }
+        await claudeCosts.refresh()
+        await codexCosts.refresh()
+        let limited = ClaudeUsageService()
+        limited.currentUsage = CaptureUsageSample.quota(percent: 42, resetsInHours: 3)
+        for theme in ["clawdius-light", "night"] {
+            ThemeStore.shared.apply(ThemeSelection(packId: theme, overrides: ThemeOverrides()))
+            for size in PanelSize.allCases {
+                ThemeStore.shared.size = size
+                for (name, tab, usage) in [("combined", UsageDetailView.UsageTab.all, ClaudeUsageService()), ("claude", .provider(.claude), limited)] {
+                    let page = UsageDetailView(
+                        claudeUsage: usage, codexUsage: CodexUsageService(), devinUsage: DevinUsageService(readUsage: { _ in nil }),
+                        costStore: claudeCosts, codexCostStore: codexCosts, devinCostStore: CostHistoryStore(provider: .devin) { _ in [:] },
+                        defaultProvider: .claude, initialTab: tab, initialRange: .last30
+                    )
+                    let renderer = ImageRenderer(content: page
+                        .environment(\.cardPage, CardPage(height: 380)).environment(\.isAnimationPaused, true)
+                        .frame(width: size.width - 44).padding(8).background(ThemeStore.shared.resolved.palette.ground))
+                    renderer.scale = 2
+                    let rep = NSBitmapImageRep(cgImage: try XCTUnwrap(renderer.cgImage))
+                    try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+                        .write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(theme)-\(size.rawValue)-\(name).png"))
+                }
+            }
+        }
+    }
+
     func testStartTabSeedsAntigravityElseTheProvider() {
         XCTAssertEqual(UsageDetailView.startTab(initial: .antigravity, defaultProvider: .claude), .antigravity)
         XCTAssertEqual(UsageDetailView.startTab(initial: nil, defaultProvider: .codex), .provider(.codex))
