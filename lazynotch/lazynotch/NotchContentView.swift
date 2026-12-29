@@ -65,8 +65,8 @@ struct NotchContentView: View {
     @AppStorage(AppSettings.isMutedKey) private var isMuted = false
     @State private var hoveredSessionId: String?
     @State private var headerSettleGeneration = 0
-    /// What the page of cards measured, in screen points; the first open starts from a usual height.
-    @State private var cardPageHeight: CGFloat = 230
+    /// What the pages of cards measured, in screen points.
+    @State private var pageHeights = CardPageHeights()
     // Set once the expanded panel has finished fading out the collapsed header sprites.
     @State private var hasExpandedPanelSettled = false
 
@@ -523,7 +523,7 @@ struct NotchContentView: View {
         let ringIsVisible = ring.isVisible
         chrome(ring: ring, growths: growths)
         .onChange(of: emptyEars, initial: true) { _, empty in panelManager.setEmptyEars(left: empty[0], right: empty[1]) }
-        .onChange(of: wantedBox, initial: true) { _, box in panelManager.setPanelBox(box) }
+        .onChange(of: wantedBox, initial: true) { panelManager.setPanelBox(wantedBox) }
         .task { await playWakeGlow() }
         .task { settleLeakIfNeeded() }
         .onChange(of: ears.needsYouCount) { old, new in leakNeedsYouChanged(from: old, to: new) }
@@ -676,7 +676,8 @@ struct NotchContentView: View {
                             hoveredSessionId: $hoveredSessionId,
                             layout: ThemeStore.shared.resolved.layout,
                             maxHeight: (PanelBox.standard.height - notchSize.height - headroom) * panelScale,
-                            onPageHeight: { cardPageHeight = $0 }
+                            heights: pageHeights,
+                            onMeasured: { panelManager.setPanelBox(wantedBox) }
                         )
                     }
                     .environment(\.panelScale, panelScale)
@@ -744,7 +745,8 @@ struct NotchContentView: View {
         let theme = ThemeStore.shared.resolved
         if !nav.route.isSettings, quiet.isHidden || SetupState.shared.isSetupShowing { return .standard }
         guard theme.layout.usesCards else { return PanelBox(width: theme.size.width, height: PanelBox.standard.height) }
-        return .home(width: theme.size.width, notchHeight: notchSize.height, contentHeight: cardPageHeight / panelScale + headroom)
+        guard let height = pageHeights.total(for: nav.route.pageId) else { return PanelBox(width: theme.size.width, height: panelManager.panelBox.height) }
+        return .home(width: theme.size.width, notchHeight: notchSize.height, contentHeight: height / panelScale + headroom)
     }
 
     /// The card's own click: that agent's page, whichever agent a pack's home would lead with. Its terminal is left alone.

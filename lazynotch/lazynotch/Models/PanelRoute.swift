@@ -66,6 +66,18 @@ extension PanelRoute {
     /// The tabs sit over the feed and the aux pages; usage has no room for them.
     var showsPageTabs: Bool { !isUsage }
 
+    /// Which page is on screen, for its transition and its height.
+    var pageId: String {
+        switch self {
+        case .fleet: "fleet"
+        case .session: "session"
+        case .hookless(let id): "hookless \(id)"
+        case .aux(let page): "aux \(page)"
+        case .usage: "usage"
+        case .settings: "settings"
+        }
+    }
+
     /// Esc steps out of a Settings sub-screen or usage first; otherwise it closes the panel.
     /// `menuBeside`: the Settings menu stands beside its pages, so a page of the menu is no step down.
     func escapeStepsBack(menuBeside: Bool = false) -> Bool {

@@ -491,8 +491,10 @@ final class NotchPanelManager {
         panelRect: CGRect = .zero,
         systemNotchPath: CGPath? = nil,
         isPillMode: Bool = false,
-        pillTopOffset: CGFloat = 0
+        pillTopOffset: CGFloat = 0,
+        panelScale: CGFloat = 1
     ) {
+        self.panelScale = panelScale
         self.notchSize = notchSize
         self.notchRect = notchRect
         setDockedPanelRect(panelRect)

@@ -262,3 +262,13 @@ private struct CardTab: View {
         .help(hint.map { "\(title), \($0)" } ?? title)
     }
 }
+
+/// What the pages measured. An object, not view state: a page can measure itself several times in one frame, and state written
+/// then can't be read back until the frame ends. By page, because one that is fading out still measures itself.
+@MainActor @Observable
+final class CardPageHeights {
+    var tabRow: CGFloat = 0
+    var pages: [String: CGFloat] = [:]
+
+    func total(for pageId: String) -> CGFloat? { pages[pageId].map { $0 + tabRow } }
+}

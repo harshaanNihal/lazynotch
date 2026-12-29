@@ -261,6 +261,7 @@ struct PanelSizeStepper: View {
                 .foregroundColor(TerminalColors.primaryText)
                 .lineLimit(1)
                 .frame(minWidth: 62 * panelScale)
+                .fixedSize()
             step("plus", String(localized: "Larger panel"), to: size.stepped(1))
         }
         .accessibilityElement(children: .contain)

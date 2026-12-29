@@ -203,6 +203,8 @@ final class CardLayoutRenderTests: XCTestCase {
             environment["NOTCHFLY_TOUR_" + key].map { $0.split(separator: ",").map(String.init) } ?? all
         }
         let themes = list("THEMES", ["night"])
+        let zoom = environment["NOTCHFLY_TOUR_ZOOM"].flatMap(Double.init) ?? 1
+        let floats = environment["NOTCHFLY_TOUR_FLOAT"] == "1"
         let sizes = list("SIZES", PanelSize.allCases.map(\.rawValue)).compactMap(PanelSize.init(rawValue:))
         let pages = list("PAGES", [
             "fleet", "session", "day-today", "day-focus", "day-notes", "media", "clips", "shelf", "rewrite", "dispatch", "usage", "settings",
@@ -218,23 +220,25 @@ final class CardLayoutRenderTests: XCTestCase {
         defer {
             UserDefaults.standard.setVolatileDomain(original, forName: UserDefaults.argumentDomain)
             ThemeStore.shared.restore(before)
+            manager.dock()
             manager.collapse()
             manager.setPanelBox(.standard)
             manager.setGeometryForTesting(notchSize: geometry.0, notchRect: geometry.1, panelRect: geometry.2)
         }
         manager.setGeometryForTesting(
             notchSize: CGSize(width: 185, height: 32), notchRect: CGRect(x: 400, y: 900, width: 185, height: 32),
-            panelRect: CGRect(x: 250, y: 482, width: 488, height: 450)
+            panelRect: CGRect(x: 250, y: 482, width: 488, height: 450), panelScale: zoom
         )
         ClipStore.shared.start()
         fill("request")
-        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 860, height: 470), styleMask: .borderless, backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 860 * zoom, height: 470 * zoom), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: NotchContentView().frame(width: 860, height: 470, alignment: .top).background(Color.gray))
+        window.contentView = NSHostingView(rootView: NotchContentView().frame(width: 860 * zoom, height: 470 * zoom, alignment: .top).background(Color.gray))
         window.orderBack(nil)
         defer { window.close() }
         manager.expand()
         if !manager.isPinned { manager.togglePin() }
+        if floats { manager.float() }
         try await Task.sleep(for: .seconds(1.5))
         for theme in themes {
             ThemeStore.shared.apply(ThemeSelection(packId: theme, overrides: ThemeOverrides()))

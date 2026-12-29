@@ -12,9 +12,8 @@ struct ExpandedPanelView: View {
     let layout: PanelLayout
     /// The tallest the pages may be, in screen points.
     let maxHeight: CGFloat
-    let onPageHeight: (CGFloat) -> Void
-    @State private var tabRowHeight: CGFloat = 0
-    @State private var pageHeight: CGFloat = 0
+    let heights: CardPageHeights
+    let onMeasured: () -> Void
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = false
@@ -59,11 +58,13 @@ struct ExpandedPanelView: View {
         hoveredSessionId: Binding<String?>,
         layout: PanelLayout = .standard,
         maxHeight: CGFloat = PanelBox.standard.height,
-        onPageHeight: @escaping (CGFloat) -> Void = { _ in }
+        heights: CardPageHeights = CardPageHeights(),
+        onMeasured: @escaping () -> Void = {}
     ) {
         self.layout = layout
         self.maxHeight = maxHeight
-        self.onPageHeight = onPageHeight
+        self.heights = heights
+        self.onMeasured = onMeasured
         self.sessionStore = sessionStore
         self.usageService = usageService
         self.codexUsageService = codexUsageService
@@ -483,6 +484,7 @@ struct ExpandedPanelView: View {
     /// Every page on cards: the row of pages, then the page, as tall as it needs. Past the panel's tallest it scrolls.
     private func cardPages(members: [FlockMember], banners: [MergeGuard.Collision]) -> some View {
         let bottom = 16 * panelScale
+        let pageId = nav.route.pageId
         return VStack(alignment: .leading, spacing: 0) {
             CardTabRow(
                 selection: cardTab, isHome: nav.route == .fleet, members: members, openMember: openMemberId,
@@ -492,7 +494,7 @@ struct ExpandedPanelView: View {
                 .padding(.leading, -4 * panelScale)
                 .panelContentInset()
                 .padding(.vertical, 8 * panelScale)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tabRowHeight = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights.tabRow = $0; onMeasured() }
             ZStack(alignment: .top) {
                 ScrollView(showsIndicators: false) {
                     cardPage(members: members, banners: banners)
@@ -500,17 +502,16 @@ struct ExpandedPanelView: View {
                         .padding(.top, 4 * panelScale)
                         .padding(.bottom, bottom)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights.pages[pageId] = $0; onMeasured() }
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .panelScrollFade(scale: panelScale, bottomClearance: bottom)
                 // A new page starts at its top.
-                .id(cardPageId)
+                .id(pageId)
                 .transition(primaryContentTransition)
             }
         }
-        .environment(\.cardPage, CardPage(height: max(0, maxHeight - tabRowHeight - bottom - 4 * panelScale)))
-        .onChange(of: tabRowHeight + pageHeight, initial: true) { _, height in onPageHeight(height) }
+        .environment(\.cardPage, CardPage(height: max(0, maxHeight - heights.tabRow - bottom - 4 * panelScale)))
     }
 
     private var cardTab: CardTabRow.Tab? {
@@ -522,17 +523,6 @@ struct ExpandedPanelView: View {
         case .session: selectedFlockMemberId
         case .hookless(let id): id
         default: nil
-        }
-    }
-
-    private var cardPageId: String {
-        switch nav.route {
-        case .fleet: "fleet"
-        case .session: "session"
-        case .hookless(let id): "hookless \(id)"
-        case .aux(let page): "aux \(page)"
-        case .usage: "usage"
-        case .settings: "settings"
         }
     }
 
