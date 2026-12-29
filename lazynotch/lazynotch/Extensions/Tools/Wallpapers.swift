@@ -87,11 +87,16 @@ final class Wallpapers {
             return
         }
         problem = nil
+        colour(store, after: NSColor(srgbRed: vivid.red, green: vivid.green, blue: vivid.blue, alpha: 1))
+    }
+
+    func colour(_ store: ThemeStore, after vivid: NSColor) {
         let old = store.snapshot
-        var selection = store.selection
+        // The theme on screen, which is the pick's twin while it follows the system.
+        var overrides = store.overrides
         let isLight = store.resolved.colorScheme == .light
-        for (role, hex) in Self.colours(from: NSColor(srgbRed: vivid.red, green: vivid.green, blue: vivid.blue, alpha: 1), isLight: isLight) { selection.overrides.setColour(role, hex) }
-        store.apply(selection)
+        for (role, hex) in Self.colours(from: vivid, isLight: isLight) { overrides.setColour(role, hex) }
+        store.overrides = overrides
         themeBefore = old
     }
 

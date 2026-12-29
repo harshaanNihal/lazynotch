@@ -20,14 +20,14 @@ nonisolated struct TimerPhrase: Equatable {
 
     static func parse(_ text: String, now: Date = Date(), calendar: Calendar = .current) -> TimerPhrase? {
         let text = text.trimmingCharacters(in: .whitespaces)
-        if let match = text.firstMatch(of: /^(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?(?:\s+(.*))?$/.ignoresCase()), match.2 != nil || match.3 != nil {
-            guard var hour = Int(match.1), let minute = match.2.map({ Int($0) }) ?? 0, minute < 60 else { return nil }
-            if let half = match.3?.lowercased() {
+        if let match = text.firstMatch(of: /^(at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?(?:\s+(.*))?$/.ignoresCase()), match.1 != nil || match.3 != nil || match.4 != nil {
+            guard var hour = Int(match.2), let minute = match.3.map({ Int($0) }) ?? 0, minute < 60 else { return nil }
+            if let half = match.4?.lowercased() {
                 guard (1...12).contains(hour) else { return nil }
                 hour = hour % 12 + (half == "pm" ? 12 : 0)
             }
             guard hour < 24, let next = calendar.nextDate(after: now, matching: DateComponents(hour: hour, minute: minute, second: 0), matchingPolicy: .nextTime) else { return nil }
-            return TimerPhrase(name: String(match.4 ?? "").trimmingCharacters(in: .whitespaces), ends: next, isAlarm: true)
+            return TimerPhrase(name: String(match.5 ?? "").trimmingCharacters(in: .whitespaces), ends: next, isAlarm: true)
         }
         // A number and its unit; the first number may stand alone, as minutes.
         var rest = Substring(text), seconds = 0.0, isFirst = true
@@ -62,6 +62,7 @@ final class TimerStore {
     /// Turning Timers off removes them; it never builds the store to do it.
     static func stopIfCreated() {
         guard isCreated else { return }
+        chimes?.cancel()
         shared.timers = []
     }
 
@@ -100,7 +101,10 @@ final class TimerStore {
         timers = (timers + [ToolTimer(name: phrase.name, ends: phrase.ends, isAlarm: phrase.isAlarm)]).sorted { $0.ends < $1.ends }
     }
 
-    func remove(_ id: ToolTimer.ID) { timers.removeAll { $0.id == id } }
+    func remove(_ id: ToolTimer.ID) {
+        if timers.contains(where: { $0.id == id && $0.hasRung }) { Self.chimes?.cancel() }
+        timers.removeAll { $0.id == id }
+    }
 
     func check(now: Date = Date()) {
         let due = timers.filter { !$0.hasRung && $0.ends <= now }
@@ -128,12 +132,15 @@ final class TimerStore {
         return timer.isAlarm ? String(localized: "Alarm") : String(localized: "Timer")
     }
 
+    private static var chimes: Task<Void, Never>?
+
     /// Words beside the notch, and three chimes. In a call the words come without them.
     static func ringAtNotch(_ timer: ToolTimer) {
         ToolReadout.show("timer", name: title(timer), String(localized: "Time's up"), dwell: 20)
         AccessibilityNotification.Announcement(String(localized: "\(title(timer)): time's up")).post()
-        Task {
-            for _ in 0..<3 where !CallQuiet.shared.isQuiet {
+        chimes?.cancel()
+        chimes = Task {
+            for _ in 0..<3 where !Task.isCancelled && !CallQuiet.shared.isQuiet {
                 SoundService.shared.playFocusChime()
                 try? await Task.sleep(for: .seconds(1.5))
             }

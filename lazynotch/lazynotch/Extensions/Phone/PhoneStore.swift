@@ -181,13 +181,17 @@ final class PhoneStore {
         guard isOn, bot != nil, chat != nil else { return }
         let excluded = world.excluded()
         var now: [String: SessionData] = [:]
+        var resting: Set<String> = []
         for session in world.sessions() where !Self.isExcluded(session, excluded) {
+            if session.isResting { resting.insert(Self.doneId(session)) }
             if let id = Self.waitId(session) {
                 now[id] = session
             } else if session.isInteractive, session.unseen != nil {
-                now["done:" + session.id + ":" + String(session.lastTurnEndedAt?.timeIntervalSince1970 ?? 0)] = session
+                now[Self.doneId(session)] = session
             }
         }
+        // Words may still be given to a finished agent, but not once it has worked again since.
+        sent = sent.filter { !$0.key.hasPrefix("done:") || resting.contains($0.key) }
         // Agents that had finished before this began are old news; one that waits is not.
         let before = known ?? Set(now.keys.filter { $0.hasPrefix("done:") })
         known = Set(now.keys)
@@ -199,12 +203,16 @@ final class PhoneStore {
         }
     }
 
+    private static func doneId(_ session: SessionData) -> String {
+        "done:" + session.id + ":" + String(session.lastTurnEndedAt?.timeIntervalSince1970 ?? 0)
+    }
+
     /// One id for one wait: the request's own, unless its answer is no longer taken.
     private static func waitId(_ session: SessionData) -> String? {
         guard session.lifecycle.isWaitingOnUser else { return nil }
-        if let request = session.pendingQuestionResponseContext?.requestId {
-            return session.expiredQuestionRequestId == request ? nil : "ask:" + request
-        }
+        // The card stays on the Mac after its hook gave up; the phone has already heard about it.
+        guard session.expiredQuestionRequestId == nil else { return nil }
+        if let request = session.pendingQuestionResponseContext?.requestId { return "ask:" + request }
         return "wait:" + session.id + ":" + String(session.waitingSince?.timeIntervalSince1970 ?? 0)
     }
 
@@ -299,6 +307,8 @@ final class PhoneStore {
             guard let chat else { return pair(text, message.chat.id, bot) }
             guard message.chat.id == chat else { return }
             let result = await read(text, message)
+            // Typing takes a moment, and Phone may have been switched off meanwhile.
+            guard isOn, self.chat == chat else { return }
             _ = try? await bot.send(.init(plain: result), to: chat)
         } else if let press = update.press {
             guard let chat, press.from.id == chat, press.message?.chat.id == chat else { return }
@@ -356,12 +366,17 @@ final class PhoneStore {
         guard let entry = sent.values.first(where: { $0.message == replied }) else { return String(localized: "This is no longer open.") }
         guard entry.words.takesText else { return String(localized: "This one takes no words. Answer it on your Mac.") }
         guard let request = entry.request else {
-            return await world.type(text, entry.agent) ?? String(localized: "Sent to the agent.")
+            // Out while it is typed, so that a second reply can't be typed too.
+            sent[entry.about] = nil
+            guard let problem = await world.type(text, entry.agent) else { return String(localized: "Sent to the agent.") }
+            if isOn { sent[entry.about] = entry }
+            return problem
         }
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return String(localized: "That was empty, so nothing was done.") }
         sent[entry.about] = nil
-        guard world.answer(entry.agent, request, nil, text) else { return String(localized: "This is no longer open.") }
+        let ending = world.answer(entry.agent, request, nil, text) ? String(localized: "Answered from here.") : String(localized: "This is no longer open.")
         sent[entry.about] = entry
-        settle(entry.about, String(localized: "Answered from here."))
-        return String(localized: "Answered from here.")
+        settle(entry.about, ending)
+        return ending
     }
 }

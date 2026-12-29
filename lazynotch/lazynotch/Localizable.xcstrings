@@ -52725,6 +52725,40 @@
         }
       }
     },
+    "That was empty, so nothing was done.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空のメッセージだったため、何もしていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빈 메시지여서 아무것도 하지 않았습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn trống nên không có gì được thực hiện."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息是空的，所以什么都没做。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訊息是空的，所以什麼都沒做。"
+          }
+        }
+      }
+    },
     "That's all the jobs for today. Change the number in Voice typing settings.": {
       "localizations": {
         "ja": {

@@ -699,6 +699,10 @@ final class SessionStore {
     }
 
 #if DEBUG
+    func setTerminalFocusForTesting(_ isFocused: @escaping @MainActor () -> Bool) {
+        dependencies.isTerminalFocused = isFocused
+    }
+
     func setApprovalLogForTesting(_ log: ApprovalLog) {
         dependencies.approvalLog = log
     }

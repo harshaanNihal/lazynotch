@@ -275,6 +275,61 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(String(decoding: try XCTUnwrap(words), as: UTF8.self).contains("Straight on"))
     }
 
+    func testAnEmptyReplyLeavesTheQuestionOpen() async throws {
+        start()
+        let asked = await ask(tool: "AskUserQuestion", ["questions": AnyCodable([["question": "Which path?", "options": [["label": "Left"], ["label": "Right"]]]])])
+        await until("told") { await self.telegram.sent.count == 1 }
+        let message = try await message()
+        await telegram.said("   ", by: Self.me, replyTo: message.id)
+        await until("told no") { await self.telegram.texts.contains("That was empty, so nothing was done.") }
+        await telegram.pressed(message.buttons[0].1, on: message.id, by: Self.me)
+        let left = await asked.response.value
+        XCTAssertTrue(String(decoding: try XCTUnwrap(left), as: UTF8.self).contains("Left"))
+    }
+
+    func testARequestThatRanOutIsNotToldAgain() async {
+        start()
+        let asked = await ask()
+        await until("told") { await self.telegram.sent.count == 1 }
+        agents.expireInteractionRequest(asked.request)
+        phone?.sync()
+        await until("settled") { await self.telegram.texts.contains { $0.hasSuffix("No longer waiting.") } }
+        await settle()
+        let count = await telegram.sent.count
+        XCTAssertEqual(count, 1)
+    }
+
+    func testAFinishedAgentTakesOneReplyAndNoneAfterItWorkedAgain() async throws {
+        // Whoever runs the tests may have a terminal in front.
+        agents.setTerminalFocusForTesting { false }
+        defer { agents.setTerminalFocusForTesting { TerminalFocusDetector.isTerminalFocused() } }
+        start(finished: true)
+        let id = "phone-\(UUID().uuidString)"
+        func turn(_ event: NormalizedAgentEvent, prompt: String? = nil) {
+            let session = agents.process(hookObservation(provider: .claude, rawSessionId: id, transcriptPath: "/tmp/\(id).jsonl", cwd: "/tmp/project", event: event, userPrompt: prompt, interactive: true))
+            if created.isEmpty { created.append(session.sessionKey) }
+            phone?.sync()
+        }
+        turn(.userPromptSubmitted, prompt: "one")
+        turn(.stop)
+        await until("told") { await self.telegram.sent.count == 1 }
+        let first = try await message()
+        await telegram.said("more", by: Self.me, replyTo: first.id)
+        await telegram.said("and more", by: Self.me, replyTo: first.id)
+        await until("typed") { !self.typed.isEmpty }
+        await settle()
+        XCTAssertEqual(typed, ["more"])
+
+        turn(.userPromptSubmitted, prompt: "more")
+        turn(.stop)
+        await until("told again") { await self.telegram.sent.contains { $0.text.contains("finished") && $0.id != first.id } }
+        let second = await telegram.sent.last { $0.text.contains("finished") }
+        turn(.userPromptSubmitted, prompt: "typed on the Mac")
+        await telegram.said("late", by: Self.me, replyTo: second?.id)
+        await settle()
+        XCTAssertEqual(typed, ["more"], "it has worked again since")
+    }
+
     func testWordsNeverAnswerAPermissionRequest() async throws {
         start()
         let asked = await ask()
@@ -367,6 +422,7 @@ final class PhoneTests: XCTestCase {
     // MARK: Words
 
     func testNothingInARequestIsHidden() {
+        XCTAssertEqual(PhoneMessage.finished("web\n\u{202E}app", failed: false).text.plain.split(separator: "\n").first, "web \\u{202e}app finished.")
         let text = PhoneMessage.details(["description": "tidy", "command": "ls\u{202E}\u{200B}\nrm x", "deep": ["b": 1, "a": true] as [String: Any]])
         XCTAssertEqual(text, "ls\\u{202e}\\u{200b}\nrm x\ndeep: {\"a\":true,\"b\":1}\ndescription: tidy")
     }

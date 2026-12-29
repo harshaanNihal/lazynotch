@@ -30,6 +30,7 @@ struct ControlsCard: View {
     @State private var reading = Reading()
     /// Set while a slider is dragged, so a reading from before the drag doesn't pull it back.
     @State private var touched = Date.distantPast
+    @State private var writes = LatestWrites()
     private let awake = StayAwake.shared
     @Environment(\.panelScale) private var panelScale
 
@@ -40,12 +41,13 @@ struct ControlsCard: View {
                 if let brightness = reading.brightness {
                     slider("sun.max.fill", label: "Brightness", value: brightness) { value in
                         reading.brightness = value
-                        ScreenBrightness.set(value)
+                        writes.send("brightness") { ScreenBrightness.set(value) }
                     }
                 }
                 if let isOff = reading.isMicrophoneOff, let microphone = reading.microphone {
                     switchRow(isOff ? "mic.slash.fill" : "mic.fill", "Microphone", isOn: !isOff) {
-                        if SoundDevices.set(muted: !isOff, of: microphone, input: true) { reading.isMicrophoneOff = !isOff }
+                        touched = Date()
+                        Task { if await LatestWrites.run({ SoundDevices.set(muted: !isOff, of: microphone, input: true) }) { reading.isMicrophoneOff = !isOff } }
                     }
                 }
                 keepAwake
@@ -70,13 +72,16 @@ struct ControlsCard: View {
                 let isMuted = reading.isMuted == true
                 HStack(spacing: 4 * panelScale) {
                     ToolIconButton(symbol: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: isMuted ? String(localized: "Unmute") : String(localized: "Mute")) {
-                        if SoundDevices.set(muted: !isMuted, of: output.id) { reading.isMuted = !isMuted }
+                        touched = Date()
+                        Task { if await LatestWrites.run({ SoundDevices.set(muted: !isMuted, of: output.id) }) { reading.isMuted = !isMuted } }
                     }
-                    ToolSlider(label: "Volume", value: isMuted ? 0 : volume) { value in
+                    ToolSlider(label: "Volume", value: volume, isSilent: isMuted) { value in
                         touched = Date()
                         reading.volume = value
-                        SoundDevices.set(volume: value, of: output.id)
-                        if isMuted, SoundDevices.set(muted: false, of: output.id) { reading.isMuted = false }
+                        writes.send("volume") { SoundDevices.set(volume: value, of: output.id) }
+                        guard isMuted else { return }
+                        reading.isMuted = false
+                        writes.send("mute") { SoundDevices.set(muted: false, of: output.id) }
                     }
                 }
             }
@@ -84,7 +89,8 @@ struct ControlsCard: View {
                 Menu {
                     ForEach(reading.outputs) { device in
                         Button {
-                            if SoundDevices.use(output: device.id) { reading.output = device }
+                            touched = Date()
+                            Task { if await LatestWrites.run({ SoundDevices.use(output: device.id) }) { reading.output = device } }
                         } label: {
                             if device.id == output.id { Label(device.name, systemImage: "checkmark") } else { Text(verbatim: device.name) }
                         }
@@ -169,23 +175,48 @@ struct ControlsCard: View {
     }
 }
 
+/// Changes to the Mac, off the main thread because a Bluetooth device can take a moment. While one runs, only the newest
+/// of each kind waits, so a drag doesn't queue up every step.
+@MainActor
+final class LatestWrites {
+    private var waiting: [String: @Sendable () -> Void] = [:]
+    private var isRunning = false
+
+    nonisolated deinit {}
+
+    func send(_ kind: String, _ write: @escaping @Sendable () -> Void) {
+        waiting[kind] = write
+        guard !isRunning else { return }
+        isRunning = true
+        Task {
+            while let next = waiting.popFirst() { await Self.run(next.value) }
+            isRunning = false
+        }
+    }
+
+    @concurrent nonisolated static func run<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T { work() }
+}
+
 /// A slider in the theme's colours. The arrow keys and VoiceOver move it by a sixteenth, as the Mac's own keys do.
 struct ToolSlider: View {
     let label: LocalizedStringKey
     let value: Double
+    /// Drawn and read as zero, while a step still starts from the value.
+    var isSilent = false
     let set: (Double) -> Void
     @FocusState private var isFocused: Bool
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
+        let shown = isSilent ? 0 : value
         GeometryReader { area in
             let knob = 14 * panelScale, room = max(area.size.width - knob, 1)
             ZStack(alignment: .leading) {
                 Capsule().fill(NightPalette.slateDeep).frame(height: 5 * panelScale)
-                Capsule().fill(NightPalette.glowInk).frame(width: knob / 2 + room * value, height: 5 * panelScale)
+                Capsule().fill(NightPalette.glowInk).frame(width: knob / 2 + room * shown, height: 5 * panelScale)
                 Circle().fill(NightPalette.ink).frame(width: knob, height: knob)
                     .overlay(Circle().strokeBorder(NightPalette.glowInk, lineWidth: isFocused ? 2 : 0))
-                    .offset(x: room * value)
+                    .offset(x: room * shown)
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -199,7 +230,7 @@ struct ToolSlider: View {
         .onKeyPress(.rightArrow) { step(1); return .handled }
         .accessibilityElement()
         .accessibilityLabel(Text(label))
-        .accessibilityValue(Text(value, format: .percent.precision(.fractionLength(0))))
+        .accessibilityValue(Text(shown, format: .percent.precision(.fractionLength(0))))
         .accessibilityAdjustableAction { step($0 == .increment ? 1 : -1) }
     }
 

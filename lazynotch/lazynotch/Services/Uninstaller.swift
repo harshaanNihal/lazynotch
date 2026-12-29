@@ -107,7 +107,7 @@ struct Uninstaller {
                         CostHistoryStore.sharedDevin.stop()
                     }
                     AntigravityUsageStore.shared.stop()
-                    Extensions.feature(.shelf)?.deactivate()
+                    for id in [ExtensionID.shelf, .phone, .controls, .timers, .search] { Extensions.feature(id)?.deactivate() }
                 },
                 deleteKeychainItem: { service, account in
                     KeychainManager.deleteItem(service: service, account: account)

@@ -68,7 +68,7 @@ struct MonthCalendarView: View {
             }
             pickedDay
         }
-        .task(id: month) {
+        .task(id: [month.timeIntervalSince1970, Double(store.reloads)]) {
             let month = month
             let found = await store.events(inMonthOf: month)
             if month == self.month { events = found }

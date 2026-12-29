@@ -110,6 +110,7 @@ final class ToolsTests: XCTestCase {
         }
         let times: [(String, String, TimeInterval)] = [
             ("15:30 call", "call", 5400), ("at 3:30pm call mum", "call mum", 5400), ("7pm", "", 5 * 3600), ("12am", "", 10 * 3600), ("12:15 pm", "", 22.25 * 3600), ("13:59", "", 86340), ("9.30", "", 19.5 * 3600),
+            ("at 15 call", "call", 3600), ("at 9", "", 19 * 3600),
         ]
         for (text, name, wait) in times {
             let phrase = try XCTUnwrap(TimerPhrase.parse(text, now: now, calendar: calendar), text)
@@ -197,6 +198,11 @@ final class ToolsTests: XCTestCase {
         XCTAssertEqual(ToolSearch.best(apps, for: "zz"), [])
     }
 
+    func testTwoLatinLettersAreTooFewForFiles() {
+        XCTAssertFalse(ToolSearch.looksForFiles("js"))
+        for text in ["tax", "請求", "세금"] { XCTAssertTrue(ToolSearch.looksForFiles(text), text) }
+    }
+
     func testSearchLeavesOutHiddenAndPackagedFiles() {
         func shows(_ path: String) -> Bool { ToolSearch.isWorthShowing(path, home: "/Users/me") }
         XCTAssertTrue(shows("/Users/me/Documents/plan.pdf"))
@@ -222,8 +228,12 @@ final class ToolsTests: XCTestCase {
 
     func testThisMacCanBeMeasured() async throws {
         let (_, counters) = await SystemReading.now(after: nil)
-        try await Task.sleep(for: .milliseconds(300))
-        let (reading, _) = await SystemReading.now(after: counters)
+        var reading = SystemReading()
+        // macOS repeats its last count when a busy Mac's programs ask too often.
+        for _ in 0..<20 where reading.processor == nil {
+            try await Task.sleep(for: .milliseconds(300))
+            reading = await SystemReading.now(after: counters).0
+        }
         XCTAssertTrue((0...1).contains(try XCTUnwrap(reading.processor)))
         XCTAssertGreaterThan(reading.memoryUsed, 1_000_000_000)
         XCTAssertLessThanOrEqual(reading.memoryUsed, reading.memoryTotal)
@@ -275,13 +285,42 @@ final class ToolsTests: XCTestCase {
         }
     }
 
+    func testWallpaperColoursGoToTheThemeOnScreen() throws {
+        let suite = "notchdeck-tests-wallpaper-twin"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let theme = ThemeStore(defaults: defaults, environment: [:], increaseContrast: false, systemIsDark: false, observesSystemAppearance: false)
+        theme.setFollowsSystem(true)
+        XCTAssertEqual(theme.currentPack.id, ThemePack.daylight.id)
+        let wallpapers = Wallpapers(defaults: defaults)
+        wallpapers.colour(theme, after: NSColor(srgbRed: 0.1, green: 0.4, blue: 0.9, alpha: 1))
+        XCTAssertFalse(theme.overrides.isEmpty, "the light theme that shows is coloured")
+        XCTAssertTrue(theme.selection.overrides.isEmpty, "the dark one behind it is not")
+        wallpapers.undoTheme(theme)
+        XCTAssertTrue(theme.overrides.isEmpty)
+    }
+
     // MARK: Controls
+
+    func testOnlyTheNewestOfWaitingChangesIsMade() async {
+        nonisolated final class Made: @unchecked Sendable { let lock = NSLock(); var list: [String] = []; func add(_ s: String) { lock.withLock { list.append(s) } } }
+        let writes = LatestWrites(), made = Made()
+        for step in 1...50 { writes.send("volume") { made.add("volume \(step)") } }
+        writes.send("mute") { made.add("mute") }
+        for _ in 0..<100 where made.lock.withLock({ made.list.count }) < 2 { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(Set(made.lock.withLock { made.list }), ["volume 50", "mute"])
+    }
 
     func testKeepAwakeEndsAndLeavesNothingBehind() {
         let awake = StayAwake()
         awake.start(minutes: 60, now: Date())
         XCTAssertTrue(awake.isOn)
         XCTAssertNotNil(awake.until)
+        awake.check(now: Date().addingTimeInterval(3599))
+        XCTAssertTrue(awake.isOn)
+        awake.check(now: Date().addingTimeInterval(3601))
+        XCTAssertFalse(awake.isOn, "the hour passed while the Mac slept")
         awake.start(minutes: nil)
         XCTAssertNil(awake.until)
         XCTAssertTrue(awake.isOn)

@@ -129,6 +129,7 @@ final class StayAwake {
     private(set) var until: Date?
     @ObservationIgnored private var activity: NSObjectProtocol?
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var wake: NSObjectProtocol?
 
     func start(minutes: Int?, now: Date = Date()) {
         stop()
@@ -137,12 +138,22 @@ final class StayAwake {
         guard let minutes else { return }
         let end = now.addingTimeInterval(Double(minutes) * 60)
         until = end
+        // A timer stands still while the Mac sleeps with its lid closed.
+        wake = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.check() }
+        }
         timer = Timer.scheduledTimer(withTimeInterval: end.timeIntervalSince(now), repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.stop() } }
+    }
+
+    func check(now: Date = Date()) {
+        if let until, until <= now { stop() }
     }
 
     func stop() {
         timer?.invalidate()
         timer = nil
+        if let wake { NSWorkspace.shared.notificationCenter.removeObserver(wake) }
+        wake = nil
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
         activity = nil
         isOn = false

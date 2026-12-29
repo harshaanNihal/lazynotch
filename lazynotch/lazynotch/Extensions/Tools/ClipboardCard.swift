@@ -29,7 +29,8 @@ struct ClipboardCard: View {
                 ToolField(prompt: "Search what you copied", text: $query, icon: "magnifyingglass")
                 if found.isEmpty { ToolNote(Text("Nothing copied matches.")) }
                 VStack(spacing: 0) {
-                    ForEach(showsAll ? found : Array(found.prefix(Self.shown)), id: \.self) { entry in
+                    // By place: an entry can be a megabyte, too much to hash each time.
+                    ForEach(Array((showsAll ? found : Array(found.prefix(Self.shown))).enumerated()), id: \.offset) { _, entry in
                         ClipboardRow(entry: entry, isCopied: copied == entry, forget: { history.forget(entry) }) { copy(entry) }
                     }
                 }

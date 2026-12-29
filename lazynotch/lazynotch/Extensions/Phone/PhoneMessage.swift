@@ -18,11 +18,13 @@ struct PhoneMessage: Equatable {
     static let longest = TelegramBot.maxText - 600
 
     static func finished(_ name: String, failed: Bool) -> Self {
+        let name = line(name)
         let first = failed ? String(localized: "\(name) stopped with an error.") : String(localized: "\(name) finished.")
         return Self(text: .init(plain: first + "\n" + String(localized: "Reply to this message to give it more work.")), takesText: true)
     }
 
     static func request(_ session: SessionData, name: String, full: Bool) -> Self {
+        let name = line(name)
         let needs = String(localized: "\(name) needs you.")
         guard full else { return Self(text: .init(plain: needs)) }
         let onMac = Self(text: .init(plain: needs + "\n" + String(localized: "Answer it on your Mac.")))
@@ -35,7 +37,7 @@ struct PhoneMessage: Equatable {
             guard risk.risk != .danger else {
                 return Self(text: .init(plain: needs + "\n" + String(localized: "It's risky: \(risk.reason). Answer it on your Mac.")))
             }
-            message = Self(text: .init(plain: String(localized: "\(name) asks to use \(context.tool ?? "?"):") + "\n"))
+            message = Self(text: .init(plain: String(localized: "\(name) asks to use \(line(context.tool ?? "?")):") + "\n"))
             message.text.append(code: details(context.toolInput?.mapValues(\.value) ?? [:]))
             message.answers = [(PermissionRequestDecision.allowOnceLabel, .allow), (PermissionRequestDecision.denyLabel, .deny)]
         case .askUserQuestion:
@@ -66,6 +68,9 @@ struct PhoneMessage: Equatable {
             return key == "command" ? text : key + ": " + text
         }.joined(separator: "\n"))
     }
+
+    /// A name inside a sentence: what hides is written out, and it stays on one line.
+    static func line(_ text: String) -> String { visible(text).split(whereSeparator: \.isWhitespace).joined(separator: " ") }
 
     /// Characters that hide or reorder text are written out, so a command can't look like another one.
     static func visible(_ text: String) -> String {

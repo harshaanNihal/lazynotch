@@ -60,7 +60,8 @@ nonisolated struct SystemReading: Equatable, Sendable {
 
     @concurrent static func now(after old: Counters?) async -> (SystemReading, Counters) {
         var reading = SystemReading()
-        let counters = Counters(busy: ticks().busy, idle: ticks().idle, traffic: traffic(), at: Date())
+        let ticks = ticks()
+        let counters = Counters(busy: ticks.busy, idle: ticks.idle, traffic: traffic(), at: Date())
         if let old {
             reading.processor = processor(from: old, to: counters)
             let speed = speed(from: old, to: counters)
@@ -150,7 +151,11 @@ struct SystemCard: View {
             guard !CaptureMode.isOn else { return reading = .sample }
             var last: SystemReading.Counters?
             while !Task.isCancelled {
-                (reading, last) = await SystemReading.now(after: last)
+                var (next, counters) = await SystemReading.now(after: last)
+                last = counters
+                // macOS repeats its last count when programs ask too often; the figure then stays as it was.
+                next.processor = next.processor ?? reading.processor
+                reading = next
                 // The first look has nothing to compare with, so the second comes soon.
                 try? await Task.sleep(for: reading.processor == nil ? .milliseconds(500) : .seconds(2))
             }

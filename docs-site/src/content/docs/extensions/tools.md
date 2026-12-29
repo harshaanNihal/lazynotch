@@ -22,7 +22,7 @@ At the **Expanded** and **Large** sizes the cards stand in two columns. Plugins 
 
 ## Search {#search}
 
-Type part of a name. Apps come first, then files, up to four apps and six files. The first letters work too: `vsc` finds Visual Studio Code.
+Type part of a name. Apps come first, up to four. Files follow from the third letter on, up to six. The first letters work too: `vsc` finds Visual Studio Code.
 
 - <kbd>Up</kbd> and <kbd>Down</kbd> choose, <kbd>Return</kbd> opens.
 - Files come from Spotlight and from your home folder only. The Library, hidden folders and the insides of apps are left out.
@@ -47,7 +47,7 @@ Type a length or a time, then a name if you like, and press <kbd>Return</kbd>.
 | --- | --- |
 | `10 tea` | A timer of 10 minutes, called tea |
 | `1h 20m bread` | A timer of 1 hour and 20 minutes |
-| `7:30 call` or `7pm call` | An alarm at that time, today or tomorrow |
+| `7:30 call`, `7pm call` or `at 7 call` | An alarm at that time, today or tomorrow |
 
 When one ends, its name shows beside the notch with three chimes. During [quiet](/lazynotch/docs/guides/quiet-setup.html#calls) the chimes stay off. It stays on the card until you remove it, so a missed one is still there.
 

@@ -90,6 +90,8 @@ final class PlannerStore {
     private(set) var calendarAccess: EventKitAccess
     private(set) var remindersAccess: EventKitAccess
     private(set) var events: [PlannerEvent] = []
+    /// Counts the reloads, so that a view with events of its own knows when to read them again.
+    private(set) var reloads = 0
     /// Events starting tomorrow; `events` stays today-only.
     private(set) var tomorrowEvents: [PlannerEvent] = []
     private(set) var tasks: [PlannerTask] = []
@@ -452,6 +454,7 @@ final class PlannerStore {
         let now = Date()
         let fetched = calendarAccess == .granted ? await Task.detached { Self.fetchEvents(now: now) }.value : []
         (events, tomorrowEvents) = TomorrowAgenda.split(events: fetched, now: now)
+        reloads += 1
 
         resolveLinkedReminders()
         guard remindersAccess == .granted else {

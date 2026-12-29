@@ -37,6 +37,11 @@ final class ToolSearch {
 
     nonisolated static let maxApps = 4
     nonisolated static let maxFiles = 6
+    /// Reading them all would hold up the panel: two letters can match hundreds of thousands of files.
+    nonisolated static let maxLooked = 3000
+
+    /// Three letters, or two that are whole syllables or words, as in Japanese.
+    nonisolated static func looksForFiles(_ text: String) -> Bool { text.count > 1 && text.utf8.count > 2 }
 
     /// Lower is better: starts with it, a word starts with it, its first letters ("vsc"), holds it. nil is no match.
     nonisolated static func rank(_ name: String, for text: String) -> Int? {
@@ -68,7 +73,7 @@ final class ToolSearch {
             if apps == nil { apps = CaptureMode.isOn ? Self.sampleApps : await Self.installed() }
             guard !Task.isCancelled else { return }
             appHits = Self.best(apps ?? [], for: text)
-            guard text.count > 1, !CaptureMode.isOn else { return fileHits = CaptureMode.isOn ? Self.sampleFiles : [] }
+            guard Self.looksForFiles(text), !CaptureMode.isOn else { return fileHits = CaptureMode.isOn ? Self.sampleFiles : [] }
             // Spotlight waits until the typing pauses.
             try? await Task.sleep(for: .milliseconds(180))
             guard !Task.isCancelled else { return }
@@ -92,7 +97,7 @@ final class ToolSearch {
         guard let query else { return }
         query.disableUpdates()
         var found: [Hit] = []
-        for index in 0..<query.resultCount where found.count < Self.maxFiles {
+        for index in 0..<min(query.resultCount, Self.maxLooked) where found.count < Self.maxFiles {
             guard let item = query.result(at: index) as? NSMetadataItem, let path = item.value(forAttribute: NSMetadataItemPathKey) as? String, Self.isWorthShowing(path) else { continue }
             let url = URL(fileURLWithPath: path)
             found.append(Hit(url: url, name: url.lastPathComponent))

@@ -52,7 +52,7 @@ When a request ends, its message says how and its buttons go.
 
 ## Give a finished agent more work {#more-work}
 
-Switch on **Also when an agent finishes**. Reply to that message, and your words are typed into the agent’s terminal and sent.
+Switch on **Also when an agent finishes**. Reply to that message, and your words are typed into the agent’s terminal and sent. Each message takes one reply, and none once the agent has worked again.
 
 This works for Claude Code in Herdr, tmux and WezTerm, and only while the agent sits at its input box. If it can’t be done, the bot says why.
 
