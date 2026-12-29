@@ -59,6 +59,7 @@ final class UsageDetailViewTests: XCTestCase {
         await codexCosts.refresh()
         let limited = ClaudeUsageService()
         limited.currentUsage = CaptureUsageSample.quota(percent: 42, resetsInHours: 3)
+        limited.currentWeeklyUsage = CaptureUsageSample.quota(percent: 97, resetsInHours: 79)
         for theme in ["clawdius-light", "night"] {
             ThemeStore.shared.apply(ThemeSelection(packId: theme, overrides: ThemeOverrides()))
             for size in PanelSize.allCases {
@@ -80,6 +81,50 @@ final class UsageDetailViewTests: XCTestCase {
             }
         }
     }
+
+    /// The Normal size's first card (total, figures, ranges, whole chart) fits the window without scrolling, for every range.
+    func testTheFirstCardFitsTheNormalWindow() async throws {
+        let before = ThemeStore.shared.snapshot
+        defer { ThemeStore.shared.restore(before) }
+        let costs = AgentProvider.hooked.filter { $0 == .claude || $0 == .codex }.reduce(into: [AgentProvider: CostHistoryStore]()) { stores, provider in
+            stores[provider] = CostHistoryStore(provider: provider) { _ in CaptureUsageSample.buckets(provider: provider) }
+        }
+        let claudeCosts = try XCTUnwrap(costs[.claude]), codexCosts = try XCTUnwrap(costs[.codex])
+        await claudeCosts.refresh()
+        await codexCosts.refresh()
+        var tallest: CGFloat = 0
+        let limited = ClaudeUsageService()
+        limited.currentUsage = CaptureUsageSample.quota(percent: 42, resetsInHours: 3.5)
+        limited.currentWeeklyUsage = CaptureUsageSample.quota(percent: 97, resetsInHours: 79)
+        for theme in ThemePack.builtIn.map(\.id) {
+            ThemeStore.shared.apply(ThemeSelection(packId: theme, overrides: ThemeOverrides()))
+            ThemeStore.shared.size = .normal
+            for range in [CostRange.last7, .last30, .month(offset: 0), .month(offset: -1), .allTime] {
+                for (tab, usage) in [(UsageDetailView.UsageTab.all, ClaudeUsageService()), (.provider(.claude), limited)] {
+                    var page = UsageDetailView(
+                        claudeUsage: usage, codexUsage: CodexUsageService(), devinUsage: DevinUsageService(readUsage: { _ in nil }),
+                        costStore: claudeCosts, codexCostStore: codexCosts, devinCostStore: CostHistoryStore(provider: .devin) { _ in [:] },
+                        defaultProvider: .claude, initialTab: tab, initialRange: range
+                    )
+                    var height: CGFloat = 0
+                    page.onFirstCardHeight = { height = $0 }
+                    let host = NSHostingView(rootView: page
+                        .environment(\.cardPage, CardPage(height: Self.normalWindow)).environment(\.isAnimationPaused, true)
+                        .frame(width: PanelSize.normal.width - 44))
+                    host.frame.size = host.fittingSize
+                    host.layoutSubtreeIfNeeded()
+                    for _ in 0..<50 where height == 0 { try await Task.sleep(for: .milliseconds(5)) }
+                    XCTAssertGreaterThan(height, 0)
+                    XCTAssertLessThanOrEqual(height, Self.normalWindow, "\(theme), \(range), \(tab)")
+                    tallest = max(tallest, height)
+                }
+            }
+        }
+        print("first card, tallest: \(tallest)")
+    }
+
+    /// What a page has at the Normal size under the tallest MacBook notch and the tab row.
+    private static let normalWindow: CGFloat = 324
 
     func testStartTabSeedsAntigravityElseTheProvider() {
         XCTAssertEqual(UsageDetailView.startTab(initial: .antigravity, defaultProvider: .claude), .antigravity)

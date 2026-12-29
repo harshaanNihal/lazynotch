@@ -215,6 +215,14 @@ final class CostRangeTests: XCTestCase {
         XCTAssertEqual(stats7[1].title, CostDashboardView.lastPrefix + "7d")
         XCTAssertEqual(stats7[0].subtitle, String(localized: "1K tokens"))
 
+        // The page's lead is the picked period's total, and a hovered day never changes it.
+        let lead7 = CostDashboardView.leadFigures(report7, selected: hovered, range: .last7, now: now, calendar: utcCalendar)
+        XCTAssertEqual(lead7.total.title, CostDashboardView.lastPrefix + "7d")
+        XCTAssertEqual(lead7.total.value, stats7[1].value)
+        XCTAssertEqual(lead7.rest.map(\.title), [stats7[0].title, stats7[2].title])
+        let lead30 = CostDashboardView.leadFigures(report30, selected: nil, range: .last30, now: now, calendar: utcCalendar)
+        XCTAssertEqual(lead30.total.title, CostDashboardView.lastPrefix + "30d")
+
         let reportMonth = DailyCostReport.make(
             provider: .claude, buckets: buckets, range: .month(offset: -1), now: now, calendar: utcCalendar
         )
@@ -224,6 +232,14 @@ final class CostRangeTests: XCTestCase {
         XCTAssertEqual(statsMonth.count, 3)
         XCTAssertNil(statsMonth[0].subtitle)
         XCTAssertFalse(statsMonth.map(\.title).contains(String(localized: "Today")))
+
+        let leadMonth = CostDashboardView.leadFigures(reportMonth, selected: nil, range: .month(offset: -1), now: now, calendar: utcCalendar)
+        XCTAssertEqual(leadMonth.total.title, statsMonth[0].title)
+        XCTAssertEqual(leadMonth.rest.count, 2)
+        let hoveredMonth = CostDashboardView.leadFigures(
+            reportMonth, selected: reportMonth.entries.first, range: .month(offset: -1), now: now, calendar: utcCalendar)
+        XCTAssertEqual(hoveredMonth.total.value, leadMonth.total.value)
+        XCTAssertEqual(hoveredMonth.rest.count, 3)
 
         let reportAll = DailyCostReport.make(
             provider: .claude, buckets: buckets, range: .allTime, now: now, calendar: utcCalendar

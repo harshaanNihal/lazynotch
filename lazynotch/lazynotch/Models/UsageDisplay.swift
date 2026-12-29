@@ -7,6 +7,8 @@ nonisolated struct UsagePeriodDisplay: Equatable {
     var isStale: Bool = false
     /// Where usage would be at an even pace (0...1), when the window's length is known.
     var paceFraction: Double? = nil
+    /// The time left alone ("3h 30m"), for a figure with no room for the whole caption.
+    var timeToReset: String? = nil
 
     var isAheadOfPace: Bool {
         !isStale && UsageMetrics.isAheadOfPace(percentUsed: percentUsed, paceFraction: paceFraction)
@@ -101,7 +103,8 @@ nonisolated enum UsageMetrics {
             percentUsed: min(max(period.usagePercentage, 0), 100),
             resetText: period.formattedResetTime.map { String(localized: "resets in \($0)") },
             isStale: isStale,
-            paceFraction: paceFraction(resetDate: period.resetDate, length: length, now: now)
+            paceFraction: paceFraction(resetDate: period.resetDate, length: length, now: now),
+            timeToReset: period.formattedResetTime
         )
     }
 

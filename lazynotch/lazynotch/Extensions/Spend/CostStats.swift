@@ -40,6 +40,25 @@ extension CostDashboardView {
     /// The window stat's title starts with this, so the view can keep its duration lowercase.
     static let lastPrefix = String(localized: "Last ")
 
+    typealias StatItem = (title: String, value: String, subtitle: String?)
+
+    /// The figures for a page that leads with the period's total. The total never follows the hovered day; the rest do.
+    static func leadFigures(
+        _ r: DailyCostReport,
+        selected: DailyCostReport.DayEntry?,
+        range: CostRange,
+        now: Date = Date(),
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> (total: StatItem, rest: [StatItem]) {
+        // Ranges with a "Today" put the total second.
+        let totalIndex = range.showsToday ? 1 : 0
+        let period = statItems(r, selected: nil, range: range, now: now, calendar: calendar)
+        var rest = selected == nil ? period : statItems(r, selected: selected, range: range, now: now, calendar: calendar)
+        // Without a "Today", a hovered day takes the total's place in the list instead of standing beside it.
+        if range.showsToday || selected == nil { rest.remove(at: totalIndex) }
+        return (period[totalIndex], rest)
+    }
+
     static func statItems(
         _ r: DailyCostReport,
         selected: DailyCostReport.DayEntry?,

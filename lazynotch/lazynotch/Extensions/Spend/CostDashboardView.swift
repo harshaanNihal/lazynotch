@@ -15,6 +15,8 @@ struct CostDashboardView: View {
     var onRangeChange: ((CostRange) -> Void)? = nil
     /// When the cost history was last scanned; shown as "Costs updated X ago" under the chart.
     var lastScan: Date? = nil
+    /// On a small card: the month's arrows sit beside the ranges, and the page draws `CostNotes` further down.
+    var isCompact = false
     /// The hovered or pinned day, for a page that draws the figures itself.
     var onDayChange: ((DailyCostReport.DayEntry?) -> Void)? = nil
 
@@ -75,25 +77,9 @@ struct CostDashboardView: View {
                             .accessibilityHidden(true)
                         }
                         legend(report)
-                        if !report.provider.isTokenBased {
-                            Text("Costs are estimates at API prices.")
-                                .panelFont(size: 10)
-                                .foregroundStyle(TerminalColors.secondaryText)
-                        }
                     }
-                    if report.entries.contains(where: { $0.requestCount > 0 && $0.pricedFraction < 1 }) {
-                        Text("Some models lack pricing, so cost is partial")
-                            .panelFont(size: 10)
-                            .foregroundStyle(TerminalColors.secondaryText)
-                            .padding(.bottom, -6 * panelScale)
-                    }
-                    if let lastScan {
-                        // The age moves on with the clock, so the caption does not read as a snapshot.
-                        TimelineView(.periodic(from: .now, by: 30)) { context in
-                            Text(UsageStatusLine.costsUpdatedText(lastScan, now: context.date))
-                                .panelFont(size: 10)
-                                .foregroundStyle(TerminalColors.dimmedText)
-                        }
+                    if !isCompact {
+                        CostNotes(report: report, lastScan: lastScan)
                     }
                 }
             } else {
@@ -136,20 +122,33 @@ struct CostDashboardView: View {
 
     @ViewBuilder
     private func rangeHeader(onRangeChange: @escaping (CostRange) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 6 * panelScale) {
-            SegmentedChoice(
-                options: Self.shownRangeKinds,
-                selection: Binding(
-                    get: { range.kind },
-                    set: { kind in
-                        if range.kind != kind { onRangeChange(CostRange.fromKind(kind)) }
-                    }
-                ),
-                name: Self.rangeKindTitle,
-                compact: true
-            )
-            if range.showsStepper {
-                stepperRow(onRangeChange: onRangeChange)
+        let choice = SegmentedChoice(
+            options: Self.shownRangeKinds,
+            selection: Binding(
+                get: { range.kind },
+                set: { kind in
+                    if range.kind != kind { onRangeChange(CostRange.fromKind(kind)) }
+                }
+            ),
+            name: Self.rangeKindTitle,
+            compact: true
+        )
+        if isCompact {
+            HStack(spacing: 0) {
+                choice
+                Spacer(minLength: 0)
+                if range.showsStepper {
+                    // The page's own headline names the month.
+                    stepButton(by: -1, onRangeChange: onRangeChange)
+                    stepButton(by: 1, onRangeChange: onRangeChange)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6 * panelScale) {
+                choice
+                if range.showsStepper {
+                    stepperRow(onRangeChange: onRangeChange)
+                }
             }
         }
     }
@@ -160,21 +159,8 @@ struct CostDashboardView: View {
     private static let stepperLabelWidth: CGFloat = 116
 
     private func stepperRow(onRangeChange: @escaping (CostRange) -> Void) -> some View {
-        let isMonth = range.kind == .month
-        let prevLabel = isMonth ? String(localized: "Previous month") : String(localized: "Previous year")
-        let nextLabel = isMonth ? String(localized: "Next month") : String(localized: "Next year")
-        return HStack(spacing: 6) {
-            Button {
-                onRangeChange(range.stepped(by: -1))
-            } label: {
-                Image(systemName: "chevron.left")
-                    .panelIcon(size: 10, weight: .semibold)
-                    .foregroundStyle(TerminalColors.secondaryText)
-                    .frame(width: 24 * panelScale, height: 24 * panelScale)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableButtonStyle())
-            .accessibilityLabel(prevLabel)
+        HStack(spacing: 6) {
+            stepButton(by: -1, onRangeChange: onRangeChange)
 
             let periodText = Self.periodLabel(range: range, now: now, calendar: calendar)
             Text(periodText)
@@ -185,22 +171,35 @@ struct CostDashboardView: View {
                 .contentTransition(.numericText())
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: periodText)
 
-            Button {
-                onRangeChange(range.stepped(by: 1))
-            } label: {
-                Image(systemName: "chevron.right")
-                    .panelIcon(size: 10, weight: .semibold)
-                    .foregroundStyle(range.canStepForward ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
-                    .frame(width: 24 * panelScale, height: 24 * panelScale)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableButtonStyle())
-            .disabled(!range.canStepForward)
-            .accessibilityLabel(nextLabel)
+            stepButton(by: 1, onRangeChange: onRangeChange)
 
             Spacer(minLength: 0)
         }
         .frame(height: 24 * panelScale)
+    }
+
+    private func stepButton(by step: Int, onRangeChange: @escaping (CostRange) -> Void) -> some View {
+        let isMonth = range.kind == .month
+        let isBack = step < 0
+        let isEnabled = isBack || range.canStepForward
+        let label = switch (isMonth, isBack) {
+        case (true, true): String(localized: "Previous month")
+        case (true, false): String(localized: "Next month")
+        case (false, true): String(localized: "Previous year")
+        case (false, false): String(localized: "Next year")
+        }
+        return Button {
+            onRangeChange(range.stepped(by: step))
+        } label: {
+            Image(systemName: isBack ? "chevron.left" : "chevron.right")
+                .panelIcon(size: 10, weight: .semibold)
+                .foregroundStyle(isEnabled ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
+                .frame(width: 24 * panelScale, height: 24 * panelScale)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .disabled(!isEnabled)
+        .accessibilityLabel(label)
     }
 
     private static func rangeKindTitle(_ kind: CostRange.Kind) -> String {
@@ -769,5 +768,34 @@ struct CostSeries: Equatable {
             CostSeries(key: AgentProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: ChartPalette.current.tone(for: .devin)),
             CostSeries(key: AgentProvider.antigravity.rawValue, name: ChartSeries.antigravity.title, color: ChartPalette.current.tone(for: .antigravity)),
         ]
+    }
+}
+
+/// What the costs are and how fresh: under the chart, or further down a small page.
+struct CostNotes: View {
+    let report: DailyCostReport
+    let lastScan: Date?
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            if !report.provider.isTokenBased, report.entries.contains(where: { $0.requestCount > 0 || $0.costUSD > 0 || $0.totalTokens > 0 }) {
+                Text("Costs are estimates at API prices.")
+                    .foregroundStyle(TerminalColors.secondaryText)
+            }
+            if report.entries.contains(where: { $0.requestCount > 0 && $0.pricedFraction < 1 }) {
+                Text("Some models lack pricing, so cost is partial")
+                    .foregroundStyle(TerminalColors.secondaryText)
+                    .padding(.bottom, -6 * panelScale)
+            }
+            if let lastScan {
+                // The age moves on with the clock, so the caption does not read as a snapshot.
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Text(UsageStatusLine.costsUpdatedText(lastScan, now: context.date))
+                        .foregroundStyle(TerminalColors.dimmedText)
+                }
+            }
+        }
+        .panelFont(size: 10)
     }
 }

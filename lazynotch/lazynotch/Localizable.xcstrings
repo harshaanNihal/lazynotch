@@ -4426,7 +4426,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "30 ngày qua"
+            "value": "30 ngày"
           }
         },
         "zh-Hans": {
@@ -4666,7 +4666,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "7 ngày qua"
+            "value": "7 ngày"
           }
         },
         "zh-Hans": {
@@ -4770,7 +4770,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "90 ngày qua"
+            "value": "90 ngày"
           }
         },
         "zh-Hans": {
@@ -7201,7 +7201,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Từ trước đến nay"
+            "value": "Tất cả"
           }
         },
         "zh-Hans": {
@@ -55816,6 +55816,40 @@
     },
     "http://localhost:3000": {
       "shouldTranslate": false
+    },
+    "in %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あと%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 후"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@后"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@後"
+          }
+        }
+      }
     },
     "just now": {
       "localizations": {

@@ -147,6 +147,7 @@ enum Extensions {
     /// `lazynotch notify` and `lazynotch ask`, and the questions they leave on Fleet.
     static let scriptHelp = ScriptCommand.help
     nonisolated static func runScript(_ command: String, _ words: [String]) -> Int32 { ScriptCommand.run(command, words) }
+    static func costNotes(_ report: DailyCostReport, lastScan: Date?) -> some View { CostNotes(report: report, lastScan: lastScan) }
     @ViewBuilder static var scriptQuestions: some View {
         let questions = ScriptQuestionStore.shared.questions
         if ExtensionID.agentTools.isOn(), !questions.isEmpty {

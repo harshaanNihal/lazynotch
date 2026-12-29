@@ -45,6 +45,9 @@ struct UsageDetailView: View {
     /// Stands in for the cost stores while spend is off, so the shared ones are never built.
     static let unusedCostStore = CostHistoryStore(scanProvider: { _ in [:] })
 
+    /// Told the first card's height as it is laid out; a test holds it to the window.
+    var onFirstCardHeight: ((CGFloat) -> Void)?
+
     @State private var selectedTab: UsageTab
     @State private var selectedClaudeAccountId: String?
     @State private var isClaudeAccountsExpanded = false
@@ -367,9 +370,15 @@ struct UsageDetailView: View {
     private static let chartHeight: CGFloat = 120
     private static let pairedChartHeight: CGFloat = 108
     private static let stepperChartHeight: CGFloat = 96
+    /// On the narrow card, so that the whole chart is in the first window.
+    private static let compactChartHeight: CGFloat = 66
     private static let sectionSpacing: CGFloat = 12
 
+    /// The narrow card has no side: its figures, the ranges and the chart share one window.
+    private var isCompact: Bool { cardPage != nil && ThemeStore.shared.resolved.size.sideWidth == nil }
+
     private var activeChartHeight: CGFloat {
+        if isCompact { return Self.compactChartHeight }
         if selectedRange.showsStepper { return Self.stepperChartHeight }
         return selectedRange.showsToday ? Self.pairedChartHeight : Self.chartHeight
     }
@@ -474,6 +483,7 @@ struct UsageDetailView: View {
                 calendar: costStore.calendar,
                 onRangeChange: selectRange,
                 lastScan: costScan(for: resolvedTab),
+                isCompact: isCompact,
                 onDayChange: { hoveredDay = $0 })
         case .antigravity:
             CostDashboardView(
@@ -484,6 +494,7 @@ struct UsageDetailView: View {
                 calendar: costStore.calendar,
                 onRangeChange: selectRange,
                 lastScan: costScan(for: resolvedTab),
+                isCompact: isCompact,
                 onDayChange: { hoveredDay = $0 })
         case .all:
             CostDashboardView(
@@ -495,6 +506,7 @@ struct UsageDetailView: View {
                 calendar: costStore.calendar,
                 onRangeChange: selectRange,
                 lastScan: costScan(for: resolvedTab),
+                isCompact: isCompact,
                 onDayChange: { hoveredDay = $0 })
         }
     }
@@ -650,7 +662,7 @@ struct UsageDetailView: View {
     private struct Figure {
         let title: String
         let value: String
-        let line: String?
+        var line: String?
         /// Set for a limit, which is spoken as "used" and reddens when nearly spent.
         var limit: UsagePeriodDisplay? = nil
 
@@ -669,32 +681,38 @@ struct UsageDetailView: View {
             limit = period
         }
 
+        /// One short line under it; the page has the limit's full row further down.
+        init(compact period: UsagePeriodDisplay) {
+            self.init(period)
+            if !period.isStale { line = period.timeToReset.map { String(localized: "in \($0)", comment: "Time until a usage limit resets, under the limit's name and percent, e.g. in 3h 30m") } }
+        }
+
         var ink: Color {
             guard let limit, !limit.isStale, limit.percentUsed >= ThemePalette.usageCriticalPercent else { return NightPalette.ink }
             return TerminalColors.usageColor(forPercentUsed: limit.percentUsed)
         }
     }
 
-    /// The main card leads with the first live limit (the session), else with spend, else a stale limit. The side card
-    /// takes the rest of the spend figures and the weekly limit.
+    /// The page leads with the picked period's total; the rest of the spend figures, the session and the week stand beside it.
+    /// Without spend it leads with the first live limit, else a stale one.
     private var cardFigures: (hero: Figure?, side: [Figure]) {
         let limits = focalDisplays
-        let report = chartReport
-        var side: [Figure] = []
+        let session = limits.first { !$0.isStale } ?? limits.first
+        let weekly = limits.first { $0.title == String(localized: "Weekly") && $0.title != session?.title }
         // A tab with neither spend nor limits is an empty state, not a row of zeros.
-        if showsSpend, let report, Self.hasSpend(in: report) || !limits.isEmpty {
-            side = CostDashboardView.statItems(report, selected: hoveredDay.flatMap { day in report.entries.first { $0.id == day.id } },
-                                               range: selectedRange, calendar: costStore.calendar)
-                .map { Figure(title: $0.title, value: $0.value, line: $0.subtitle) }
+        guard showsSpend, let report = chartReport, Self.hasSpend(in: report) || !limits.isEmpty else {
+            return (session.map { Figure($0) }, weekly.map { [Figure($0)] } ?? [])
         }
-        var hero = limits.first { !$0.isStale }.map(Figure.init)
-        if hero == nil, !side.isEmpty { hero = side.removeFirst() }
-        if hero == nil { hero = limits.first.map(Figure.init) }
-        let weekly = String(localized: "Weekly")
-        if hero?.limit?.title != weekly, let period = limits.first(where: { $0.title == weekly }) {
-            side.insert(Figure(period), at: max(side.count - 1, 0))
-        }
-        return (hero, side)
+        let (total, spend) = CostDashboardView.leadFigures(
+            report, selected: hoveredDay.flatMap { day in report.entries.first { $0.id == day.id } },
+            range: selectedRange, calendar: costStore.calendar)
+        let figure = { (item: CostDashboardView.StatItem) in Figure(title: item.title, value: item.value, line: item.subtitle) }
+        let others: [Figure] = spend.map(figure)
+        let live: [Figure] = [session, weekly].compactMap { $0 }.map { isCompact ? Figure(compact: $0) : Figure($0) }
+        // The top model comes last, and is the one to go where there is room for three.
+        let at = isCompact ? 1 : others.count - 1
+        let side = others[..<at] + live + others[at...]
+        return (figure(total), Array(isCompact ? side.prefix(3) : side))
     }
 
     /// A figure in the headline face.
@@ -706,13 +724,51 @@ struct UsageDetailView: View {
 
     private var cardsPage: some View {
         let figures = cardFigures
-        let shown = ([figures.hero].compactMap { $0 } + figures.side).compactMap { $0.limit?.title }
-        let theme = ThemeStore.shared.resolved
-        // Stacked, a side card would fall under the chart and out of sight, so its figures go above the chart instead.
-        let isStacked = theme.size.sideWidth == nil
-        return VStack(alignment: .leading, spacing: theme.material.gap * panelScale) {
-            CardSplit(hasSide: !figures.side.isEmpty && !isStacked) {
-                VStack(alignment: .leading, spacing: 12 * panelScale) {
+        // The compact figures are short, so the second card keeps every limit's full row.
+        let shown = isCompact && showsSpend ? [] : ([figures.hero].compactMap { $0 } + figures.side).compactMap { $0.limit?.title }
+        return VStack(alignment: .leading, spacing: ThemeStore.shared.resolved.material.gap * panelScale) {
+            firstCard
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onFirstCardHeight?($0) }
+            if showsSpend || hasCardRows(excluding: shown) {
+                VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
+                    cardLimitsStrip
+                    tabRows(excluding: shown)
+                    if isCompact, let statusLine, !Self.needsAttention(statusLine) {
+                        statusLineView(statusLine)
+                    }
+                    if showsSpend {
+                        if isCompact, let chartReport {
+                            Extensions.costNotes(chartReport, lastScan: costScan(for: resolvedTab))
+                        }
+                        agentHours
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(HomeCard(radius: 18, padding: 15))
+            }
+        }
+    }
+
+    /// A line with news or a button stays at the top; "Updated just now" can wait further down a small page.
+    private static func needsAttention(_ line: UsageStatusLine) -> Bool { line.message != nil || line.showsRecovery }
+
+    /// The page's first window: the total, the figures beside it and the chart. At the Normal size it fits without scrolling.
+    private var firstCard: some View {
+        let figures = cardFigures
+        return CardSplit(hasSide: !figures.side.isEmpty && !isCompact) {
+            VStack(alignment: .leading, spacing: (isCompact ? 7 : 12) * panelScale) {
+                if isCompact {
+                    if showsToggle { providerSwitch }
+                    HStack(alignment: .top, spacing: 10 * panelScale) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            heroView(figures.hero)
+                            if let hero = figures.hero { heroCaption(hero) }
+                        }
+                        Spacer(minLength: 0)
+                        if showsPickerHere { claudeAccountPicker }
+                    }
+                    if !figures.side.isEmpty { figureRow(figures.side) }
+                } else {
                     VStack(alignment: .leading, spacing: 2 * panelScale) {
                         // Only the figure shares the switch's row: a long caption must not push the switch off it.
                         ViewThatFits(in: .horizontal) {
@@ -731,31 +787,17 @@ struct UsageDetailView: View {
                             heroCaption(hero)
                         }
                     }
-                    if isStacked, !figures.side.isEmpty {
-                        figureRows(figures.side)
-                    }
-                    if let statusLine {
-                        statusLineView(statusLine)
-                    }
-                    if showsSpend {
-                        costDashboard
-                    }
                 }
-            } side: {
-                VStack(alignment: .leading, spacing: 13 * panelScale) {
-                    ForEach(figures.side, id: \.title) { sideFigure($0) }
+                if let statusLine, !isCompact || Self.needsAttention(statusLine) {
+                    statusLineView(statusLine)
+                }
+                if showsSpend {
+                    costDashboard
                 }
             }
-            if showsSpend || hasCardRows(excluding: shown) {
-                VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
-                    cardLimitsStrip
-                    tabRows(excluding: shown)
-                    if showsSpend {
-                        agentHours
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .modifier(HomeCard(radius: 18, padding: 15))
+        } side: {
+            VStack(alignment: .leading, spacing: 13 * panelScale) {
+                ForEach(figures.side, id: \.title) { sideFigure($0) }
             }
         }
     }
@@ -802,9 +844,11 @@ struct UsageDetailView: View {
         // A limit is a percent used; a plan's spend figure is a token count, not money.
         let unit: String? = hero.limit != nil ? String(localized: "used")
             : chartReport?.provider.isTokenBased == true ? String(localized: "Tokens") : nil
+        // A limit's caption is long and gets its own line; a total reads as one.
+        let isLimit = hero.limit != nil
         return VStack(alignment: .leading, spacing: 2 * panelScale) {
-            Text([name, hero.title, unit].compactMap { $0 }.joined(separator: " · "))
-            if let line = hero.line {
+            Text([name, hero.title, unit, isLimit ? nil : hero.line].compactMap { $0 }.joined(separator: " · "))
+            if isLimit, let line = hero.line {
                 Text(line)
             }
         }
@@ -814,21 +858,16 @@ struct UsageDetailView: View {
         .accessibilityHidden(true)
     }
 
-    /// Up to three abreast; four go two by two.
-    private func figureRows(_ figures: [Figure]) -> some View {
-        let columns = figures.count > 3 ? 2 : figures.count
-        return Grid(alignment: .topLeading, horizontalSpacing: 12 * panelScale, verticalSpacing: 10 * panelScale) {
-            ForEach(Array(stride(from: 0, to: figures.count, by: columns)), id: \.self) { start in
-                GridRow {
-                    ForEach(figures[start..<min(start + columns, figures.count)], id: \.title) {
-                        sideFigure($0).frame(maxWidth: .infinity, alignment: .topLeading)
-                    }
-                }
+    /// Up to three abreast, in equal columns.
+    private func figureRow(_ figures: [Figure]) -> some View {
+        HStack(alignment: .top, spacing: 10 * panelScale) {
+            ForEach(figures, id: \.title) {
+                sideFigure($0, isOneLine: true).frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }
     }
 
-    private func sideFigure(_ figure: Figure) -> some View {
+    private func sideFigure(_ figure: Figure, isOneLine: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 1 * panelScale) {
             Text(figure.title)
                 .panelFont(size: 11)
@@ -844,6 +883,8 @@ struct UsageDetailView: View {
                 Text(line)
                     .panelFont(size: 11) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(isOneLine ? 1 : nil)
+                    .minimumScaleFactor(isOneLine ? 0.8 : 1)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -853,18 +894,20 @@ struct UsageDetailView: View {
 
     private func cardSwitch(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 4 * panelScale) {
-            if showsToggle {
-                SegmentedChoice(
-                    options: tabs,
-                    selection: Binding<UsageTab?>(get: { resolvedTab }, set: { if let tab = $0 { selectedTab = tab } }),
-                    name: Self.tabTitle,
-                    compact: true
-                )
-            }
-            if resolvedTab == .provider(.claude), showsClaudeAccountPicker {
-                claudeAccountPicker
-            }
+            if showsToggle { providerSwitch }
+            if showsPickerHere { claudeAccountPicker }
         }
+    }
+
+    private var showsPickerHere: Bool { resolvedTab == .provider(.claude) && showsClaudeAccountPicker }
+
+    private var providerSwitch: some View {
+        SegmentedChoice(
+            options: tabs,
+            selection: Binding<UsageTab?>(get: { resolvedTab }, set: { if let tab = $0 { selectedTab = tab } }),
+            name: Self.tabTitle,
+            compact: true
+        )
     }
 
     /// The other providers' headroom: one line, else one under the other, never scrolled sideways.
