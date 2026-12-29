@@ -127,6 +127,27 @@ final class PluginTests: XCTestCase {
         XCTAssertEqual(library.installed().map(\.id), ["demo"])
     }
 
+    func testAClickDuringARunIsKeptAndARunFromBeforeAChangeIsNot() async throws {
+        let store = PluginStore(library: PluginLibrary(folder: root), defaults: defaults) { _, _ in }
+        let slow = "const end = Date.now() + 300; while (Date.now() < end) {}"
+        try store.add(files(code: "function update(e) { \(slow); return { state: { seen: (e.state.seen || '') + e.kind + e.id + ' ' } } }"))
+        store.run("demo")
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(store.running, ["demo"])
+        store.run("demo", .init(kind: "press", id: "A"))
+        store.run("demo", .init(kind: "open"))
+        try await finish(store) { store.memories["demo"]?.state.contains("pressA") == true }
+        XCTAssertFalse(store.memories["demo"]!.state.contains("pressA open"), "the refresh must not replace the click")
+
+        // Taken away and put back while it runs: only the new run counts.
+        store.run("demo", .init(kind: "press", id: "old"))
+        try await Task.sleep(for: .milliseconds(100))
+        let kept = try PluginLibrary.files(in: root.appendingPathComponent("demo"))
+        try store.remove("demo")
+        try store.add(kept)
+        try await finish(store) { store.memories["demo"]?.state == #"{"seen":"open "}"# }
+    }
+
     func testTheStoreRunsRemindersInTheBackgroundAndHidesTheTabWithoutPlugins() async throws {
         var said: [String] = []
         let store = PluginStore(library: PluginLibrary(folder: root), defaults: defaults) { said.append("\($0.id): \($1)") }

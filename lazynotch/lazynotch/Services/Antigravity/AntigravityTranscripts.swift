@@ -61,7 +61,7 @@ nonisolated final class AntigravityTranscripts: Sendable {
                   let time = (try? Date(stamp, strategy: .iso8601)) ?? (try? Date(stamp, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
             else { return nil }
             func count(_ key: String) -> Int { max(0, (object[key] as? NSNumber)?.intValue ?? 0) }
-            let model = (object["model"] as? String).map(name) ?? lastModel ?? "Gemini"
+            let model = (object["model"] as? String).flatMap { $0.isEmpty ? nil : name($0) } ?? lastModel ?? "Gemini"
             lastModel = model
             let reply = Reply(time: time, model: model, input: count("input_tokens"), cacheRead: count("cache_read_tokens"), output: count("output_tokens"))
             return reply.input + reply.cacheRead + reply.output > 0 ? reply : nil

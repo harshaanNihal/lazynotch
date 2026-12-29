@@ -71,6 +71,7 @@ enum PluginCommand {
             output("Made \(id)/plugin.json and \(id)/main.js. Change them, then:\n  lazynotch plugin check \(id)\n  lazynotch plugin add \(id)")
         case "check":
             let (file, code) = try PluginFile.read(PluginLibrary.files(in: folder(try one("folder"))))
+            for line in needs(file.needs) { output("  - \(line)") }
             let answer = try await PluginRunner.run(code: code, needs: file.needs, event: .init(kind: "open"), state: "{}")
             for item in answer.items { output("  " + describe(item)) }
             output("Good to go.")

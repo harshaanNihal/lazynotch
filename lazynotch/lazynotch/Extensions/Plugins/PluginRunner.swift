@@ -111,7 +111,9 @@ nonisolated enum PluginRunner {
 
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
                         completionHandler: @escaping (URLRequest?) -> Void) {
-            completionHandler(request.url.map { PluginRunner.isAllowed($0, sites: sites) } == true ? request : nil)
+            guard let url = request.url, PluginRunner.isAllowed(url, sites: sites) else { return completionHandler(nil) }
+            NetworkReceipts.note(url)
+            completionHandler(request)
         }
     }
 
@@ -138,6 +140,7 @@ nonisolated enum PluginRunner {
         private let process: Process, limits: Limits, timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
         private let started = Date(), lock = NSLock()
         private var why: String?
+        private var isStopped = false
         var reason: String? { lock.withLock { why } }
 
         init(process: Process, limits: Limits) {
@@ -151,7 +154,11 @@ nonisolated enum PluginRunner {
             timer.resume()
         }
 
-        func stop() { timer.cancel() }
+        /// After this it never signals again: the number may soon belong to another program.
+        func stop() {
+            timer.cancel()
+            lock.withLock { isStopped = true }
+        }
 
         private func check() {
             guard process.isRunning else { return }
@@ -164,8 +171,11 @@ nonisolated enum PluginRunner {
                 : isRead && used > limits.processorSeconds ? "It never finished, so it was stopped."
                 : isRead && usage.ri_phys_footprint > limits.bytes ? "It used too much memory, so it was stopped." : nil
             guard let problem else { return }
-            lock.withLock { why = problem }
-            kill(process.processIdentifier, SIGKILL)
+            lock.withLock {
+                guard !isStopped else { return }
+                why = problem
+                kill(process.processIdentifier, SIGKILL)
+            }
         }
     }
 }

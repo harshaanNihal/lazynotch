@@ -29,6 +29,10 @@ final class PluginStore {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let say: @MainActor (PluginFile, String) -> Void
     @ObservationIgnored private var timer: Timer?
+    /// Counts each time a plugin is changed, removed or switched, so a run from before that is thrown away.
+    @ObservationIgnored private var generations: [String: Int] = [:]
+    /// What was asked while a plugin was running: the latest, and never a click lost to a refresh.
+    @ObservationIgnored private var waiting: [String: PluginRunner.Event] = [:]
 
     init(library: PluginLibrary = PluginLibrary(), defaults: UserDefaults = .standard, say: @escaping @MainActor (PluginFile, String) -> Void = PluginStore.showInNotch) {
         self.library = library
@@ -49,6 +53,10 @@ final class PluginStore {
     func reload() {
         let before = plugins
         plugins = library.installed()
+        for old in before where !plugins.contains(old) {
+            generations[old.id, default: 0] += 1
+            waiting[old.id] = nil
+        }
         for plugin in plugins where memories[plugin.id] == nil { memories[plugin.id] = library.memory(plugin.id) }
         let ids = Set(plugins.map(\.id))
         memories = memories.filter { ids.contains($0.key) }
@@ -83,18 +91,29 @@ final class PluginStore {
 
     /// One run at a time for each plugin, so its memory never forks.
     func runNow(_ id: String, _ event: PluginRunner.Event = .init(kind: "open"), now: Date = Date()) async {
-        guard let plugin = active.first(where: { $0.id == id }), running.insert(id).inserted else { return }
-        defer { running.remove(id) }
+        guard let plugin = active.first(where: { $0.id == id }) else { return }
+        guard running.insert(id).inserted else {
+            if waiting[id] == nil || ["press", "enter"].contains(event.kind) { waiting[id] = event }
+            return
+        }
+        await runOnce(plugin, event, now: now)
+        running.remove(id)
+        if let next = waiting.removeValue(forKey: id) { await runNow(id, next) }
+    }
+
+    private func runOnce(_ plugin: PluginLibrary.Installed, _ event: PluginRunner.Event, now: Date) async {
+        let id = plugin.id, generation = generations[id]
+        // The command may have changed the folder a moment before its message gets here.
+        func isStillWanted() -> Bool { generations[id] == generation && library.installed().contains(plugin) }
         var memory = memories[id] ?? .init()
         do {
             let answer = try await PluginRunner.run(code: plugin.code, needs: plugin.receipt.agreed, event: event, state: memory.state, now: now)
-            // Removed, changed or switched off while it ran.
-            guard active.contains(plugin) else { return }
+            guard isStillWanted() else { return }
             memory = .init(state: answer.state, items: answer.items, ranAt: now, again: answer.again)
             problems[id] = nil
             if let line = answer.say, !line.isEmpty { say(plugin.file, line) }
         } catch {
-            guard active.contains(plugin) else { return }
+            guard isStillWanted() else { return }
             problems[id] = error.localizedDescription
             // What it last showed stays; it gets another go in fifteen minutes.
             memory.ranAt = now

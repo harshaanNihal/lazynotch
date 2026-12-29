@@ -28,6 +28,7 @@ nonisolated struct PluginFile: Codable, Equatable, Sendable, Identifiable {
         }
         let file: PluginFile
         do { file = try JSONDecoder().decode(PluginFile.self, from: json) } catch { throw ThemeProblem("plugin.json can't be read: it needs format, id, name, version, author, licence and about.") }
+        guard file.format >= 1 else { throw ThemeProblem("format must be 1.") }
         guard file.format <= currentFormat else { throw ThemeProblem("\(file.name) needs a newer lazyNotch.") }
         guard ThemeCheck.isUsableId(file.id) else { throw ThemeProblem("\"\(file.id)\" isn't a usable id. Use small letters, digits and dashes.") }
         for (key, text, limit) in [("name", file.name, 30), ("version", file.version, 20), ("author", file.author, 60), ("licence", file.licence, 40), ("about", file.about, 120)] {

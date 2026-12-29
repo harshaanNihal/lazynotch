@@ -389,6 +389,9 @@ struct PrivacySettingsView: View {
                 Text("• Spotify artwork: the image URL Spotify reports, only when Music falls back to Spotify")
                 receiptLine("• api.github.com/repos/harshaanNihal/lazynotch/releases/latest", "latest version, once a day, only when Tell me about new versions is on", host: "api.github.com", now: context.date)
                 receiptLine("• raw.githubusercontent.com/harshaanNihal/lazynotch-store", "the theme store, only when you open Browse or add a theme", host: "raw.githubusercontent.com", now: context.date)
+                ForEach(Extensions.pluginSites, id: \.site) { entry in
+                    receiptLine("• \(entry.site)", "the \(entry.plugin) plugin, while it is on", host: entry.site, now: context.date)
+                }
                 receiptLine("• lrclib.net/api/get", "song title, artist and album, only when Show lyrics is on", host: "lrclib.net", now: context.date)
                 if localServiceCount > 0 {
                     Text("• \(localServicesCountLabel) configured in Local Services")

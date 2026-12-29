@@ -5278,6 +5278,40 @@
         }
       }
     },
+    "the %@ plugin, while it is on": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@プラグイン、オンの間だけ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 플러그인, 켜져 있는 동안"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugin %@, khi đang bật"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 插件，开启时"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 外掛，開啟時"
+          }
+        }
+      }
+    },
     "The app didn't take the text. Check the window.": {
       "localizations": {
         "ja": {

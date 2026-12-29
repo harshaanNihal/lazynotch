@@ -139,6 +139,8 @@ enum Extensions {
 
     /// Added plugins: their tab, whether there is one, and their rows on the Extensions screen.
     static var toolsPage: some View { PluginsPage() }
+    /// The sites that plugins that are on may read, for the Privacy page.
+    static var pluginSites: [(plugin: String, site: String)] { PluginStore.shared.active.flatMap { plugin in plugin.receipt.agreed.sites.sorted().map { (plugin.file.name, $0) } } }
     static var pluginRows: some View { PluginRows() }
     static let pluginsOnKey = PluginStore.onKey
     static func startPlugins() { PluginStore.startIfUsed() }
