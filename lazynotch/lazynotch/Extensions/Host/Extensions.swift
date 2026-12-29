@@ -134,6 +134,13 @@ enum Extensions {
             }
         ),
         FeatureExtension(
+            id: .phone, name: String(localized: "Phone"),
+            summary: String(localized: "Hear from your agents in Telegram, and answer them there."),
+            symbol: "iphone", settings: .extension(.phone),
+            activate: { PhoneStore.shared.start() },
+            deactivate: { PhoneStore.stopIfCreated() }
+        ),
+        FeatureExtension(
             id: .spend, name: String(localized: "Spend"),
             summary: String(localized: "What your agents cost, by day and by model."),
             symbol: "chart.bar",
@@ -182,6 +189,24 @@ enum Extensions {
         try await ClaudeAskRunner.run(ClaudeAskRequest(systemPrompt: system, userMessage: user))
     }
 
+    /// Runs after every change to an agent, so it must stay cheap.
+    static func agentsChanged() { PhoneStore.syncIfCreated() }
+
+    /// Types a message into an agent that sits at its input box, by Voice typing's careful route. Nil once it is there, or why it isn't.
+    static func type(_ text: String, to agent: ProviderSessionKey) async -> String? {
+        let current: @MainActor () -> VoiceAgentChoice = { VoiceAgents.live.check(key: agent) }
+        switch current() {
+        case .none(let why): return why
+        case .agent(let target):
+            let result = await VoiceSender.live.send(text, to: target) { if case .agent(let now) = current() { now } else { nil } }
+            return switch result {
+            case .sent: nil
+            case .uncertain: String(localized: "Check \(target.name).")
+            case .denied, .notAttempted: String(localized: "Can't send to \(target.name)")
+            }
+        }
+    }
+
     /// The Shelf tab, so core views need not name the extension's types.
     static var shelfPage: some View { ShelfPage() }
     static var screensPage: some View { ClipsView() }
@@ -197,7 +222,6 @@ enum Extensions {
         let tint = ArtworkTint.tintRGB(from: pixels)
         return (tint.r, tint.g, tint.b)
     }
-    static var timerCount: Int { TimerStore.isCreated ? TimerStore.shared.timers.count : 0 }
     /// The sites that plugins that are on may read, for the Privacy page.
     static var pluginSites: [(plugin: String, site: String)] { PluginStore.shared.active.flatMap { plugin in plugin.receipt.agreed.sites.sorted().map { (plugin.file.name, $0) } } }
     static var pluginRows: some View { PluginRows() }

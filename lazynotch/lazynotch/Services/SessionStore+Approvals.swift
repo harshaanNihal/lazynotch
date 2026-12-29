@@ -74,7 +74,7 @@ extension SessionStore {
         return true
     }
 
-    /// The only way voice answers anything. `requestId` is the card that was there when the key went down; a
+    /// The only way voice answers anything, and the user's own words from the phone. `requestId` is the card that was there when the key went down; a
     /// permission request is never answered here, and the words are always the user's own answer.
     @discardableResult
     func answerQuestionByVoice(sessionKey: ProviderSessionKey, requestId: String, text: String) -> Bool {
@@ -89,6 +89,28 @@ extension SessionStore {
         }
         // No option index, ever: a permission card could only be answered by one.
         return answerPendingQuestions(in: sessionKey, selectedOptionIndexesByQuestion: [:], customAnswersByQuestion: [0: text])
+    }
+
+    /// The only way the phone answers a permission request: once or not at all, only the request it was shown, and
+    /// never one that lazyNotch calls risky.
+    @discardableResult
+    func answerPermissionFromPhone(sessionKey: ProviderSessionKey, requestId: String, allow: Bool) -> Bool {
+        guard let session = sessions[sessionKey],
+              let context = session.pendingQuestionResponseContext,
+              context.requestId == requestId,
+              let risk = context.permissionRiskClassification(fallbackCwd: session.cwd)?.risk, risk != .danger,
+              let index = session.pendingQuestions.first?.optionIndex(for: allow ? .allowOnce : .deny) else { return false }
+        return answerPermissionRequest(session: session, context: context, selectedOptionIndexesByQuestion: [0: index], by: .phone)
+    }
+
+    /// The only way the phone answers a question: with one of its options, or the user's own words where it takes them.
+    @discardableResult
+    func answerQuestionFromPhone(sessionKey: ProviderSessionKey, requestId: String, option: Int?, text: String?) -> Bool {
+        if let text { return answerQuestionByVoice(sessionKey: sessionKey, requestId: requestId, text: text) }
+        guard let option, let session = sessions[sessionKey],
+              let context = session.pendingQuestionResponseContext,
+              context.requestId == requestId, context.kind == .askUserQuestion, session.pendingQuestions.count == 1 else { return false }
+        return answerPendingQuestions(in: sessionKey, selectedOptionIndexesByQuestion: [0: option])
     }
 
     private func answerPermissionRequest(

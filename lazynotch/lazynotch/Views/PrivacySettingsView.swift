@@ -107,6 +107,7 @@ struct PrivacySettingsView: View {
             connectedAgentsRow
             spendLogsRow
             clipboardRow
+            toolRows
             earlierSessionsRow
             screenshotsRow
             shelfRow
@@ -265,7 +266,14 @@ struct PrivacySettingsView: View {
     }
 
     private var clipboardRow: some View {
-        extensionRead(.rewrite, icon: "doc.on.clipboard", title: "Clipboard · Rewrite", hint: "Reads the clipboard every second (memory only, skips password managers).", receipt: String(localized: "\(ClipboardHistory.shared.entries.count) in memory"))
+        extensionRead(ExtensionID.clipboard.isOn() ? .clipboard : .rewrite, icon: "doc.on.clipboard", title: "Clipboard", hint: "Reads the clipboard every second (memory only, skips password managers).", receipt: String(localized: "\(ClipboardHistory.shared.entries.count) in memory"))
+    }
+
+    @ViewBuilder
+    private var toolRows: some View {
+        extensionRead(.search, icon: "magnifyingglass", title: "Apps and files · Search", hint: "Asks Spotlight for names that match what you type. Nothing you type is kept.")
+        extensionRead(.quickTools, icon: "text.viewfinder", title: "Screen · Quick tools", hint: "Reads the text in the part of the screen you select, on this Mac. The picture is deleted at once.")
+        extensionRead(.system, icon: "gauge.with.dots.needle.50percent", title: "Processor, memory and network · System", hint: "Reads how busy this Mac is, only while the Tools page is open.")
     }
 
     private var earlierSessionsRow: some View {
@@ -397,6 +405,7 @@ struct PrivacySettingsView: View {
                 ForEach(Extensions.pluginSites, id: \.site) { entry in
                     receiptLine("• \(entry.site)", "the \(entry.plugin) plugin, while it is on", host: entry.site, now: context.date)
                 }
+                receiptLine("• api.telegram.org", "your own bot: that an agent needs you, the full request only if you choose that, and your answers, only while Phone is on", host: "api.telegram.org", now: context.date)
                 receiptLine("• lrclib.net/api/get", "song title, artist and album, only when Show lyrics is on", host: "lrclib.net", now: context.date)
                 if localServiceCount > 0 {
                     Text("• \(localServicesCountLabel) configured in Local Services")

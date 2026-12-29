@@ -354,6 +354,26 @@ nonisolated enum KeychainManager {
         return deleteItem(service: ownService, account: claudeAPIKeyAccount)
     }
 
+    // MARK: - Phone
+
+    /// The key of the user's own Telegram bot, and the one chat it may talk to. The chat is kept here too, so that
+    /// changing a preference can't point it at someone else's.
+    static let telegramKeyAccount = "telegramBotKey"
+    static let telegramChatAccount = "telegramChat"
+
+    static func getTelegramKey() -> String? { readString(service: ownService, account: telegramKeyAccount) }
+    static func getTelegramChat() -> Int64? { readString(service: ownService, account: telegramChatAccount).flatMap { Int64($0) } }
+
+    @discardableResult
+    static func setTelegramKey(_ key: String?) -> Bool {
+        key.map { saveString($0, service: ownService, account: telegramKeyAccount) } ?? deleteItem(service: ownService, account: telegramKeyAccount)
+    }
+
+    @discardableResult
+    static func setTelegramChat(_ chat: Int64?) -> Bool {
+        chat.map { saveString(String($0), service: ownService, account: telegramChatAccount) } ?? deleteItem(service: ownService, account: telegramChatAccount)
+    }
+
     // MARK: - Generic Keychain Helpers
 
     // Never prompts: a rebuilt app whose signature changed reads nothing rather than raising a Security dialog.

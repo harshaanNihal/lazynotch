@@ -259,7 +259,7 @@ struct Uninstaller {
         let service = LegacyCleanup.legacyKeychainService
         var removedAny = false
         for account in LegacyCleanup.legacyKeychainAccounts
-            + [KeychainManager.devinCloudTokenAccount, KeychainManager.claudeAPIKeyAccount] {
+            + [KeychainManager.devinCloudTokenAccount, KeychainManager.claudeAPIKeyAccount, KeychainManager.telegramKeyAccount, KeychainManager.telegramChatAccount] {
             if runStep(label: "Delete Keychain item (\(service): \(account))", into: &report, {
                 let ok = try dependencies.deleteKeychainItem(service, account)
                 if !ok {

@@ -19,7 +19,7 @@ nonisolated extension ExtensionID {
         switch self {
         case .day, .music, .screens, .rewrite, .shelf: .panel
         case .search, .controls, .timers, .clipboard, .system, .quickTools: .tools
-        case .dispatch, .spend, .agentTools, .localServices: .agents
+        case .dispatch, .spend, .agentTools, .localServices, .phone: .agents
         case .edgeGlow, .voice, .mascots: .notch
         }
     }
@@ -34,7 +34,7 @@ nonisolated extension ExtensionID {
         case .dispatch: "ext-dispatch"
         case .spend: "ext-usage"
         case .edgeGlow: "ext-edge-glow"
-        case .shelf, .agentTools, .localServices, .voice, .mascots, .search, .controls, .timers, .clipboard, .system, .quickTools: nil
+        case .shelf, .agentTools, .localServices, .phone, .voice, .mascots, .search, .controls, .timers, .clipboard, .system, .quickTools: nil
         }
     }
 }
@@ -153,6 +153,18 @@ struct ExtensionPicture: View {
                         HStack(spacing: 9) {
                             Image(systemName: symbol).frame(width: 18 * panelScale)
                             bar(share)
+                        }
+                    }
+                }
+            }
+        case .phone:
+            notch(width: 230) {
+                VStack(alignment: .leading, spacing: 9) {
+                    row("iphone", Text(verbatim: "web-app"))
+                    HStack(spacing: 8) {
+                        ForEach([PermissionRequestDecision.allowOnceLabel, PermissionRequestDecision.denyLabel], id: \.self) { label in
+                            Text(label).padding(.horizontal, 14).padding(.vertical, 5)
+                                .background(Capsule().fill(Self.palette.slateDeep))
                         }
                     }
                 }

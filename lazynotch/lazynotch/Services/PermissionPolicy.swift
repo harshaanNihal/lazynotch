@@ -445,6 +445,7 @@ nonisolated enum ApprovalActor: String, Codable, Sendable, Equatable {
     case user
     case approveAll = "approve_all"
     case collapsed
+    case phone
 }
 
 nonisolated struct ApprovalRecord: Codable, Sendable, Equatable {

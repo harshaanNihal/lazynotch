@@ -287,6 +287,8 @@ struct ApprovalLogRow: View {
             String(localized: "via Approve all read-only")
         case .collapsed:
             String(localized: "on collapse")
+        case .phone:
+            String(localized: "from your phone")
         }
     }
 }

@@ -94,6 +94,7 @@ final class LazyNotchStateMachine {
             guard let self else { return }
             WaitReminder.shared.sync(waiting: sessionStore.sortedSessions)
             QuietWatch.shared.sync(sessions: sessionStore.sortedSessions)
+            Extensions.agentsChanged()
         }
     }
 
