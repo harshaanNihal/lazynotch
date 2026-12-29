@@ -7,7 +7,7 @@ Short answers to common questions, each with a link to the full one.
 
 ## Is it free? {#free}
 
-Yes. lazyNotch is open source under GPL-3.0. It has no account and no analytics.
+Yes. lazyNotch is open source under GPL-3.0. It has no account, and the app has no analytics. This website counts visits without cookies.
 
 ## Does my code or my prompts leave my Mac? {#privacy}
 

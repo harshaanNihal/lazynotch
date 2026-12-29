@@ -24,6 +24,8 @@ export default defineConfig({
         PageSidebar: './src/components/PageSidebar.astro',
         PageTitle: './src/components/PageTitle.astro',
       },
+      // Visit counting for the website, without cookies (site/analytics.js). The app has none.
+      head: [{ tag: 'script', attrs: { src: '/lazynotch/analytics.js', defer: true } }],
       customCss: ['../site/base.css', '../site/notch.css', './src/styles/docs.css'],
       markdown: { headingLinks: false },
       // Copy gives the block as shown, comment lines included.
