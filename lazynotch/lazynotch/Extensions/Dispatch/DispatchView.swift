@@ -6,11 +6,12 @@ import UniformTypeIdentifiers
 /// Starts Claude in the folder, under the profile, in a Herdr tab, a tmux window or no terminal, and hands it the task.
 struct DispatchControls: View {
     /// On cards the page splits: the status and Start under the task, the choices on the side.
-    enum Part { case all, action, choices }
+    enum Part { case all, action, choices, past }
 
     var part = Part.all
     @Bindable private var store = DispatchStore.shared
     @State private var isWorktreeHovered = false
+    @Environment(\.cardPage) private var cardPage
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
@@ -18,7 +19,18 @@ struct DispatchControls: View {
         case .all: classic
         case .action: cardAction.onAppear(perform: store.refreshOptions)
         case .choices: cardChoices
+        case .past: past
         }
+    }
+
+    /// Nothing at all until there is a session to show.
+    private var past: some View {
+        VStack(spacing: 0) {
+            if !store.pastSessions.isEmpty {
+                if cardPage == nil { PastSessionsView(store: store) } else { PastSessionsView(store: store).modifier(HomeCard(radius: 18, padding: 13)) }
+            }
+        }
+        .task(id: store.accounts.map(\.key)) { await store.loadPastSessions() }
     }
 
     private var classic: some View {
@@ -106,13 +118,17 @@ struct DispatchControls: View {
 
     private var cardChoices: some View {
         VStack(alignment: .leading, spacing: 3 * panelScale) {
-            FolderChip(store: store, chooseFolder: chooseFolder)
-            if !store.accounts.isEmpty {
-                ProfileChip(store: store)
+            // Under the task at the Normal size, two to a row keeps them in the first window.
+            let columns = ThemeStore.shared.resolved.size.sideWidth == nil ? 2 : 1
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6 * panelScale, alignment: .topLeading), count: columns), alignment: .leading, spacing: 3 * panelScale) {
+                FolderChip(store: store, chooseFolder: chooseFolder)
+                if !store.accounts.isEmpty {
+                    ProfileChip(store: store)
+                }
+                ModelChip(store: store)
+                if DispatchBackend.installed.count > 1 { BackendChip() }
+                worktreeRow
             }
-            ModelChip(store: store)
-            BackendChip()
-            worktreeRow
             if let note = worktreeNote {
                 Text(note)
                     .panelFont(size: 11)
@@ -197,14 +213,7 @@ struct DispatchControls: View {
     }
 
     private func chooseFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        // The notch panel floats above modal panels, so raise this one over it.
-        panel.level = .mainMenu + 4
-        NSApp.activate()
-        if panel.runModal() == .OK { store.directory = panel.url }
+        if let url = FolderList.askForFolder() { store.directory = url }
     }
 }
 
@@ -510,34 +519,72 @@ private struct FolderChip: View {
     }
 
     private var list: some View {
+        FolderList(store: store) { session in
+            store.choose(session: session)
+            isOpen = false
+        } pick: { url in
+            isOpen = false
+            store.directory = url
+        } chooseFolder: {
+            isOpen = false
+            chooseFolder()
+        }
+    }
+}
+
+/// Folders with a Claude agent in them, then recent ones, then the file picker.
+struct FolderList: View {
+    let store: DispatchStore
+    let pickSession: (SessionData) -> Void
+    let pick: (URL) -> Void
+    let chooseFolder: () -> Void
+    @Environment(\.panelScale) private var panelScale
+
+    /// For a page that only wants the folder; nil when the file picker was cancelled.
+    init(pick: @escaping (URL?) -> Void) {
+        self.init(store: .shared, pickSession: { pick(URL(fileURLWithPath: $0.cwd, isDirectory: true)) }, pick: pick, chooseFolder: { pick(Self.askForFolder()) })
+    }
+
+    init(store: DispatchStore, pickSession: @escaping (SessionData) -> Void, pick: @escaping (URL) -> Void, chooseFolder: @escaping () -> Void) {
+        self.store = store
+        self.pickSession = pickSession
+        self.pick = pick
+        self.chooseFolder = chooseFolder
+    }
+
+    static func askForFolder() -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        // The notch panel floats above modal panels, so raise this one over it.
+        panel.level = .mainMenu + 4
+        NSApp.activate()
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    var body: some View {
         let sessions = SessionStore.shared.stableSessions.filter { $0.provider == .claude }
         let liveFolders = Set(sessions.map(\.cwd))
         let recent = store.directories.filter { !liveFolders.contains($0.path) }
         return VStack(alignment: .leading, spacing: 2 * panelScale) {
             ForEach(sessions, id: \.id) { session in
                 FolderRow(path: SetupState.abbreviatingHome(URL(fileURLWithPath: session.cwd)), mood: PetMood(task: session.task, isProcessing: session.isProcessing)) {
-                    store.choose(session: session)
-                    isOpen = false
+                    pickSession(session)
                 }
             }
             ForEach(recent, id: \.path) { url in
-                FolderRow(path: SetupState.abbreviatingHome(url), mood: nil) {
-                    store.directory = url
-                    isOpen = false
-                }
+                FolderRow(path: SetupState.abbreviatingHome(url), mood: nil) { pick(url) }
             }
             if !sessions.isEmpty || !recent.isEmpty { Color.clear.frame(height: 6 * panelScale) }
-            FolderRow(path: String(localized: "Choose folder…"), isPath: false, mood: nil) {
-                isOpen = false
-                chooseFolder()
-            }
+            FolderRow(path: String(localized: "Choose folder…"), isPath: false, mood: nil, action: chooseFolder)
         }
         .padding(6 * panelScale)
         .frame(minWidth: 200 * panelScale)
+        .onAppear(perform: store.refreshOptions)
     }
 }
 
-private struct FolderRow: View {
+struct FolderRow: View {
     let path: String
     /// False for the "Choose folder…" row, which is words.
     var isPath = true

@@ -239,15 +239,15 @@ nonisolated enum TerminalBackends {
         label: String,
         claudePath: String,
         options: [String] = [],
-        task: String
+        task: String?
     ) -> [String] {
         var args = ["new-window", "-d", "-c", directory.path]
         if let configDir {
             args += ["-e", "CLAUDE_CONFIG_DIR=\(configDir)"]
         }
         args += ["-n", tmuxSafeArgument(label), claudePath]
-        if !options.isEmpty { args += options.map(tmuxSafeArgument) + ["--"] }
-        args.append(task)
+        args += options.map(tmuxSafeArgument)
+        if let task { args += (options.isEmpty ? [] : ["--"]) + [task] }
         return args
     }
 
@@ -683,7 +683,7 @@ final class TmuxService {
             label: label,
             claudePath: claudePath,
             options: options.claudeArguments,
-            task: safeTask
+            task: options.resume == nil ? safeTask : nil
         )
         return .success(TmuxDispatchPlan(executablePath: tmuxPath, arguments: args))
     }

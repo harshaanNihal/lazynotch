@@ -3,6 +3,8 @@ import Foundation
 nonisolated struct ClaudeAskRequest: Equatable, Sendable {
     let systemPrompt: String
     let userMessage: String
+    /// The folder Claude may read to answer, and nothing outside it.
+    var folder: URL?
 }
 
 nonisolated enum ClaudeAskError: LocalizedError, Equatable {
@@ -36,6 +38,11 @@ nonisolated struct ClaudeAskInvocation: Equatable, Sendable {
 nonisolated enum ClaudeAskRunner {
     static let timeout: TimeInterval = 90
     static let model = "haiku"
+    /// A question about a folder takes several searches, so it gets a stronger model and longer.
+    static let folderModel = "sonnet"
+    static let folderTimeout: TimeInterval = 300
+    /// All it may use there: no editing, no commands, no internet.
+    static let folderTools = "Read,Grep,Glob"
     static let searchPath = "/usr/bin:/bin:/usr/sbin:/sbin"
     static let failureMessageLimit = 300
     static let terminationGrace: TimeInterval = 5
@@ -57,13 +64,16 @@ nonisolated enum ClaudeAskRunner {
         temporaryDirectory.appendingPathComponent("lazynotch-ask", isDirectory: true)
     }
 
-    static func arguments(systemPrompt: String) -> [String] {
+    static func arguments(systemPrompt: String, readsFolder: Bool = false) -> [String] {
         [
             "-p",
-            "--model", model,
-            // No setting sources means no user hooks, lazynotch's own included, fire for these calls.
+            "--model", readsFolder ? folderModel : model,
+            // No setting sources means no hooks fire for these calls, lazynotch's own included, and nothing in the
+            // folder's own settings can allow more.
             "--setting-sources", "",
-            "--tools", "",
+            "--tools", readsFolder ? folderTools : "",
+            // Reading outside the folder would need asking, and here nobody is asked: it is refused.
+            "--permission-mode", "dontAsk",
             "--strict-mcp-config",
             "--disable-slash-commands",
             "--no-session-persistence",
@@ -113,6 +123,7 @@ nonisolated enum ClaudeAskRunner {
     static func invocation(
         executablePath: String,
         systemPrompt: String,
+        readsFolder: Bool = false,
         home: String,
         userName: String,
         configDirectory: URL,
@@ -120,7 +131,7 @@ nonisolated enum ClaudeAskRunner {
     ) -> ClaudeAskInvocation {
         ClaudeAskInvocation(
             executablePath: executablePath,
-            arguments: arguments(systemPrompt: systemPrompt),
+            arguments: arguments(systemPrompt: systemPrompt, readsFolder: readsFolder),
             environment: environment(
                 home: home,
                 userName: userName,

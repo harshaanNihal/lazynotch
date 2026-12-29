@@ -81,6 +81,14 @@ All Claude failure messages except the missing-account message include a **Try a
 - **Review changes.** Click **Changes** or hold <kbd>Opt</kbd> for a word-by-word diff (removals struck through, additions in medium weight).
 - **Custom chips.** Click **Edit chips…** to edit `rewrite-actions.json`, or click **Save as chip** on any typed request bubble.
 
+### Ask about a folder {#folder}
+
+1. With no text loaded, click **Ask about a folder…** and pick one.
+2. Type your question and press <kbd>Return</kbd>. Ask follow-ups the same way.
+3. Click **Clear** to go back to text.
+
+Claude can read and search that folder, and nothing outside it. It can't change files, run commands or use the internet. Your whole home folder can't be picked, because it holds keys and mail.
+
 ### Prompt commands
 
 | Command | What it does |
@@ -108,7 +116,7 @@ All Claude failure messages except the missing-account message include a **Try a
 - **Automatic clipboard load:** Switching directly to Rewrite loads the clipboard only when not in agent mode, Source, chat, and composer are empty, and no run is active. Reopening the panel when Rewrite is already active does not read the clipboard. Your global shortcut loads the clipboard unless a conversation or run is active. Pasting text with a newline or over 200 characters into an empty idle composer (when Source and chat are empty and text does not start with `>`) moves it into Source automatically.
 - **Follow-ups &amp; diffs:** Follow-up messages carry Source and all prior turns. Word diff compares against Source on the first turn or the previous reply on follow-ups, and is disabled if either text exceeds 3,000 tokens.
 - **Custom chips file:** Lives at `~/Library/Application Support/lazyNotch/rewrite-actions.json` (creates a starter file if missing, or reveals it in Finder if no app handles `.json`). Titles saved via **Save as chip** longer than 24 characters are clipped with `…` (<kbd>Return</kbd> saves, <kbd>Esc</kbd> cancels).
-- **Caps &amp; CLI execution:** Source text and clipboard entries cap at 20,000 characters; clipboard history holds at most 9 unique non-whitespace entries in memory (copying an existing entry moves it to the top). Each Claude run executes `claude -p --model haiku` inside an empty temporary directory with tools, slash commands, MCP servers, and session persistence disabled, timing out after 90 seconds (5-second grace period before force-kill).
+- **Caps &amp; CLI execution:** Source text and clipboard entries cap at 20,000 characters; clipboard history holds at most 9 unique non-whitespace entries in memory (copying an existing entry moves it to the top). Each Claude run executes `claude -p --model haiku` inside an empty temporary directory with tools, slash commands, MCP servers, and session persistence disabled, timing out after 90 seconds (5-second grace period before force-kill). A question about a folder runs in that folder with `--model sonnet --tools Read,Grep,Glob --permission-mode dontAsk` and may take 5 minutes. The folder’s own Claude settings and hooks are not used.
 
 </details>
 
@@ -128,7 +136,7 @@ Two settings elsewhere affect Rewrite: **Show key hints on permission requests**
 Rewrite needs no macOS permission of its own; `> task` uses [Day](/lazynotch/docs/extensions/day.html)’s Reminders access. <span class="perm">Requires permission (via Day): Reminders</span>
 
 :::tip[Privacy]
-Clipboard history stays in memory on your Mac, skips password-manager secrets, and is never written to disk. Running a rewrite sends Source text and your prompt to Anthropic through your local `claude` CLI, using the first lazyNotch-enabled Claude account not marked **Never touch**. Only proxy/CA variables and `ANTHROPIC_*` / `CLAUDE_CODE_USE_*` environment variables are passed to the CLI.
+Clipboard history stays in memory on your Mac, skips password-manager secrets, and is never written to disk. Running a rewrite sends Source text and your prompt to Anthropic. A question about a folder also sends what Claude reads there. Both go through your local `claude` CLI, using the first lazyNotch-enabled Claude account not marked **Never touch**. Only proxy/CA variables and `ANTHROPIC_*` / `CLAUDE_CODE_USE_*` environment variables are passed to the CLI.
 :::
 
 ## When it’s off {#when-its-off}

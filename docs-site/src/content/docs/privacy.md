@@ -31,6 +31,7 @@ lazyNotch has no analytics and no crash reporting. It makes no update check unle
 | Websites a plugin names | You added that plugin and it is on (none come with lazyNotch) | Only the sites listed when you added it. It can send what you type into it. |
 | Antigravity’s transcripts | [Spend](/lazynotch/docs/extensions/spend.html) is on and Antigravity is connected (both default off) | Stays on this Mac. Only the model, the time and the token counts are kept. |
 | Session logs of Claude Code, Codex and Devin | [Spend](/lazynotch/docs/extensions/spend.html) is on (default off) | Stays on this Mac. Read to add up tokens and cost. |
+| The end of your newest Claude session files | [Dispatch](/lazynotch/docs/extensions/dispatch.html) is on (default off) and its page is open | Stays on this Mac. Read for the title and folder of earlier sessions. |
 | Session files of agents without hooks | **Agent activity** is on (default off) | Stays on this Mac. Read for their last prompt and reply. |
 | Calendar and Reminders | [Day](/lazynotch/docs/extensions/day.html) is on (default off) | Stays on this Mac. macOS asks for access from the buttons on the Day page. |
 | The playing track | [Music](/lazynotch/docs/extensions/music.html) is on (default off) | Stays on this Mac. macOS asks for Automation permission the first time lazyNotch queries a running Music or Spotify app. |
@@ -61,7 +62,7 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | `api.anthropic.com`, profile | **Show Claude account** is on (default off) | Once per login, to show who is signed in. |
 | `chatgpt.com` | **Codex live quota** is on (default off on a new install, on after an upgrade that already had preferences) | Your Codex login asks the ChatGPT usage endpoint. |
 | `api.devin.ai` | You connect **Devin Cloud** with an API key (default off) | Your key, which lazyNotch keeps in your Keychain, and which sessions to list. It gets back their titles, pull requests, messages and spend. |
-| Anthropic, through your `claude` CLI | You run a rewrite | The text you rewrite. |
+| Anthropic, through your `claude` CLI | You run a rewrite, or ask about a folder | The text you rewrite, or what Claude reads in that folder to answer. |
 | `api.anthropic.com`, Messages | **Control the Mac** is on in Voice typing (default off) and you give it a job | What you asked, and the front window’s title and text, with your own Claude API key, which lazyNotch keeps in your Keychain. Opening or closing an app sends nothing. |
 | Apple | You switch Voice typing on or change its language (and at launch, if the model is missing) | A download of the speech model, handled by macOS. No audio or text. |
 | Anthropic, through your `claude` CLI | **Tidy with Claude** is on in Voice typing (default off) and you dictate four words or more | The dictated text. |

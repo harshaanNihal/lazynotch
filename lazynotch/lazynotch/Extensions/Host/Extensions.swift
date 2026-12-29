@@ -155,6 +155,8 @@ enum Extensions {
     nonisolated static func runScript(_ command: String, _ words: [String]) -> Int32 { ScriptCommand.run(command, words) }
     /// ⌘V on an agent's task: takes a copied picture or file, and leaves copied text to the field.
     static func pasteIntoTask() -> Bool { ExtensionID.dispatch.isOn() && DispatchStore.shared.pasteAttachments() }
+    /// Dispatch's list of folders, for Rewrite's questions about one.
+    static func folderList(pick: @escaping (URL?) -> Void) -> some View { FolderList(pick: pick) }
     static func costNotes(_ report: DailyCostReport, lastScan: Date?) -> some View { CostNotes(report: report, lastScan: lastScan) }
     @ViewBuilder static var scriptQuestions: some View {
         let questions = ScriptQuestionStore.shared.questions

@@ -26,6 +26,8 @@ final class AskStore {
     var sourceText = ""
     /// The length before the source was cut to `maxSourceLength`.
     private(set) var sourceFullLength = 0
+    /// The folder questions are about, read only. Never set together with a source text.
+    private(set) var folder: URL?
     var instruction = ""
     private(set) var phase: AskPhase = .idle
     /// The chat so far. A new source or "New chat" starts it over.
@@ -118,7 +120,7 @@ final class AskStore {
     /// never in agent mode (a load would flip Dispatch back to Rewrite), and quiet about a clipboard with no text.
     /// The password guard still applies. Callers: an explicit tab switch only, never an open that restores the tab.
     func loadClipboardIfEmpty(from pasteboard: NSPasteboard = .general) {
-        guard !isAgentMode, sourceText.isEmpty, turns.isEmpty, !isRunning, instruction.isEmpty else { return }
+        guard !isAgentMode, folder == nil, sourceText.isEmpty, turns.isEmpty, !isRunning, instruction.isEmpty else { return }
         loadClipboard(from: pasteboard, announcesMissingText: false)
     }
 
@@ -147,7 +149,7 @@ final class AskStore {
     /// becomes the source and leaves the field empty. Returns whether it did.
     @discardableResult
     func absorbPastedSource() -> Bool {
-        guard sourceText.isEmpty, turns.isEmpty, !isRunning,
+        guard folder == nil, sourceText.isEmpty, turns.isEmpty, !isRunning,
               instruction.contains("\n") || instruction.count > Self.pastedSourceThreshold,
               !instruction.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(">") else { return false }
         let text = instruction
@@ -165,8 +167,27 @@ final class AskStore {
         let truncated = String(text.prefix(Self.maxSourceLength))
         guard truncated != sourceText else { return }
         resetChat()
+        folder = nil
         sourceText = truncated
         sourceFullLength = text.count
+    }
+
+    /// Asks about `url` from now on; nil goes back to text. The whole home folder is refused: it holds keys and mail.
+    func setFolder(_ url: URL?) {
+        if let url, !Self.canAsk(about: url) {
+            commandNote = String(localized: "Pick a folder inside your home folder, not all of it.")
+            return
+        }
+        resetChat()
+        sourceText = ""
+        commandNote = nil
+        folder = url
+        requestFocus()
+    }
+
+    nonisolated static func canAsk(about url: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> Bool {
+        let folder = url.resolvingSymlinksInPath().pathComponents
+        return !home.resolvingSymlinksInPath().pathComponents.starts(with: folder)
     }
 
     /// Cmd+1…9: loads that clipboard history entry, but only while the Rewrite page is on screen.
@@ -240,11 +261,16 @@ final class AskStore {
             AccessibilityNotification.Announcement(note).post()
             return
         }
-        let request: ClaudeAskRequest = turns.isEmpty
-            ? .custom(instruction: trimmed, source: sourceText)
-            : .followUp(instruction: trimmed, source: sourceText, turns: turns)
+        let request: ClaudeAskRequest = if let folder {
+            .aboutFolder(folder, question: trimmed, turns: turns)
+        } else if turns.isEmpty {
+            .custom(instruction: trimmed, source: sourceText)
+        } else {
+            .followUp(instruction: trimmed, source: sourceText, turns: turns)
+        }
         instruction = ""
-        start(request, asking: trimmed, typed: true)
+        // A question about a folder is no use as a chip, which works on text.
+        start(request, asking: trimmed, typed: folder == nil)
     }
 
     /// Adds a chip to `rewrite-actions.json`. Returns false when the file can't be updated, and leaves it as it was.

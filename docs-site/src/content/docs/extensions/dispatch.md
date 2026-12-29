@@ -83,6 +83,16 @@ The headline reads **Dispatch an agent** (with a **Text** / **Agent** switch on 
 
 Claude Code starts a background agent only in a folder it already trusts. In a new folder, run `claude` there once and accept its question.
 
+### Go on with an earlier session {#earlier}
+
+**Earlier sessions** lists the Claude sessions that have ended, newest first, from the accounts lazyNotch is on for.
+
+1. Click a session. It opens in a new Herdr tab or tmux window, or in a terminal window with **No terminal**.
+2. Click the pin on a session to keep it at the top, however old it gets.
+3. Click **All folders** to see one folder only.
+
+A session that is still open isn't listed, because it can't run twice. Sessions that scripts started and sessions whose folder is gone are left out too.
+
 ### Keyboard shortcuts
 
 | Key | What it does |
@@ -117,7 +127,7 @@ Open **Settings › Extensions** and choose **Dispatch settings**, which shows w
 Dispatch requests only standard macOS file-picker access when you browse with **Choose folder…**.
 
 :::tip[Privacy]
-Dispatch runs local `herdr`, `tmux`, `git`, and `claude` commands and makes no network requests of its own. A pasted picture is saved in `~/Library/Application Support/lazyNotch/Attachments`, in a folder only you can read. It is removed after 7 days, or when you switch Dispatch off.
+Dispatch runs local `herdr`, `tmux`, `git`, and `claude` commands and makes no network requests of its own. While the page is open, it reads the end of your newest Claude session files for their title and folder. That stays on this Mac. A pasted picture is saved in `~/Library/Application Support/lazyNotch/Attachments`, in a folder only you can read. It is removed after 7 days, or when you switch Dispatch off.
 :::
 
 <details class="more">
@@ -132,6 +142,7 @@ Turning Dispatch on starts tmux polling, only while tmux is the tool in use, on 
 - Stops tmux polling (when started by Dispatch).
 - Removes the **Dispatch** tab, or removes the **Agent** switch from **Rewrite**.
 - Disables `> agent` in Rewrite and <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span> dispatch in **Day › Notes**.
+- Stops reading session files. Pins stay saved in preferences.
 - Removes the pictures you pasted. Files you attached are never touched.
 - Up to 8 recent dispatched folders stay saved in preferences.
 

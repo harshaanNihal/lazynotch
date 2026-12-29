@@ -37,32 +37,37 @@ struct AskView: View {
 
     private var hasSide: Bool {
         // Stacked under a full-height conversation the list would nest two scroll views, and classic hides it then too.
-        isAgentLine || (showRewrite && !ClipboardHistory.shared.entries.isEmpty
+        isAgentLine || (showRewrite && store.folder == nil && !ClipboardHistory.shared.entries.isEmpty
             && !(hasThread && ThemeStore.shared.resolved.size.sideWidth == nil))
     }
 
     @ViewBuilder
     private var page: some View {
         if cardPage != nil {
-            CardSplit(fills: hasThread && !isAgentLine, hasSide: hasSide) {
-                VStack(alignment: .leading, spacing: 8 * panelScale) {
-                    masthead
-                    composer
-                    if showRewrite && !isAgentLine {
-                        AskSourceCard(store: store)
-                        AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
-                        if hasThread {
-                            AskThread(store: store, onSaveChip: saveChip)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: ThemeStore.shared.resolved.material.gap * panelScale) {
+                CardSplit(fills: hasThread && !isAgentLine, hasSide: hasSide) {
+                    VStack(alignment: .leading, spacing: 8 * panelScale) {
+                        masthead
+                        composer
+                        if showRewrite && !isAgentLine {
+                            AskSourceCard(store: store)
+                            if store.folder == nil {
+                                AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
+                            }
+                            if hasThread {
+                                AskThread(store: store, onSaveChip: saveChip)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            }
                         }
                     }
+                } side: {
+                    if isAgentLine {
+                        DispatchControls(part: .choices)
+                    } else {
+                        AskClipboardHistoryList(store: store, scrolls: hasThread)
+                    }
                 }
-            } side: {
-                if isAgentLine {
-                    DispatchControls(part: .choices)
-                } else {
-                    AskClipboardHistoryList(store: store, scrolls: hasThread)
-                }
+                if isAgentLine { DispatchControls(part: .past) }
             }
             // The card arrangement is rebuilt when the side comes or goes, which drops focus.
             .onChange(of: hasSide) { focusInstruction() }
@@ -79,9 +84,14 @@ struct AskView: View {
             // Rewrite off (or switched to > agent) hides the clipboard workspace so one task owns the panel.
             if showRewrite && !isAgentLine {
                 AskSourceCard(store: store)
-                AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
+                if store.folder == nil {
+                    AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
+                }
                 AskResultArea(store: store, onSaveChip: saveChip)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else if isAgentLine {
+                ScrollView { DispatchControls(part: .past).padding(.top, 8 * panelScale) }
+                    .scrollBounceBehavior(.basedOnSize)
             } else {
                 Spacer(minLength: 0)
             }
@@ -142,7 +152,8 @@ struct AskView: View {
     private var masthead: some View {
         HStack(alignment: .lastTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
-                let title = isAgentLine ? String(localized: "Dispatch an agent") : String(localized: "Rewrite the clipboard")
+                let title = isAgentLine ? String(localized: "Dispatch an agent")
+                    : store.folder == nil ? String(localized: "Rewrite the clipboard") : String(localized: "Ask about a folder")
                 if cardPage == nil {
                     PanelHeadline(title)
                 } else {
@@ -220,6 +231,7 @@ struct AskView: View {
 
     private var placeholder: String {
         if isAgentLine { return String(localized: "What should the new agent do?") }
+        if store.folder != nil { return String(localized: "What do you want to know?") }
         return store.turns.isEmpty ? String(localized: "Ask, or say how to change the text…") : String(localized: "Ask a follow-up or ask for changes…")
     }
 
@@ -290,7 +302,7 @@ private struct PromptWell: ViewModifier {
     func body(content: Content) -> some View {
         if onCard {
             content
-                .frame(maxWidth: .infinity, minHeight: isRoomy ? 92 * panelScale : nil, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: isRoomy ? (ThemeStore.shared.resolved.size.sideWidth == nil ? 56 : 92) * panelScale : nil, alignment: .topLeading)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: focus)
                 .cardSink(radius: 12 * panelScale)
@@ -325,7 +337,30 @@ private struct AskSourceCard: View {
     }
 
     var body: some View {
-        if store.sourceText.isEmpty {
+        if let folder = store.folder {
+            HStack(spacing: 6 * panelScale) {
+                Image(systemName: "folder")
+                    .panelIcon(size: 11, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .accessibilityHidden(true)
+                Text(folder.lastPathComponent)
+                    .panelFont(size: 12, weight: .semibold)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(SetupState.abbreviatingHome(folder))
+                Text("Read only")
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .fixedSize()
+                    .help(String(localized: "Claude can read and search this folder. It can't change files, run commands or use the internet."))
+                Spacer(minLength: 0)
+                PanelTextAction(title: "Clear", role: .quiet, size: .small) { store.setFolder(nil) }
+                    .help(String(localized: "Back to text"))
+            }
+            .padding(.bottom, 4 * panelScale)
+        } else if store.sourceText.isEmpty {
+            AskFolderButton(store: store)
             HStack(spacing: 12 * panelScale) {
                 PanelTextAction(title: "Paste clipboard", icon: "doc.on.clipboard", role: .alive, action: store.loadClipboard)
                 Text("to use the chips")
@@ -358,6 +393,22 @@ private struct AskSourceCard: View {
             }
             .padding(.bottom, 4 * panelScale)
         }
+    }
+}
+
+/// Opens the list of folders to ask about: where agents are, then recent ones.
+private struct AskFolderButton: View {
+    let store: AskStore
+    @State private var isOpen = false
+
+    var body: some View {
+        PanelTextAction(title: "Ask about a folder…", icon: "folder", role: .quiet) { isOpen.toggle() }
+            .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+                Extensions.folderList { url in
+                    isOpen = false
+                    if let url { store.setFolder(url) }
+                }
+            }
     }
 }
 
@@ -525,7 +576,7 @@ private struct AskResultArea: View {
 
     var body: some View {
         if store.turns.isEmpty, store.pendingRequest == nil, !isFailed {
-            AskClipboardHistoryList(store: store)
+            if store.folder == nil { AskClipboardHistoryList(store: store) }
         } else {
             AskThread(store: store, onSaveChip: onSaveChip)
         }
@@ -554,7 +605,7 @@ private struct AskThread: View {
 
     /// What the latest reply is compared with: the source for the first reply, the reply before it after that.
     private var comparisonBase: String? {
-        guard let last = store.turns.indices.last else { return nil }
+        guard store.folder == nil, let last = store.turns.indices.last else { return nil }
         let base = last == 0 ? store.sourceText : store.turns[last - 1].reply
         return base.isEmpty || base == store.turns[last].reply ? nil : base
     }

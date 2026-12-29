@@ -174,7 +174,7 @@ final class AgentStartTests: XCTestCase {
         try "#!/bin/sh\necho \"$PWD|$CLAUDE_CONFIG_DIR|$*\"\n".write(to: fake, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fake.path)
         let script = root.appendingPathComponent("open.command")
-        try BackgroundAgents.attachScript(claudePath: fake.path, id: "a8777ae2", directory: odd.path, configDir: "/tmp/it's")
+        try BackgroundAgents.terminalScript(claudePath: fake.path, arguments: ["attach", "a8777ae2"], directory: odd.path, configDir: "/tmp/it's")
             .write(to: script, atomically: true, encoding: .utf8)
         let result = try XCTUnwrap(runProcessWithStatus(executablePath: "/bin/zsh", arguments: ["-f", script.path]))
         let words = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .newlines).split(separator: "|").map(String.init)

@@ -287,6 +287,11 @@ final class CardLayoutRenderTests: XCTestCase {
                         UserDefaults.standard.setVolatileDomain(arguments.merging([PlannerSection.storageKey: String(page.dropFirst(4))]) { $1 }, forName: UserDefaults.argumentDomain)
                         route = "day"
                     }
+                    if page.hasPrefix("rewrite-") {
+                        AskStore.shared.clearSource()
+                        AskStore.shared.setFolder(page == "rewrite-folder" ? URL(fileURLWithPath: "/tmp/web-app", isDirectory: true) : nil)
+                        route = "rewrite"
+                    }
                     if page == "session", let first = store.sortedSessions.first { store.selectSession(first.sessionKey) }
                     NotificationCenter.default.post(name: .notchDeckOpenPage, object: route)
                     try await Task.sleep(for: .milliseconds(700))

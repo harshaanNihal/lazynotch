@@ -6,11 +6,11 @@ nonisolated extension ClaudeAskRunner {
         _ request: ClaudeAskRequest,
         onPartial: @escaping @Sendable (String) -> Void = { _ in }
     ) async throws -> String {
-        let invocation = try liveInvocation(systemPrompt: request.systemPrompt)
-        return try await run(invocation, input: request.userMessage, timeout: timeout, onPartial: onPartial)
+        let invocation = try liveInvocation(request)
+        return try await run(invocation, input: request.userMessage, timeout: request.folder == nil ? timeout : folderTimeout, onPartial: onPartial)
     }
 
-    private static func liveInvocation(systemPrompt: String) throws -> ClaudeAskInvocation {
+    private static func liveInvocation(_ request: ClaudeAskRequest) throws -> ClaudeAskInvocation {
         guard let configDirectory = configDirectory(
             accountsWithLazyNotch: ClaudeAccountStore.accountDirectoriesWithLazyNotch(),
             excludedKeys: ClaudeAccountStore.excludedKeys()
@@ -20,16 +20,17 @@ nonisolated extension ClaudeAskRunner {
         guard let executablePath = ClaudeCLIResolver.resolveExecutablePath() else {
             throw ClaudeAskError.cliNotFound
         }
-        // An empty directory of its own keeps any project CLAUDE.md out of the prompt.
-        let workingDirectory = workingDirectory(in: FileManager.default.temporaryDirectory)
+        // Without a folder, an empty directory of its own keeps any project CLAUDE.md out of the prompt.
+        let workingDirectory = request.folder ?? workingDirectory(in: FileManager.default.temporaryDirectory)
         do {
-            try FileManager.default.createDirectory(at: workingDirectory, withIntermediateDirectories: true)
+            if request.folder == nil { try FileManager.default.createDirectory(at: workingDirectory, withIntermediateDirectories: true) }
         } catch {
             throw ClaudeAskError.launchFailed(error.localizedDescription)
         }
         return invocation(
             executablePath: executablePath,
-            systemPrompt: systemPrompt,
+            systemPrompt: request.systemPrompt,
+            readsFolder: request.folder != nil,
             home: FileManager.default.homeDirectoryForCurrentUser.path,
             userName: userName(),
             configDirectory: configDirectory,

@@ -100,6 +100,31 @@ nonisolated enum DispatchBackend: String, Sendable, CaseIterable {
         }
     }
 
+    var resumedNote: String {
+        switch self {
+        case .herdr: String(localized: "Opened in a new Herdr tab.")
+        case .tmux: String(localized: "Opened in a new tmux window.")
+        case .background: String(localized: "Opened in a terminal window.")
+        }
+    }
+
+    /// Goes on with an ended session. Without Herdr or tmux it opens in the Mac's terminal app: someone has to type in it.
+    func resume(_ session: PastSession, account: ClaudeAccount) async throws {
+        guard !ClaudeAccountStore.excludedKeys().contains(account.key) else { throw BackgroundAgentError.excludedAccount }
+        let isOpen = BackgroundAgents.openSessions(configDirectory: session.configDirectory).first { $0.id == session.id }
+        // One without a terminal can be opened in one; one that has a terminal can't be opened again.
+        if let isOpen, !isOpen.isBackground { throw BackgroundAgentError.alreadyOpen }
+        if self == .background || isOpen != nil {
+            let id = isOpen == nil ? nil : BackgroundAgents.attachId(forSession: session.id)
+            guard await BackgroundAgents.openInTerminal(
+                arguments: id.map { ["attach", $0] } ?? ["--resume", session.id],
+                directory: session.directory.path, configDir: BackgroundAgents.configDir(session.configDirectory)
+            ) else { throw BackgroundAgentError.terminalNotOpened }
+            return
+        }
+        try await launch(task: session.title, directory: session.directory, account: account, options: AgentStartOptions(resume: session.id)) { _ in }
+    }
+
     func checkReady() throws {
         switch self {
         case .herdr: guard HerdrService.executablePath != nil else { throw DispatchError.herdrMissing }
@@ -289,6 +314,68 @@ final class DispatchStore {
         ) { return reason }
         launch(line, files: [], clearsDraft: false)
         return nil
+    }
+
+    // MARK: Earlier sessions
+
+    private static let pinnedKey = "dispatchPinnedSessions"
+    /// Read when the page shows, never while it is closed.
+    private(set) var pastSessions: [PastSession] = []
+    private(set) var pinnedSessions = Set(UserDefaults.standard.stringArray(forKey: pinnedKey) ?? [])
+    private(set) var isResuming = false
+    private(set) var resumeNote: (text: String, isError: Bool)?
+    /// Shows the sessions of one folder only.
+    var pastFolder: URL?
+
+    func loadPastSessions() async {
+        #if DEBUG
+        // Sample sessions for the docs pictures; this Mac's own are never read there.
+        if CaptureMode.isOn {
+            pastSessions = [
+                ("Fix the checkout total", "web-app", 0.4), ("Why the login test is flaky", "api", 3), ("Dark mode for settings", "web-app", 26),
+                ("Write the release notes", "docs", 50), ("Speed up the image import", "api", 75), ("Move the config to TOML", "tools", 120),
+            ].enumerated().map { index, sample in
+                PastSession(
+                    id: "sample-\(index)", title: sample.0, directory: URL(fileURLWithPath: "/tmp/\(sample.1)", isDirectory: true),
+                    configDirectory: URL(fileURLWithPath: "/tmp/.claude", isDirectory: true), lastUsed: Date(timeIntervalSinceNow: -sample.2 * 3600)
+                )
+            }
+            pinnedSessions = ["sample-2"]
+            return
+        }
+        #endif
+        let directories = accounts.map(\.directory)
+        let pinned = pinnedSessions
+        let live = Set(SessionStore.shared.sortedSessions.map(\.rawSessionId))
+        let open = await Task.detached(priority: .utility) { live.union(directories.flatMap { BackgroundAgents.openSessions(configDirectory: $0).map(\.id) }) }.value
+        let loaded = await PastSessions.load(configDirectories: directories, pinned: pinned, open: open)
+        guard !Task.isCancelled else { return }
+        pastSessions = loaded
+        if let pastFolder, !loaded.contains(where: { $0.directory == pastFolder }) { self.pastFolder = nil }
+    }
+
+    func togglePin(_ session: PastSession) {
+        if pinnedSessions.remove(session.id) == nil { pinnedSessions.insert(session.id) }
+        UserDefaults.standard.set(pinnedSessions.sorted(), forKey: Self.pinnedKey)
+    }
+
+    func resume(_ session: PastSession) {
+        let key = ClaudeAccountStore.key(for: session.configDirectory)
+        guard !isResuming, let account = accounts.first(where: { $0.key == key }) else { return }
+        let backend = DispatchBackend.current ?? .background
+        isResuming = true
+        resumeNote = (String(localized: "Opening…"), false)
+        Task {
+            do {
+                try await Task.detached { try await backend.resume(session, account: account) }.value
+                resumeNote = (backend.resumedNote, false)
+                pastSessions.removeAll { $0.id == session.id }
+            } catch {
+                resumeNote = (error.localizedDescription, true)
+            }
+            isResuming = false
+            if let text = resumeNote?.text { AccessibilityNotification.Announcement(text).post() }
+        }
     }
 
     func send() {
