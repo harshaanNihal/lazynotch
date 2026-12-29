@@ -57,10 +57,14 @@ nonisolated enum PastSessions {
         guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
         let end = (try? handle.seekToEnd()) ?? 0
-        let start = end > tailBytes ? end - tailBytes : 0
-        try? handle.seek(toOffset: start)
-        var lines = ((try? handle.readToEnd()) ?? Data()).split(separator: 0x0A)
-        if start > 0, !lines.isEmpty { lines.removeFirst() }
+        var lines: [Data] = []
+        // A last line longer than the tail, such as one with a picture in it, takes a second, longer look.
+        for size in [tailBytes, tailBytes * 64] where lines.isEmpty {
+            let start = end > size ? end - size : 0
+            try? handle.seek(toOffset: start)
+            lines = ((try? handle.readToEnd()) ?? Data()).split(separator: 0x0A)
+            if start > 0, !lines.isEmpty { lines.removeFirst() }
+        }
 
         var titles: [String: String] = [:]
         var folder: String?

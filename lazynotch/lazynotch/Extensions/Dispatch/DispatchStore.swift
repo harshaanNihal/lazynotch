@@ -109,11 +109,12 @@ nonisolated enum DispatchBackend: String, Sendable, CaseIterable {
     }
 
     /// Goes on with an ended session. Without Herdr or tmux it opens in the Mac's terminal app: someone has to type in it.
-    func resume(_ session: PastSession, account: ClaudeAccount) async throws {
+    /// `isLive`: lazyNotch sees it running, which counts when Claude's own list can't be read.
+    func resume(_ session: PastSession, account: ClaudeAccount, isLive: Bool = false) async throws {
         guard !ClaudeAccountStore.excludedKeys().contains(account.key) else { throw BackgroundAgentError.excludedAccount }
         let isOpen = BackgroundAgents.openSessions(configDirectory: session.configDirectory).first { $0.id == session.id }
         // One without a terminal can be opened in one; one that has a terminal can't be opened again.
-        if let isOpen, !isOpen.isBackground { throw BackgroundAgentError.alreadyOpen }
+        guard isOpen?.isBackground ?? !isLive else { throw BackgroundAgentError.alreadyOpen }
         if self == .background || isOpen != nil {
             let id = isOpen == nil ? nil : BackgroundAgents.attachId(forSession: session.id)
             guard await BackgroundAgents.openInTerminal(
@@ -350,7 +351,8 @@ final class DispatchStore {
         #endif
         let directories = accounts.map(\.directory)
         let pinned = pinnedSessions
-        let live = Set(SessionStore.shared.sortedSessions.map(\.rawSessionId))
+        files.removeAll { !FileManager.default.fileExists(atPath: $0.path) } // pasted pictures go when Dispatch is switched off
+        let live = Self.liveIds
         let open = await Task.detached(priority: .utility) { live.union(directories.flatMap { BackgroundAgents.openSessions(configDirectory: $0).map(\.id) }) }.value
         let loaded = await PastSessions.load(configDirectories: directories, pinned: pinned, open: open)
         guard !Task.isCancelled else { return }
@@ -363,15 +365,23 @@ final class DispatchStore {
         UserDefaults.standard.set(pinnedSessions.sorted(), forKey: Self.pinnedKey)
     }
 
+    /// Sessions running now as far as lazyNotch knows: from hooks, Herdr and the process list.
+    private static var liveIds: Set<String> {
+        Set(SessionStore.shared.sortedSessions.map(\.rawSessionId))
+            .union(HerdrService.shared.unhookedAgents.compactMap(\.sessionId))
+            .union(ProcessDiscoveryService.shared.agents.compactMap(\.sessionId))
+    }
+
     func resume(_ session: PastSession) {
         let key = ClaudeAccountStore.key(for: session.configDirectory)
         guard !isResuming, let account = accounts.first(where: { $0.key == key }) else { return }
         let backend = DispatchBackend.current ?? .background
         isResuming = true
         resumeNote = (String(localized: "Opening…"), false)
+        let isLive = Self.liveIds.contains(session.id)
         Task {
             do {
-                try await Task.detached { try await backend.resume(session, account: account) }.value
+                try await Task.detached { try await backend.resume(session, account: account, isLive: isLive) }.value
                 resumeNote = (backend.resumedNote, false)
                 pastSessions.removeAll { $0.id == session.id }
             } catch {

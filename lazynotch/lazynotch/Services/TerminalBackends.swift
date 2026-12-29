@@ -241,9 +241,11 @@ nonisolated enum TerminalBackends {
         options: [String] = [],
         task: String?
     ) -> [String] {
-        var args = ["new-window", "-d", "-c", directory.path]
+        // A path can't take the extra space `tmuxSafeArgument` adds: tmux reads `\\;` at the end as a plain semicolon.
+        func path(_ path: String) -> String { path.hasSuffix(";") ? path.dropLast() + "\\;" : path }
+        var args = ["new-window", "-d", "-c", path(directory.path)]
         if let configDir {
-            args += ["-e", "CLAUDE_CONFIG_DIR=\(configDir)"]
+            args += ["-e", "CLAUDE_CONFIG_DIR=\(path(configDir))"]
         }
         args += ["-n", tmuxSafeArgument(label), claudePath]
         args += options.map(tmuxSafeArgument)

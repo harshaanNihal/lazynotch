@@ -58,6 +58,12 @@ final class PastSessionsTests: XCTestCase {
         XCTAssertEqual(found.map(\.title), [])
     }
 
+    func testALastLineLongerThanTheTailIsStillRead() async throws {
+        let id = try session([typed, prompt("words"), ["type": "user", "cwd": ".", "entrypoint": "cli", "picture": String(repeating: "x", count: 100_000)]])
+        let sessions = await PastSessions.load(configDirectories: [config], pinned: [])
+        XCTAssertEqual(sessions.map(\.id), [id])
+    }
+
     func testAPinnedSessionStaysHoweverOld() async throws {
         let old = try session([typed, prompt("old")], hoursAgo: 9000)
         for index in 0..<PastSessions.limit { try session([typed, prompt("new \(index)")], hoursAgo: Double(index)) }

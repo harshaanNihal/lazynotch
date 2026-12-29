@@ -29,6 +29,15 @@ final class AgentSleeperTests: XCTestCase {
         XCTAssertFalse(due(open(ours), idleFor: nil), "never without knowing since when")
     }
 
+    func testAPaneThatCouldBeInFrontStays() async {
+        let inFront = await AgentSleeper.mayClose(open(ours), known: nil, isTerminalInFront: true)
+        XCTAssertFalse(inFront, "lazyNotch can't tell which pane it is in")
+        let behind = await AgentSleeper.mayClose(open(ours), known: nil, isTerminalInFront: false)
+        XCTAssertTrue(behind)
+        let background = await AgentSleeper.mayClose(open(ours, background: true), known: nil, isTerminalInFront: true)
+        XCTAssertTrue(background, "it has no pane")
+    }
+
     func testClaudesListIsReadStrictly() {
         let json = Data("""
         [{"sessionId":"a","pid":12,"status":"idle","kind":"interactive"},{"sessionId":"b","pid":13,"status":"busy","state":"done","kind":"background"},

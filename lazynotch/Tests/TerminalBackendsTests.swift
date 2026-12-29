@@ -635,4 +635,11 @@ private final class HookEnvelopeBox: @unchecked Sendable {
         defer { lock.unlock() }
         return envelopes.first { $0.sessionId == sessionId }
     }
+
+    func testAFolderEndingInASemicolonStaysOneTmuxArgument() {
+        let arguments = TerminalBackends.tmuxDispatchArguments(
+            directory: URL(fileURLWithPath: "/tmp/repo;"), configDir: "/tmp/c;", label: "l", claudePath: "/bin/claude", task: nil
+        )
+        XCTAssertEqual(Array(arguments[2...5]), ["-c", "/tmp/repo\\;", "-e", "CLAUDE_CONFIG_DIR=/tmp/c\\;"])
+    }
 }

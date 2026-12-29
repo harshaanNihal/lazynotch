@@ -86,23 +86,36 @@ final class AgentSleeper {
             let ids = started.filter { $0.configDirectory == config }.map(\.id)
             for session in await due(in: config, ids: ids, after: after) {
                 let known = SessionStore.shared.sortedSessions.first { $0.rawSessionId == session.id }
-                // Something may be half typed in the pane you are looking at.
-                if let known, await FocusedPane.state(of: known) == .focused { continue }
+                guard await mayClose(session, known: known) else { continue }
                 // Asked again, because the check above takes a moment and a prompt may have arrived.
-                guard let now = await due(in: config, ids: [session.id], after: after).first, now.pid == session.pid else { continue }
+                guard let now = await due(in: config, ids: [session.id], after: after).first, now.pid == session.pid,
+                      !Task.isCancelled else { continue }
                 await Task.detached { BackgroundAgents.end(now, configDirectory: config) }.value
             }
         }
     }
 
+    /// Something may be half typed in a pane, so one that could be in front stays. Without a terminal there is no pane.
+    static func mayClose(
+        _ session: BackgroundAgents.OpenSession, known: SessionData?, isTerminalInFront: Bool = TerminalFocusDetector.isTerminalFocused()
+    ) async -> Bool {
+        if session.isBackground || !isTerminalInFront { return true }
+        guard let known else { return false }
+        return await FocusedPane.state(of: known) == .notFocused
+    }
+
     private static func due(in config: URL, ids: [String], after: TimeInterval) async -> [BackgroundAgents.OpenSession] {
-        let open = await Task.detached(priority: .utility) { BackgroundAgents.openSessions(configDirectory: config) }.value
+        let (open, written) = await Task.detached(priority: .utility) {
+            let open = BackgroundAgents.openSessions(configDirectory: config)
+            let ours = open.map(\.id).filter { id in ids.contains { id.hasPrefix($0) } }
+            return (open, ours.reduce(into: [String: Date]()) { $0[$1] = PastSessions.lastWritten($1, configDirectory: config) })
+        }.value
         let known = Dictionary(SessionStore.shared.sortedSessions.map { ($0.rawSessionId, $0) }) { first, _ in first }
         return due(
             open, started: ids, after: after, now: Date(),
             isBusy: { known[$0].map { !$0.isResting } ?? false },
             lastActivity: { id in
-                [known[id]?.lastActivity, PastSessions.lastWritten(id, configDirectory: config)].compactMap { $0 }.max()
+                [known[id]?.lastActivity, written[id]].compactMap { $0 }.max()
             }
         )
     }
