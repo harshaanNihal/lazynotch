@@ -7,7 +7,7 @@ The layout of the repository, how extensions and themes plug in, and the command
 
 <dl class="glance">
 <div><dt>Where things live</dt><dd>Extensions and themes are in this repository and compiled into the app. <a href="#where-they-live">Decision and reasoning</a></dd></div>
-<div><dt>Extending</dt><dd>Open a pull request, or use signals, the Agent tools MCP server or Local services URLs. There is no runtime plugin loading.</dd></div>
+<div><dt>Extending</dt><dd>Open a pull request, or use signals, the Agent tools MCP server or Local services URLs. Small tools are [plugins](/lazynotch/docs/develop/plugin.html).</dd></div>
 <div><dt>Builds</dt><dd>One build. Setup offers two presets, Minimal and Everything, under Customize.</dd></div>
 <div><dt>Recipes</dt><dd><a href="/lazynotch/docs/develop/extension.html">Build an extension</a>, <a href="/lazynotch/docs/develop/theme.html">Build a theme</a></dd></div>
 </dl>
@@ -108,21 +108,17 @@ Short version: everything is compiled in, and outside programs use local surface
 
 - Feature extensions stay in this repository and are compiled into the app. Each has an `ExtensionID` and an entry in `Extensions.all`. An extension that is off builds nothing and runs nothing.
 - Themes stay in this repository and are compiled in. Night and Daylight live in `Theme/Packs/`; every other pack lives in `Extensions/Themes/`. All are in `ThemePack.allPacks`.
-- There is no separate extensions or themes repository for now. The trigger to revisit is the first theme or extension that someone outside this repository wants to ship.
+- Other themes and plugins live in the [store](https://github.com/harshaanNihal/lazynotch-store), a repository of its own.
 - There are no separate minimal and full builds. Setup offers two presets, **Minimal** (every extension off) and **Everything** (every extension). Users fine-tune afterwards in **Settings › Extensions**. Opt-ins that send data, such as Show lyrics, live quota and Devin Cloud, keep their own switches.
 - Outside programs extend lazyNotch over its local surfaces rather than by loading code into the app: signals from a script, the Agent tools MCP server, and Local services URLs. All three are documented under [Extensions](/lazynotch/docs/extensions/index.html).
 
 ### Why
 
-- **The app cannot load extension code at runtime.** Swift and SwiftUI have no stable plugin ABI for views across builds. A notarized build would also need the `disable-library-validation` hardened-runtime exception to load third-party code, which would let any library run in a process that holds Keychain logins and hooks into the user’s agents. So a code extension has to be built with the app whichever repository holds it, and a second repository would only add version skew.
-- **The folder is already the package.** `ExtensionBoundaryTests` keeps the core from reaching into an extension’s types, so moving an extension into its own Swift package later is mechanical.
-- **Most themes are code, not data.** 18 of the 20 packs use code-drawn parts (`moments`, `creature`, `mascot`, `layout`, `backdrop`, `framing`, or helpers such as `FernPaperGrain.swift`). Only Lab and Minimal Mono are plain values, so a data-file format would cover two packs today.
-- **An off extension costs no memory or CPU,** so a minimal build would save only disk space. The whole app is about 37 MB.
-
-### When to revisit
-
-- **Third-party themes.** If someone wants to publish a theme without a pull request, add a data theme format: a JSON file covering palette, typography, corners, motion and glow, whose effects may only be chosen from the built-in `moments`, `creature`, `backdrop` and `framing` values. The app would read these files from `~/Library/Application Support/lazyNotch/Themes/`, and a community `lazynotch-themes` repository could hold JSON only, never code.
-- **Third-party code extensions.** Make each extension a local Swift package that is still compiled into the app. Ship a plugin loader only if Apple adds a sanctioned mechanism for one.
+- **The app can’t load native extension code at runtime.** Swift and SwiftUI have no stable plugin ABI for views across builds. A notarized build would also need the `disable-library-validation` hardened-runtime exception, which would let any library run in a process that holds Keychain logins and hooks into the user’s agents.
+- **Small tools don’t need that.** A plugin is JavaScript in a locked process of its own, and lazyNotch draws what it returns. See [Build a plugin](/lazynotch/docs/develop/plugin.html).
+- **Themes are data.** Six come with the app. The others are in the [store](https://github.com/harshaanNihal/lazynotch-store), with the plugins.
+- **The folder is already the package.** `ExtensionBoundaryTests` keeps the core from reaching into an extension’s types.
+- **An off extension costs no memory or CPU,** so a minimal build would save only disk space.
 
 ## Build, test and capture {#build-test}
 

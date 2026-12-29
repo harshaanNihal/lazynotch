@@ -388,7 +388,7 @@ struct PrivacySettingsView: View {
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 Text("• Spotify artwork: the image URL Spotify reports, only when Music falls back to Spotify")
                 receiptLine("• api.github.com/repos/harshaanNihal/lazynotch/releases/latest", "latest version, once a day, only when Tell me about new versions is on", host: "api.github.com", now: context.date)
-                receiptLine("• raw.githubusercontent.com/harshaanNihal/lazynotch-store", "the theme store, only when you open Browse or add a theme", host: "raw.githubusercontent.com", now: context.date)
+                receiptLine("• raw.githubusercontent.com/harshaanNihal/lazynotch-store", "the store, only when you browse, add or update", host: "raw.githubusercontent.com", now: context.date)
                 ForEach(Extensions.pluginSites, id: \.site) { entry in
                     receiptLine("• \(entry.site)", "the \(entry.plugin) plugin, while it is on", host: entry.site, now: context.date)
                 }

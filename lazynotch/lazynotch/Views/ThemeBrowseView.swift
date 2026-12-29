@@ -122,7 +122,7 @@ struct CommandLineToolRow: View {
                 } catch { problem = error.localizedDescription }
             }
         }
-        SettingsHint("Add, change and make themes from a terminal.")
+        SettingsHint("Add, change and make themes and plugins from a terminal.")
         if let problem { SettingsHint(LocalizedStringKey(problem)) }
     }
 }

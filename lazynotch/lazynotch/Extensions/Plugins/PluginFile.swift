@@ -28,20 +28,28 @@ nonisolated struct PluginFile: Codable, Equatable, Sendable, Identifiable {
         }
         let file: PluginFile
         do { file = try JSONDecoder().decode(PluginFile.self, from: json) } catch { throw ThemeProblem("plugin.json can't be read: it needs format, id, name, version, author, licence and about.") }
-        guard file.format >= 1 else { throw ThemeProblem("format must be 1.") }
-        guard file.format <= currentFormat else { throw ThemeProblem("\(file.name) needs a newer lazyNotch.") }
-        guard ThemeCheck.isUsableId(file.id) else { throw ThemeProblem("\"\(file.id)\" isn't a usable id. Use small letters, digits and dashes.") }
-        for (key, text, limit) in [("name", file.name, 30), ("version", file.version, 20), ("author", file.author, 60), ("licence", file.licence, 40), ("about", file.about, 120)] {
+        try file.check()
+        return (file, code)
+    }
+
+    /// Also run on the store's list, before any of it is shown.
+    func check() throws {
+        guard format >= 1 else { throw ThemeProblem("format must be 1.") }
+        guard format <= Self.currentFormat else { throw ThemeProblem("\(name) needs a newer lazyNotch.") }
+        guard ThemeCheck.isUsableId(id) else { throw ThemeProblem("\"\(id)\" isn't a usable id. Use small letters, digits and dashes.") }
+        for (key, text, limit) in [("name", name, 30), ("author", author, 60), ("licence", licence, 40), ("about", about, 120)] {
             guard !text.trimmingCharacters(in: .whitespaces).isEmpty, text.count <= limit, !text.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
                 throw ThemeProblem("\(key): use 1 to \(limit) characters.")
             }
         }
-        guard (file.sites?.count ?? 0) <= 5 else { throw ThemeProblem("sites: 5 at most.") }
-        for site in file.sites ?? [] where !isUsableSite(site) {
+        guard version.wholeMatch(of: /\d{1,4}\.\d{1,4}\.\d{1,4}/) != nil else { throw ThemeProblem("version: write it like 1.0.0.") }
+        guard (sites?.count ?? 0) <= 5 else { throw ThemeProblem("sites: 5 at most.") }
+        for site in sites ?? [] where !Self.isUsableSite(site) {
             throw ThemeProblem("\"\(site)\" isn't a usable site. Write its plain name, like api.example.com.")
         }
-        return (file, code)
     }
+
+    func isNewer(than other: PluginFile) -> Bool { version.compare(other.version, options: .numeric) == .orderedDescending }
 
     /// A public name only: never an address, this Mac, or a name on the home network.
     static func isUsableSite(_ site: String) -> Bool {
@@ -53,6 +61,8 @@ nonisolated struct PluginFile: Codable, Equatable, Sendable, Identifiable {
     struct Needs: Codable, Equatable, Sendable {
         var sites: Set<String>
         var reminders: Bool
+
+        func covers(_ other: Needs) -> Bool { other.sites.isSubset(of: sites) && (reminders || !other.reminders) }
     }
 
     var needs: Needs { Needs(sites: Set(sites ?? []), reminders: reminders ?? false) }

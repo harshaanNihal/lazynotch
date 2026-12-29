@@ -12,10 +12,12 @@ struct PluginLibrary {
     }
 
     struct Receipt: Codable, Equatable {
-        static let fileName = ".receipt.json"
+        static let fileName = ".receipt.json", store = "store"
         var agreed: PluginFile.Needs
         var fingerprints: [String: String]
         var isOn: Bool
+        /// `store`, or nil for one from a folder: only the store's are offered its updates.
+        var source: String?
     }
 
     static var defaultFolder: URL {
@@ -47,10 +49,22 @@ struct PluginLibrary {
         return files
     }
 
-    /// Call it only after someone agreed to the plugin's needs. It is on from here.
+    /// Newer versions of the plugins that came from the store.
+    func updates(in entries: [PluginIndex.Entry]) -> [PluginIndex.Entry] {
+        let mine = installed()
+        return entries.filter { entry in mine.contains { $0.id == entry.id && $0.receipt.source == Receipt.store && entry.plugin.isNewer(than: $0.file) } }
+    }
+
+    /// True when `entry` may do no more than was agreed to for the one here.
+    func isAgreed(_ entry: PluginIndex.Entry) -> Bool {
+        installed().first { $0.id == entry.id }?.receipt.agreed.covers(entry.plugin.needs) == true
+    }
+
+    /// Call it only after someone agreed to the plugin's needs. It is on from here, unless it was here and off.
     @discardableResult
-    func add(_ files: [String: Data]) throws -> PluginFile {
+    func add(_ files: [String: Data], source: String? = nil, isUpdate: Bool = false) throws -> PluginFile {
         let (file, _) = try PluginFile.read(files)
+        let old = installed().first { $0.id == file.id }
         let manager = FileManager.default
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)
         let staging = folder.appendingPathComponent(".adding-\(UUID().uuidString)", isDirectory: true)
@@ -58,9 +72,11 @@ struct PluginLibrary {
         defer { try? manager.removeItem(at: staging) }
         let kept = files.filter { [PluginFile.fileName, PluginFile.codeName].contains($0.key) }
         for (name, data) in kept { try data.write(to: staging.appendingPathComponent(name)) }
-        try write(Receipt(agreed: file.needs, fingerprints: kept.mapValues(ThemeCheck.sha256), isOn: true), in: staging)
+        try write(Receipt(agreed: file.needs, fingerprints: kept.mapValues(ThemeCheck.sha256), isOn: !isUpdate || old?.isOn == true, source: source), in: staging)
         let place = folder.appendingPathComponent(file.id, isDirectory: true)
         if manager.fileExists(atPath: place.path) { _ = try manager.replaceItemAt(place, withItemAt: staging) } else { try manager.moveItem(at: staging, to: place) }
+        // Another maker's plugin of the same name doesn't get to read what the last one kept.
+        if let old, old.receipt.source != source { try? manager.removeItem(at: memoryURL(file.id)) }
         return file
     }
 

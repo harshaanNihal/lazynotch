@@ -66,7 +66,7 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | Apple | You switch Voice typing on or change its language (and at launch, if the model is missing) | A download of the speech model, handled by macOS. No audio or text. |
 | Anthropic, through your `claude` CLI | **Tidy with Claude** is on in Voice typing (default off) and you dictate four words or more | The dictated text. |
 | The URLs you add | You add them under Local services | Each URL is checked. Only http and https URLs are kept. |
-| `raw.githubusercontent.com` | You open **Browse** under Theme, or use `lazynotch theme` to search, add or update | A request for the theme store’s list and for the files of the theme you add. If you add a theme from a link, its own address is asked instead. |
+| `raw.githubusercontent.com` | You open **Browse** under Theme, choose **Browse** under Plugins, or use `lazynotch theme` or `lazynotch plugin` to search, add or update | A request for the store’s list and for the files of the theme you add. If you add a theme from a link, its own address is asked instead. |
 | `api.github.com` | **Tell me about new versions** is on (default off, in **Settings › General**) | A request for this project's latest release, at most once a day. It carries no cookies and nothing that identifies you or your Mac beyond what any web request shows. |
 
 :::caution[Warning]

@@ -17,15 +17,15 @@ Make a small tool for the notch in JavaScript, and see what it can and can’t d
 ```sh title="Terminal"
 lazynotch plugin new my-tool
 lazynotch plugin check my-tool
-lazynotch plugin add my-tool
+lazynotch plugin add ./my-tool
 ```
 
 1. `new` writes both files in a new folder.
 2. `check` reads them, runs `main.js` once and prints what it shows.
 3. `add` lists what the plugin may do and asks you first. Its card is then on the **Tools** page.
-4. After a change, run `add` again. A plugin whose files changed stays off until you do.
+4. After a change, run `add ./my-tool` again. A plugin whose files changed stays off until you do.
 
-You can also add a folder, switch a plugin off or remove it in **Settings › Extensions**.
+You can also browse the store, add a folder, switch a plugin off or remove it in **Settings › Extensions**.
 
 ## plugin.json {#manifest}
 
@@ -69,3 +69,19 @@ Things to draw:
 - lazyNotch fetches pages for it: 8 in one run, 1 MB each, without cookies.
 - A run ends after 20 seconds, 3 seconds of processor time or 200 MB of memory. The notch keeps working.
 - What someone types into a plugin can be sent to its `sites`. That is why lazyNotch names them before you add it.
+
+## Share it {#share}
+
+Plugins live in the [store](https://github.com/harshaanNihal/lazynotch-store), as themes do. Copy your folder into its `plugins/` and open a pull request. The folder has the plugin’s `id` as its name and holds `plugin.json`, `main.js` and, if you like, a `README.md`.
+
+A person reads the code of every pull request. A change needs a higher `version`, written like `1.0.1`.
+
+Once it is merged, anyone can add it:
+
+```sh title="Terminal"
+lazynotch plugin search
+lazynotch plugin add weather
+lazynotch plugin update
+```
+
+lazyNotch checks each file’s fingerprint against the reviewed one. An update that wants another site, or reminders, asks again first.

@@ -19,6 +19,7 @@ Choose the route that fits what you want to change or connect.
 | What you want to add | What it touches | Where to start |
 | --- | --- | --- |
 | A theme | One `theme.json` in the [store](https://github.com/harshaanNihal/lazynotch-store), not in this repo. | Start with `lazynotch theme new` and follow [Build a theme](/lazynotch/docs/develop/theme.html). |
+| A small tool | A `plugin.json` and a `main.js` in the [store](https://github.com/harshaanNihal/lazynotch-store), not in this repo. | [Build a plugin](/lazynotch/docs/develop/plugin.html) |
 | An extension | A folder in `lazynotch/lazynotch/Extensions/` and a few registrations in `Extensions/Host/`. | Open an issue first. Then start with `scripts/new-extension.sh` and follow [Build an extension](/lazynotch/docs/develop/extension.html). |
 | A connection from your own tool | Nothing in the app. Your own script, MCP client or local server. | Use signals or the Agent tools MCP server ([Agent tools](/lazynotch/docs/extensions/agent-tools.html)), or watch URLs in [Local services](/lazynotch/docs/extensions/local-services.html). |
 | A fix, translation or docs page | The relevant app source, `lazynotch/lazynotch/Localizable.xcstrings` or files under `docs-site/src/content/docs/`. | Make the change on a branch from `planner`, test it and open a pull request. |
@@ -61,9 +62,11 @@ CI=1 scripts/test.sh all
 
 GitHub runs `scripts/test.sh all` on pull requests to `planner` (changes limited to `docs/`, `docs-site/`, `site/` or Markdown files skip the Xcode workflow; for site changes, check links and anchors with `scripts/check-site.py`). A maintainer reviews and merges your pull request. New extensions and themes ship in the next version switched off until the user switches them on in **Settings › Extensions**.
 
-## Why there is no plugin folder {#why-compiled}
+## Plugin or extension? {#why-compiled}
 
-Extensions and themes are compiled into lazyNotch rather than loaded from a folder at runtime. Swift and SwiftUI have no stable plugin ABI for views across builds, and loading third-party libraries into the app would weaken hardened-runtime protection around Keychain logins and agent hooks. See [Where extensions and themes live](/lazynotch/docs/develop/index.html#where-they-live) for the full reasoning and when that choice will be revisited.
+Make a [plugin](/lazynotch/docs/develop/plugin.html) when plain text, rows, buttons and a website or two are enough. It is JavaScript, runs in a locked process of its own, and needs no build.
+
+Make an extension when it needs files, other programs, or its own drawing. Extensions are compiled in: Swift and SwiftUI have no stable plugin ABI for views across builds, and loading other people’s libraries would weaken the hardened-runtime protection around Keychain logins and agent hooks. See [Where extensions and themes live](/lazynotch/docs/develop/index.html#where-they-live).
 
 ## Questions and security {#help}
 

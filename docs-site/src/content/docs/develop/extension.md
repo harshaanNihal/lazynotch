@@ -14,7 +14,7 @@ Add a feature extension to lazyNotch: its folder, switch, catalog entry, setting
 
 ## Before you start {#before}
 
-Extensions are compiled into the app. There is no runtime plugin loading. You add one by building lazyNotch from source, and users then switch it on in **Settings › Extensions**. See [Where extensions and themes live](/lazynotch/docs/develop/index.html#where-they-live) for why.
+Extensions are compiled into the app. For a small tool, a [plugin](/lazynotch/docs/develop/plugin.html) needs no build. You add an extension by building lazyNotch from source, and users then switch it on in **Settings › Extensions**. See [Where extensions and themes live](/lazynotch/docs/develop/index.html#where-they-live) for why.
 
 The recipe builds an example feature called Weather with a panel tab, a settings screen and a background store. Replace the name as you go. You need a working build; see [Build, test and capture](/lazynotch/docs/develop/index.html#build-test). Paths are relative to `lazynotch/lazynotch/`.
 

@@ -5,7 +5,7 @@ import Foundation
 struct ThemeStoreClient {
     static let host = "raw.githubusercontent.com"
     static let home = URL(string: "https://\(host)/harshaanNihal/lazynotch-store/main/")!
-    private static let maxIndexBytes = 4 * 1024 * 1024
+    static let maxIndexBytes = 4 * 1024 * 1024
 
     var base: URL
 
@@ -75,7 +75,7 @@ struct ThemeStoreClient {
 
     /// Off the main actor: it can be megabytes.
     @concurrent
-    private nonisolated static func fetch(_ url: URL, limit: Int) async throws -> Data {
+    nonisolated static func fetch(_ url: URL, limit: Int) async throws -> Data {
         if url.isFileURL {
             guard let handle = try? FileHandle(forReadingFrom: url), let data = try handle.read(upToCount: limit + 1) else { throw ThemeProblem("\(url.lastPathComponent) isn't there.") }
             guard data.count <= limit else { throw ThemeProblem("\(url.lastPathComponent) is too large.") }

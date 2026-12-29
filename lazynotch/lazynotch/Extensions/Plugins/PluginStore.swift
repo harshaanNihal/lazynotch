@@ -57,7 +57,7 @@ final class PluginStore {
             generations[old.id, default: 0] += 1
             waiting[old.id] = nil
         }
-        for plugin in plugins where memories[plugin.id] == nil { memories[plugin.id] = library.memory(plugin.id) }
+        for plugin in plugins where !before.contains(plugin) { memories[plugin.id] = library.memory(plugin.id) }
         let ids = Set(plugins.map(\.id))
         memories = memories.filter { ids.contains($0.key) }
         problems = problems.filter { entry in plugins.contains { $0.id == entry.key && before.contains($0) } }
@@ -125,6 +125,32 @@ final class PluginStore {
 
     func add(_ files: [String: Data]) throws {
         try library.add(files)
+        reload()
+    }
+
+    // MARK: The store
+
+    /// What the store has, once someone asked to see it.
+    private(set) var listed: [PluginIndex.Entry]?
+    private(set) var isLooking = false
+    private(set) var busyId: String?
+    @ObservationIgnored var client = ThemeStoreClient()
+
+    func look() async throws {
+        guard !isLooking else { return }
+        isLooking = true
+        defer { isLooking = false }
+        listed = try await client.plugins()
+    }
+
+    func update(for id: String) -> PluginIndex.Entry? { library.updates(in: listed ?? []).first { $0.id == id } }
+
+    /// Adds or updates one. Call it only after someone agreed to its needs.
+    func add(_ entry: PluginIndex.Entry, isUpdate: Bool = false) async throws {
+        guard busyId == nil else { return }
+        busyId = entry.id
+        defer { busyId = nil }
+        try library.add(try await client.files(of: entry), source: PluginLibrary.Receipt.store, isUpdate: isUpdate)
         reload()
     }
 
