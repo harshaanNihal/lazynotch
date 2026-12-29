@@ -70,10 +70,17 @@ final class ScreenPicker {
         note = nil
         fold()
         Task {
-            let result = await Self.textFromScreen()
-            isReading = false
-            guard let result else { return } // Esc
+            defer { isReading = false }
             let title = String(localized: "Text")
+            let result: String
+            do {
+                guard let text = try await Self.textFromScreen() else { return } // Esc
+                result = text
+            } catch {
+                note = String(localized: "Couldn't read the text")
+                ToolReadout.show("text", name: title, String(localized: "Couldn't read the text"))
+                return
+            }
             if result.isEmpty {
                 note = String(localized: "No text there")
                 ToolReadout.show("text", name: title, String(localized: "No text there"))
@@ -85,7 +92,7 @@ final class ScreenPicker {
     }
 
     /// nil when nothing was marked.
-    @concurrent nonisolated private static func textFromScreen() async -> String? {
+    @concurrent nonisolated private static func textFromScreen() async throws -> String? {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("lazynotch-\(UUID().uuidString).png")
         defer { try? FileManager.default.removeItem(at: file) }
         let capture = Process()
@@ -99,14 +106,14 @@ final class ScreenPicker {
             }
         }
         guard FileManager.default.fileExists(atPath: file.path) else { return nil }
-        return text(in: file)
+        return try text(in: file)
     }
 
-    nonisolated static func text(in file: URL) -> String {
+    nonisolated static func text(in file: URL) throws -> String {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.automaticallyDetectsLanguage = true
-        try? VNImageRequestHandler(url: file).perform([request])
+        try VNImageRequestHandler(url: file).perform([request])
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
     }
 
