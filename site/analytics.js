@@ -1,7 +1,7 @@
 // Visit counting for this website: PostHog Cloud EU, no cookies, nothing kept in the browser.
 // With no token, or anywhere but the live host, nothing is sent. No query string or hash leaves the page, apart from utm_* tags.
 (() => {
-  const TOKEN = ''; // PostHog project token (phc_...). It is public by design.
+  const TOKEN = 'phc_yGsYzMo7rmbdKHARbbEJ9hu7kfGwXzHNXLHc8mxvkWuq'; // PostHog project token (phc_...). It is public by design.
   const SITE = 'lazynotch';
   const LIVE_HOST = 'harshaannihal.github.io';
   const IS_DOCS = (path) => /^\/lazynotch\/docs(\/|$|\.html)/.test(path);
