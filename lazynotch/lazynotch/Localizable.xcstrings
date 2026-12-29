@@ -6318,7 +6318,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "回答后前往下一个等待中的代理"
+            "value": "回答后前往下一个等待中的智能体"
           }
         },
         "zh-Hant": {
@@ -6832,7 +6832,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "代理在不用终端的情况下启动。安装 Herdr 或 tmux 即可在其中启动。"
+            "value": "智能体在不用终端的情况下启动。安装 Herdr 或 tmux 即可在其中启动。"
           }
         },
         "zh-Hant": {
@@ -8028,7 +8028,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已有代理正在启动。"
+            "value": "已有智能体正在启动。"
           }
         },
         "zh-Hant": {
@@ -19397,7 +19397,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "双击该键可打开下一个等待中的代理，或仅打开面板。需要辅助功能权限。"
+            "value": "双击该键可打开下一个等待中的智能体，或仅打开面板。需要辅助功能权限。"
           }
         },
         "zh-Hant": {
@@ -22574,7 +22574,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "释放它们占用的内存。只限在这里启动的代理，绝不包括正在工作或需要你的代理。在“之前的会话”中点击即可继续。"
+            "value": "释放它们占用的内存。只限在这里启动的智能体，绝不包括正在工作或需要你的智能体。在“之前的会话”中点击即可继续。"
           }
         },
         "zh-Hant": {
@@ -25673,7 +25673,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "跳转到代理的终端"
+            "value": "跳转到智能体的终端"
           }
         },
         "zh-Hant": {
@@ -29222,7 +29222,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在代理之间切换"
+            "value": "在智能体之间切换"
           }
         },
         "zh-Hant": {
@@ -30519,7 +30519,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新代理正在运行"
+            "value": "新智能体正在运行"
           }
         },
         "zh-Hant": {
@@ -30553,7 +30553,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新代理，正在等待第一个事件"
+            "value": "新智能体，正在等待第一个事件"
           }
         },
         "zh-Hant": {
@@ -34179,7 +34179,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅当通过“下一个等待中的代理”打开面板时。"
+            "value": "仅当通过“下一个等待中的智能体”打开面板时。"
           }
         },
         "zh-Hant": {
@@ -38510,7 +38510,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "空闲代理多久后休眠"
+            "value": "空闲智能体多久后休眠"
           }
         },
         "zh-Hant": {
@@ -40942,7 +40942,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "回复代理"
+            "value": "回复智能体"
           }
         },
         "zh-Hant": {
@@ -43726,7 +43726,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要把一行发送给代理，需要打开 Dispatch 并安装 Claude Code。"
+            "value": "要把一行发送给智能体，需要打开 Dispatch 并安装 Claude Code。"
           }
         },
         "zh-Hant": {
@@ -44959,7 +44959,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在刘海旁显示代理名称和状态。"
+            "value": "在刘海旁显示智能体名称和状态。"
           }
         },
         "zh-Hant": {
@@ -45606,7 +45606,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在 Fleet 中显示新代理"
+            "value": "正在 Fleet 中显示新智能体"
           }
         },
         "zh-Hant": {
@@ -45913,7 +45913,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示无 hook 代理的当前状态（从此 Mac 的会话文件中读取最后一条提示词与回复）"
+            "value": "显示无 hook 智能体的当前状态（从此 Mac 的会话文件中读取最后一条提示词与回复）"
           }
         },
         "zh-Hant": {
@@ -47257,7 +47257,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先在 Dispatch 中启动一次代理以选择文件夹。"
+            "value": "请先在 Dispatch 中启动一次智能体以选择文件夹。"
           }
         },
         "zh-Hant": {
@@ -47291,7 +47291,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从面板启动代理，用不用终端都可以。"
+            "value": "从面板启动智能体，用不用终端都可以。"
           }
         },
         "zh-Hant": {
@@ -47666,7 +47666,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khởi động trong"
+            "value": "Chạy trong"
           }
         },
         "zh-Hans": {
@@ -50575,7 +50575,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这会从下方列出的配置文件中移除 lazyNotch 的钩子。重新添加钩子之前，代理不会向 lazyNotch 汇报。"
+            "value": "这会从下方列出的配置文件中移除 lazyNotch 的钩子。重新添加钩子之前，智能体不会向 lazyNotch 汇报。"
           }
         },
         "zh-Hant": {
