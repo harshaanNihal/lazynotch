@@ -65,7 +65,8 @@ final class RingProviderTests: XCTestCase {
     func testAChosenProviderWithNoWindowsShowsNoOtherProvidersNumber() {
         XCTAssertNil(window(codex: codex(percent: 90), devin: devin(), only: .devin))
         XCTAssertNil(content(codex: codex(percent: 90), devin: devin(), only: .devin))
-        XCTAssertNil(window(codex: codex(percent: 90), devin: devin(), only: .claude))
+        // This Mac's own Claude accounts may have been read by now; they are Claude's number, not another's.
+        XCTAssertTrue([nil, .claude].contains(window(codex: codex(percent: 90), devin: devin(), only: .claude)?.source))
     }
 
     func testAChosenProviderWithNoCapReadsUnlimited() {
