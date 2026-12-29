@@ -107,6 +107,7 @@ struct PrivacySettingsView: View {
             connectedAgentsRow
             spendLogsRow
             clipboardRow
+            earlierSessionsRow
             screenshotsRow
             shelfRow
             microphoneRow
@@ -267,6 +268,10 @@ struct PrivacySettingsView: View {
         extensionRead(.rewrite, icon: "doc.on.clipboard", title: "Clipboard · Rewrite", hint: "Reads the clipboard every second (memory only, skips password managers).", receipt: String(localized: "\(ClipboardHistory.shared.entries.count) in memory"))
     }
 
+    private var earlierSessionsRow: some View {
+        extensionRead(.dispatch, icon: "clock.arrow.circlepath", title: "Earlier sessions · Dispatch", hint: "Reads the end of your newest Claude session files for their title and folder, while its page is open.")
+    }
+
     private var screenshotsRow: some View {
         extensionRead(.screens, icon: "photo.on.rectangle.angled", title: "Screenshots · Screens", hint: "Reads your screenshot folder (names and thumbnails, memory only).", receipt: String(localized: "\(ClipStore.shared.clips.count) listed"))
     }
@@ -380,7 +385,7 @@ struct PrivacySettingsView: View {
                 receiptLine("• chatgpt.com/backend-api/wham/usage", "Codex live quota", host: "chatgpt.com", now: context.date)
                 receiptLine("• models.dev/api.json", "model pricing catalog, only while Spend is on", host: "models.dev", now: context.date)
                 receiptLine("• api.devin.ai/v3", "Devin Cloud sessions, only once you connect an API key", host: "api.devin.ai", now: context.date)
-                Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
+                Text("• Rewrite: the text you rewrite, and what Claude reads in a folder you ask about, to Anthropic through your Claude CLI")
                 Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there; a spoken answer to a question goes back through its card instead. Only with Talk to agents on")
                 Text("• Voice typing: the dictated text, to Anthropic through your Claude CLI, only when Tidy with Claude is on")
                 receiptLine("• api.anthropic.com/v1/messages", "Control the Mac: what you asked and the front window's text, with your own API key, only while it is on", host: "api.anthropic.com", now: context.date)

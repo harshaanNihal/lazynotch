@@ -27,9 +27,10 @@ nonisolated enum BackgroundAgents {
         ["--bg"] + options.claudeArguments + ["--", options.prompt(for: task)]
     }
 
+    @discardableResult
     static func start(
         task: String, directory: URL, account: ClaudeAccount, options: AgentStartOptions, defaults: UserDefaults = .standard
-    ) throws {
+    ) throws -> String? {
         guard !ClaudeAccountStore.excludedKeys(in: defaults).contains(account.key) else { throw BackgroundAgentError.excludedAccount }
         guard let claude = executablePath ?? ClaudeCLIResolver.resolveExecutablePath() else { throw BackgroundAgentError.claudeMissing }
         guard let result = runProcessWithStatus(
@@ -40,9 +41,14 @@ nonisolated enum BackgroundAgents {
             includesErrors: true,
             commandTimeout: 30
         ) else { throw BackgroundAgentError.failed("") }
-        guard result.status == 0 else {
-            throw failure(output: String(decoding: result.stdout, as: UTF8.self), directory: directory)
-        }
+        let output = String(decoding: result.stdout, as: UTF8.self)
+        guard result.status == 0 else { throw failure(output: output, directory: directory) }
+        return startedId(in: output)
+    }
+
+    /// Claude picks a background session's id itself and prints its first eight characters.
+    static func startedId(in output: String) -> String? {
+        output.firstMatch(of: /backgrounded\W+([0-9a-f]{8})\b/).map { String($0.1) }
     }
 
     /// Claude refuses a folder nobody has accepted yet. lazyNotch says so and never accepts it for the user.
@@ -74,7 +80,7 @@ nonisolated enum BackgroundAgents {
     }
 
     /// The sessions of a profile that are open now, in a terminal or without one. Empty when Claude can't say.
-    static func openSessions(configDirectory: URL) -> [(id: String, isBackground: Bool)] {
+    static func openSessions(configDirectory: URL) -> [OpenSession] {
         guard let claude = executablePath, let result = runProcessWithStatus(
             executablePath: claude, arguments: ["agents", "--json", "--all"], environment: environment(configDirectory: configDirectory), commandTimeout: 5
         ), result.status == 0 else { return [] }
@@ -82,11 +88,28 @@ nonisolated enum BackgroundAgents {
     }
 
     /// A finished background session stays in Claude's list without a process, and can be resumed.
-    static func openSessions(in json: Data) -> [(id: String, isBackground: Bool)] {
+    static func openSessions(in json: Data) -> [OpenSession] {
         let rows = (try? JSONSerialization.jsonObject(with: json)) as? [[String: Any]] ?? []
         return rows.compactMap { row in
-            guard let id = row["sessionId"] as? String, row["pid"] is Int else { return nil }
-            return (id, row["kind"] as? String == "background")
+            guard let id = row["sessionId"] as? String, let pid = row["pid"] as? Int32, pid > 1 else { return nil }
+            return OpenSession(id: id, pid: pid, isBackground: row["kind"] as? String == "background", isIdle: row["status"] as? String == "idle")
+        }
+    }
+
+    struct OpenSession: Equatable, Sendable {
+        let id: String
+        let pid: Int32
+        let isBackground: Bool
+        /// Claude's own word. It says busy while a command it left running still runs, and waiting while it asks you something.
+        let isIdle: Bool
+    }
+
+    /// Ends a session as closing it would; Claude keeps the conversation.
+    static func end(_ session: OpenSession, configDirectory: URL) {
+        if session.isBackground, let claude = executablePath, let id = attachId(forSession: session.id) {
+            _ = runProcessWithStatus(executablePath: claude, arguments: ["stop", id], environment: environment(configDirectory: configDirectory), commandTimeout: 10)
+        } else if !session.isBackground {
+            kill(session.pid, SIGTERM)
         }
     }
 

@@ -41,6 +41,13 @@ nonisolated enum PastSessions {
         return sessions
     }
 
+    /// When the session's file last changed; nil without one.
+    static func lastWritten(_ id: String, configDirectory: URL) -> Date? {
+        contents(of: configDirectory.appendingPathComponent("projects", isDirectory: true)).lazy.compactMap { folder in
+            try? FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(id + ".jsonl").path)[.modificationDate] as? Date
+        }.first
+    }
+
     private static func contents(of folder: URL) -> [URL] {
         (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey], options: .skipsHiddenFiles)) ?? []
     }

@@ -117,6 +117,12 @@ A session that is still open isn't listed, because it can't run twice. Sessions 
 
 Open **Settings › Extensions** and choose **Dispatch settings**, which shows while Dispatch is on. It offers **Start agents in** with the ways this Mac has: **Herdr**, **tmux** and **No terminal**. With only Claude Code installed, it reads “Agents start without a terminal. Install Herdr or tmux to start them there.”
 
+**Put idle agents to sleep after** is **Off** until you choose a time, from 30 minutes to 24 hours. It frees the memory of agents you forgot about:
+
+- Only Claude agents you started, or went on with, from this page.
+- Never one that is working, has a command running or needs you, nor one whose pane you are looking at.
+- The conversation stays. Click it under [Earlier sessions](#earlier) to go on.
+
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Dispatch | Off | Adds Dispatch to the panel. Polls tmux sessions only while tmux is the tool in use. |
@@ -142,6 +148,7 @@ Turning Dispatch on starts tmux polling, only while tmux is the tool in use, on 
 - Stops tmux polling (when started by Dispatch).
 - Removes the **Dispatch** tab, or removes the **Agent** switch from **Rewrite**.
 - Disables `> agent` in Rewrite and <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span> dispatch in **Day › Notes**.
+- Stops putting idle agents to sleep.
 - Stops reading session files. Pins stay saved in preferences.
 - Removes the pictures you pasted. Files you attached are never touched.
 - Up to 8 recent dispatched folders stay saved in preferences.

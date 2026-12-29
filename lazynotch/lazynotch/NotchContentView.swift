@@ -811,9 +811,10 @@ struct NotchContentView: View {
         case "settings-themes", "settings-themes-core":
             nav.openSettings(keepingSession: true)
             nav.setSettingsPath([.appearance, .themes])
-        case "settings-ext-day":
+        case _ where route.hasPrefix("settings-ext-"):
+            guard let id = ExtensionID(rawValue: String(route.dropFirst("settings-ext-".count))) else { return false }
             nav.openSettings(keepingSession: true)
-            nav.setSettingsPath([.extensions, .extension(.day)])
+            nav.setSettingsPath([.extensions, .extension(id)])
         case "session":
             // With NOTCHDECK_DEMO_SELECT: the selected session's feed, where its request card lives.
             nav.showSession()

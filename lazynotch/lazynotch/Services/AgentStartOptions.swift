@@ -26,11 +26,14 @@ nonisolated struct AgentStartOptions: Equatable, Sendable {
     var files: [URL] = []
     /// The id of an earlier session to go on with. It has its own task already, so none is sent.
     var resume: String?
+    /// The id a new session gets, so lazyNotch knows it later. Claude ignores it for one without a terminal.
+    var sessionId: String?
 
     /// The flags for `claude`. A list flag comes last, so a task after these needs `--` before it.
     var claudeArguments: [String] {
         var arguments: [String] = []
         if let resume { arguments += ["--resume", resume] }
+        if let sessionId { arguments += ["--session-id", sessionId] }
         if let model { arguments += ["--model", model.rawValue] }
         if let effort { arguments += ["--effort", effort.rawValue] }
         let rules = files.compactMap(Self.readRule(for:))

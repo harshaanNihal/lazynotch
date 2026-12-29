@@ -84,10 +84,12 @@ enum Extensions {
             settings: .extension(.dispatch),
             activate: {
                 DispatchBackend.syncPolling()
+                AgentSleeper.sync()
                 Task.detached(priority: .background) { DispatchPictures().removeOld() }
             },
             deactivate: {
                 TmuxService.stopIfCreated()
+                AgentSleeper.stopIfCreated()
                 DispatchPictures().removeOld(now: .distantFuture)
             }
         ),

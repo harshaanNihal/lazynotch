@@ -19853,6 +19853,40 @@
         }
       }
     },
+    "Earlier sessions · Dispatch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のセッション · ディスパッチ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 세션 · 디스패치"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên trước đây · Điều phối"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前的会话 · 派发"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前的工作階段 · 派發"
+          }
+        }
+      }
+    },
     "Ears": {
       "localizations": {
         "ja": {
@@ -22513,6 +22547,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "在此端點找到 %lld 個模型。"
+          }
+        }
+      }
+    },
+    "Frees their memory. Only agents started here, never one that is working or needs you. Click it under Earlier sessions to go on.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリを解放します。ここで起動したエージェントだけが対象で、作業中やあなたを待っているものは対象外です。続けるには「以前のセッション」でクリックします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리를 비웁니다. 여기서 시작한 에이전트만 해당하며, 작업 중이거나 당신을 기다리는 것은 제외됩니다. 이어서 하려면 이전 세션에서 클릭하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giải phóng bộ nhớ. Chỉ áp dụng cho tác tử khởi động ở đây, không bao giờ cho tác tử đang làm việc hoặc đang cần bạn. Nhấp vào nó trong Phiên trước đây để tiếp tục."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "释放它们占用的内存。只限在这里启动的代理，绝不包括正在工作或需要你的代理。在“之前的会话”中点击即可继续。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "釋放它們佔用的記憶體。只限在這裡啟動的代理，絕不包括正在工作或需要你的代理。在「之前的工作階段」中點按即可繼續。"
           }
         }
       }
@@ -38419,6 +38487,40 @@
         }
       }
     },
+    "Put idle agents to sleep after": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待機中のエージェントをスリープするまで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대기 중인 에이전트를 재우기까지"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho tác tử rảnh ngủ sau"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空闲代理多久后休眠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閒置代理多久後休眠"
+          }
+        }
+      }
+    },
     "Python for the hooks": {
       "localizations": {
         "ja": {
@@ -39305,6 +39407,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "每秒讀取剪貼簿（僅在記憶體中，略過密碼管理器）。關閉後將隱藏「改寫」區段。"
+          }
+        }
+      }
+    },
+    "Reads the end of your newest Claude session files for their title and folder, while its page is open.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページを開いている間、新しいClaudeセッションファイルの末尾からタイトルとフォルダを読み取ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지가 열려 있는 동안 최근 Claude 세션 파일의 끝부분에서 제목과 폴더를 읽습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc phần cuối các tệp phiên Claude mới nhất để lấy tiêu đề và thư mục, chỉ khi trang đang mở."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页面打开时，读取最新 Claude 会话文件的末尾以获取标题和文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頁面打開時，讀取最新 Claude 工作階段檔案的結尾以取得標題和檔案夾。"
           }
         }
       }
@@ -59813,36 +59949,36 @@
         }
       }
     },
-    "• Rewrite: the text you rewrite, to Anthropic through your Claude CLI": {
+    "• Rewrite: the text you rewrite, and what Claude reads in a folder you ask about, to Anthropic through your Claude CLI": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "• リライト: 書き換えるテキストを、Claude CLI 経由で Anthropic に送信"
+            "value": "• リライト：書き換えるテキストと、質問したフォルダでClaudeが読む内容を、Claude CLI経由でAnthropicへ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "• 다시 쓰기: 다시 쓰는 텍스트를 Claude CLI를 통해 Anthropic으로 전송"
+            "value": "• 다시 쓰기: 다시 쓸 텍스트와 질문한 폴더에서 Claude가 읽는 내용을 Claude CLI를 통해 Anthropic으로"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "• Viết lại: văn bản bạn viết lại, gửi tới Anthropic qua Claude CLI của bạn"
+            "value": "• Viết lại: văn bản bạn viết lại và những gì Claude đọc trong thư mục bạn hỏi, gửi tới Anthropic qua Claude CLI của bạn"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "• 改写：您改写的文本，通过您的 Claude CLI 发送给 Anthropic"
+            "value": "• 改写：你改写的文本，以及 Claude 在你询问的文件夹中读取的内容，通过你的 Claude CLI 发送给 Anthropic"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "• 改寫：您改寫的文字，透過您的 Claude CLI 傳送給 Anthropic"
+            "value": "• 改寫：你改寫的文字，以及 Claude 在你詢問的檔案夾中讀取的內容，透過你的 Claude CLI 傳送給 Anthropic"
           }
         }
       }

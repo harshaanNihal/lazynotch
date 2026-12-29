@@ -136,11 +136,15 @@ nonisolated enum DispatchBackend: String, Sendable, CaseIterable {
     func launch(
         task: String, directory: URL, account: ClaudeAccount, options: AgentStartOptions, onStep: @escaping @Sendable (DispatchStep) -> Void
     ) async throws {
+        var options = options
+        if self != .background, options.resume == nil { options.sessionId = UUID().uuidString.lowercased() }
+        var id = options.resume ?? options.sessionId
         switch self {
         case .herdr: try await HerdrService.dispatch(task: task, directory: directory, account: account, options: options, onStep: onStep)
         case .tmux: try TmuxService.dispatch(task: task, directory: directory, account: account, options: options)
-        case .background: try BackgroundAgents.start(task: task, directory: directory, account: account, options: options)
+        case .background: id = try BackgroundAgents.start(task: task, directory: directory, account: account, options: options)
         }
+        if let id { AgentSleeper.remember(id, configDirectory: account.directory) }
     }
 }
 
