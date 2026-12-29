@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !CaptureMode.isOn { HerdrService.shared.startPolling() }
         SectionServices.startEnabled()
         Extensions.activateEnabled()
+        Extensions.startPlugins()
         if shouldShowSetup {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 NotchPanelManager.shared.expand(reason: .automatic)

@@ -1,0 +1,165 @@
+import SwiftUI
+import XCTest
+@testable import lazynotch
+
+/// The helper here is the real one: this app's program, started inside macOS's sandbox.
+@MainActor
+final class PluginTests: XCTestCase {
+    private var root: URL!
+    private var defaults: UserDefaults!
+    private let suite = "com.lazynotch.app.tests.plugins"
+
+    override func setUp() async throws {
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("plugins-\(UUID().uuidString)")
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: root)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    private func files(id: String = "demo", sites: [String]? = nil, reminders: Bool? = nil, code: String = "function update(e) { return {} }") throws -> [String: Data] {
+        let file = PluginFile(id: id, name: "Demo", version: "1.0.0", author: "Someone", licence: "MIT", about: "A demo", sites: sites, reminders: reminders)
+        return [PluginFile.fileName: try JSONEncoder().encode(file), PluginFile.codeName: Data(code.utf8)]
+    }
+
+    private func run(_ body: String, sites: Set<String> = [], reminders: Bool = false, event: PluginRunner.Event = .init(kind: "open"), state: String = "{}",
+                     limits: PluginRunner.Limits = .init(), fetch: @escaping PluginRunner.Fetch = { _, _, _ in "page" }) async throws -> PluginAnswer {
+        try await PluginRunner.run(code: "function update(event) { \(body) }", needs: .init(sites: sites, reminders: reminders), event: event, state: state, limits: limits, fetch: fetch)
+    }
+
+    private func failure(_ work: () async throws -> PluginAnswer) async -> String {
+        do { return "no error: \(try await work())" } catch { return error.localizedDescription }
+    }
+
+    func testARunShowsRemembersAndSpeaksOnlyIfItMay() async throws {
+        let code = "return { state: { n: event.state.n + 1 }, say: 'time to stand', again: 5, show: [{ text: event.kind + event.value, style: 'big' }, { row: 'A', value: 'B' }] }"
+        let quiet = try await run(code, event: .init(kind: "enter", id: "x", value: " hi"), state: #"{"n":1}"#)
+        XCTAssertEqual(quiet, PluginAnswer(items: [.text("enter hi", .big), .row("A", value: "B", symbol: nil)], state: #"{"n":2}"#, say: nil, again: 5))
+        let loud = try await run(code, reminders: true, state: #"{"n":1}"#)
+        XCTAssertEqual(loud.say, "time to stand")
+    }
+
+    /// Dates need the time zone files; without them the JavaScript engine crashes.
+    func testDatesWork() async throws {
+        let answer = try await run("return { show: [{ text: new Date(0).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) }, { text: String(new Date(0).getHours()) }] }")
+        XCTAssertEqual(answer.items, [.text("Thursday", nil), .text(String(Calendar.current.component(.hour, from: Date(timeIntervalSince1970: 0))), nil)])
+    }
+
+    func testOnlyAgreedSitesAreFetched() async throws {
+        let page = try await run("return { show: [{ text: get('https://api.example.com/x') }] }", sites: ["api.example.com"])
+        XCTAssertEqual(page.items, [.text("page", nil)])
+        for address in ["https://other.example.com/", "http://api.example.com/", "https://api.example.com:8443/", "https://a:b@api.example.com/", "file:///etc/hosts", "https://api.example.com.evil.com/"] {
+            let message = await failure { try await self.run("get('\(address)'); return {}", sites: ["api.example.com"]) }
+            XCTAssertTrue(message.contains("wasn't added with that site"), "\(address): \(message)")
+        }
+    }
+
+    func testOneThatNeverEndsEatsMemoryOrCrashesIsStopped() async throws {
+        async let endless = failure { try await self.run("while (true) {}", limits: .init(processorSeconds: 0.5)) }
+        async let greedy = failure { try await self.run("const a = []; while (true) a.push(new Array(100000).fill(1.5))", limits: .init(processorSeconds: 30, bytes: 120 * 1024 * 1024)) }
+        async let broken = failure { try await self.run("return nothing.here") }
+        async let wrong = failure { try await self.run("return 5") }
+        let messages = await (endless, greedy, broken, wrong)
+        XCTAssertEqual(messages.0, "It never finished, so it was stopped.")
+        XCTAssertEqual(messages.1, "It used too much memory, so it was stopped.")
+        XCTAssertTrue(messages.2.contains("nothing"), messages.2)
+        XCTAssertEqual(messages.3, "update(event) must return an object.")
+    }
+
+    /// The lock itself, tried with a program that would do harm if it could.
+    func testTheLockKeepsFilesNetworkAndProgramsOut() throws {
+        func locked(_ program: String, _ arguments: [String]) throws -> Int32 {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/sandbox-exec")
+            process.arguments = ["-D", "PROGRAM=\(program)", "-D", "APP=/usr/bin", "-p", PluginHost.sandbox, program] + arguments
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try process.run()
+            process.waitUntilExit()
+            return process.terminationStatus
+        }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let secret = root.appendingPathComponent("secret").path
+        try Data("x".utf8).write(to: URL(fileURLWithPath: secret))
+        XCTAssertEqual(try locked("/usr/bin/true", []), 0)
+        XCTAssertNotEqual(try locked("/usr/bin/head", [secret]), 0)
+        XCTAssertNotEqual(try locked("/usr/bin/touch", [root.appendingPathComponent("new").path]), 0)
+        XCTAssertNotEqual(try locked("/usr/bin/env", ["/bin/echo", "hi"]), 0)
+        XCTAssertNotEqual(try locked("/usr/bin/nc", ["-z", "-w", "1", "127.0.0.1", "9"]), 0)
+    }
+
+    func testManifestsAreCheckedAndPrivateNamesRefused() throws {
+        for site in ["localhost", "127.0.0.1", "nas.local", "router.lan", "https://a.com", "a.com/x", "*.a.com", "A.com"] { XCTAssertFalse(PluginFile.isUsableSite(site), site) }
+        XCTAssertTrue(PluginFile.isUsableSite("api.open-meteo.com"))
+        XCTAssertThrowsError(try PluginFile.read(files(id: "../up")))
+        XCTAssertThrowsError(try PluginFile.read(files(sites: ["localhost"])))
+        XCTAssertNoThrow(try PluginFile.read(files(sites: ["a.example.com"])))
+    }
+
+    func testAChangedPluginIsOffUntilItIsAgreedToAgain() throws {
+        let library = PluginLibrary(folder: root)
+        try library.add(files())
+        XCTAssertEqual(library.installed().map(\.isOn), [true])
+        for (name, data) in try files(sites: ["a.example.com"]) { try data.write(to: root.appendingPathComponent("demo/\(name)")) }
+        XCTAssertEqual(library.installed().map(\.isOn), [false])
+        XCTAssertThrowsError(try library.set("demo", on: true))
+        try library.add(files(sites: ["a.example.com"]))
+        XCTAssertEqual(library.installed().map(\.isOn), [true])
+        try library.remove("demo")
+        XCTAssertEqual(library.installed(), [])
+    }
+
+    func testTheCommandAddsOnlyAfterAYes() async throws {
+        let library = PluginLibrary(folder: root.appendingPathComponent("library")), source = root.appendingPathComponent("source")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        for (name, data) in try files(sites: ["a.example.com"]) { try data.write(to: source.appendingPathComponent(name)) }
+        var said: [String] = []
+        do {
+            try await PluginCommand.run(["add", source.path], library: library, agree: { _ in false }, output: { said.append($0) })
+            XCTFail("added without a yes")
+        } catch {}
+        XCTAssertTrue(said.contains { $0.contains("a.example.com") })
+        XCTAssertEqual(library.installed(), [])
+        try await PluginCommand.run(["add", source.path], library: library, agree: { _ in true }, output: { _ in })
+        XCTAssertEqual(library.installed().map(\.id), ["demo"])
+    }
+
+    func testTheStoreRunsRemindersInTheBackgroundAndHidesTheTabWithoutPlugins() async throws {
+        var said: [String] = []
+        let store = PluginStore(library: PluginLibrary(folder: root), defaults: defaults) { said.append("\($0.id): \($1)") }
+        XCTAssertNil(defaults.string(forKey: PluginStore.onKey))
+        try store.add(files(reminders: true, code: "function update(e) { return { say: e.kind == 'timer' ? 'now' : '', again: 1, show: [{ text: e.kind }] } }"))
+        XCTAssertTrue(PanelPageTabs.currentTabs(in: defaults).contains { $0.page == .tools })
+        try await finish(store)
+        XCTAssertEqual(store.memories["demo"]?.items, [.text("open", nil)])
+        store.tick()
+        XCTAssertTrue(store.running.isEmpty, "it isn't due yet")
+        store.tick(now: Date().addingTimeInterval(90))
+        try await finish(store) { store.memories["demo"]?.items == [.text("timer", nil)] }
+        XCTAssertEqual(said, ["demo: now"])
+        try store.set("demo", on: false)
+        XCTAssertFalse(PanelPageTabs.currentTabs(in: defaults).contains { $0.page == .tools })
+    }
+
+    /// Pictures only, for the eye: the rows sit below the fold in the page tour.
+    func testRowsDraw() throws {
+        guard let dir = ProcessInfo.processInfo.environment["NOTCHFLY_CARD_PREVIEWS"], !dir.isEmpty else { throw XCTSkip("no folder") }
+        let store = PluginStore(library: PluginLibrary(folder: root), defaults: defaults) { _, _ in }
+        try store.add(files(sites: ["api.example.com"], reminders: true))
+        let renderer = ImageRenderer(content: PluginRows(store: store, opened: "demo").padding(14).frame(width: 380).background(ThemePack.night.palette.slate))
+        renderer.scale = 2
+        let rep = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(renderer.nsImage?.tiffRepresentation)))
+        try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: URL(fileURLWithPath: dir).appendingPathComponent("plugin-rows.png"))
+    }
+
+    private func finish(_ store: PluginStore, _ isDone: () -> Bool = { true }) async throws {
+        for _ in 0..<200 {
+            try await Task.sleep(for: .milliseconds(25))
+            if store.running.isEmpty, isDone(), store.memories["demo"]?.ranAt != nil { return }
+        }
+        XCTFail("it never finished")
+    }
+}

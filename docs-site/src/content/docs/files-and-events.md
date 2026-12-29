@@ -53,6 +53,7 @@ The files lazyNotch changes for each agent are on [Hooks](/lazynotch/docs/concep
 | `~/Library/Application Support/lazyNotch/shelf.json` | Where your [Shelf](/lazynotch/docs/extensions/shelf.html) files are, once you keep one |
 | `~/Library/Application Support/lazyNotch/shelf.json.damaged` | A Shelf list that could not be read whole, kept aside. Only after that happens |
 | `~/Library/Application Support/NotchDeck/CostLedger/` | Cost history for Spend |
+| `~/Library/Application Support/lazyNotch/Plugins/` | Plugins you added and what they remember |
 | `~/Library/Caches/CostUsage/` | Cost cache and price lists |
 | `~/Library/Caches/Notchfly/` | A link to the media helper, for Music |
 | `~/.notchdeck/` | The Antigravity relay and token log, only if connected |

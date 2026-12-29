@@ -12,10 +12,17 @@ import SwiftUI
 enum NotchDeckMain {
     static func main() {
         if CommandLine.arguments.contains("--mcp") { MCPBridge.run(); exit(0) }
+        if CommandLine.arguments.dropFirst().first == PluginHost.argument { PluginHost.run(); exit(0) }
         // The `lazynotch` command starts this same program.
-        if CommandLine.arguments.count > 1, ["theme", "help", "--help"].contains(CommandLine.arguments[1]) {
-            let words = CommandLine.arguments[1] == "theme" ? Array(CommandLine.arguments.dropFirst(2)) : ["help"]
-            Task { exit(await ThemeCommand.run(words)) }
+        if CommandLine.arguments.count > 1, ["theme", "plugin", "help", "--help"].contains(CommandLine.arguments[1]) {
+            let words = Array(CommandLine.arguments.dropFirst(2))
+            Task {
+                switch CommandLine.arguments[1] {
+                case "theme": exit(await ThemeCommand.run(words))
+                case "plugin": exit(await PluginCommand.run(words))
+                default: print(ThemeCommand.help + "\n\n" + PluginCommand.help); exit(0)
+                }
+            }
             // Never returns, so the app itself can't start beside the command.
             dispatchMain()
         }

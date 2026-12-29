@@ -7,18 +7,19 @@ struct SectionDeckPreview: View {
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(ExtensionID.shelf.key) private var showShelf = false
+    @AppStorage(Extensions.pluginsOnKey) private var pluginsOn = ""
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let scale: CGFloat = 0.7
 
-    private var deck: [Bool] { [showDay, showMusic, showClips, showRewrite, showDispatch, showShelf] }
+    private var deck: [Bool] { [showDay, showMusic, showClips, showRewrite, showDispatch, showShelf, !pluginsOn.isEmpty] }
 
     private var tabNames: [String] {
         PanelPageTabs.visibleTabs(
             showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
-            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf
+            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf, showTools: !pluginsOn.isEmpty
         ).map(\.title)
     }
 

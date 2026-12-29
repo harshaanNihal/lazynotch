@@ -1,0 +1,127 @@
+import Foundation
+
+/// `lazynotch plugin …` in a terminal. It changes the plugin folder, then tells the running app to look again.
+@MainActor
+enum PluginCommand {
+    static let help = """
+        Usage: lazynotch plugin <command>
+
+          list             plugins on this Mac
+          add <folder>     add one, after showing what it may do
+          on <id>          switch it on
+          off <id>         switch it off
+          remove <id>      take it off this Mac, with what it remembers
+          new <id>         start your own, in a new folder here
+          check <folder>   check yours and run it once
+        """
+
+    static func run(_ arguments: [String]) async -> Int32 {
+        do {
+            try await run(arguments, library: PluginLibrary(), agree: ask)
+            return 0
+        } catch {
+            FileHandle.standardError.write(Data("lazynotch: \(error.localizedDescription)\n".utf8))
+            return 1
+        }
+    }
+
+    static func run(_ arguments: [String], library: PluginLibrary, agree: (String) -> Bool, output: (String) -> Void = { print($0) }) async throws {
+        let command = arguments.first ?? "help", words = Array(arguments.dropFirst())
+        func one(_ what: String) throws -> String {
+            guard words.count == 1 else { throw ThemeProblem("Say which \(what): lazynotch plugin \(command) <\(what)>") }
+            return words[0]
+        }
+        func folder(_ path: String) -> URL { URL(fileURLWithPath: path, isDirectory: true) }
+        switch command {
+        case "list":
+            let plugins = library.installed()
+            for plugin in plugins {
+                output("\(plugin.isOn ? "*" : " ") \(plugin.id.padding(toLength: max(18, plugin.id.count), withPad: " ", startingAt: 0)) \(plugin.file.name) (\(plugin.file.version), \(plugin.isOn ? "on" : "off"))")
+            }
+            if plugins.isEmpty { output("No plugins yet. Add one: lazynotch plugin add <folder>") }
+        case "add":
+            let files = try PluginLibrary.files(in: folder(try one("folder")))
+            let (file, _) = try PluginFile.read(files)
+            output("\(file.name) \(file.version) by \(file.author): \(file.about)")
+            for line in needs(file.needs) { output("  - \(line)") }
+            guard agree("Add it?") else { throw ThemeProblem("Not added.") }
+            try library.add(files)
+            tellApp()
+            output("Added and switched on. Open the notch, then Tools.")
+        case "on", "off":
+            let id = try one("id")
+            try library.set(id, on: command == "on")
+            tellApp()
+            output(command == "on" ? "Switched on." : "Switched off.")
+        case "remove":
+            try library.remove(try one("id"))
+            tellApp()
+            output("Removed.")
+        case "new":
+            let id = try one("id"), place = folder(id)
+            guard !id.contains("/"), !FileManager.default.fileExists(atPath: place.path) else { throw ThemeProblem("Choose an id that isn't a file or folder here yet.") }
+            let name = id.split(separator: "-").map(\.capitalized).joined(separator: " ")
+            let file = PluginFile(id: id, name: name, version: "1.0.0", author: NSFullUserName(), licence: "MIT", about: "One line about it")
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+            let files = [PluginFile.fileName: try encoder.encode(file), PluginFile.codeName: Data(template.utf8)]
+            _ = try PluginFile.read(files)
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: false)
+            for (name, data) in files { try data.write(to: place.appendingPathComponent(name)) }
+            output("Made \(id)/plugin.json and \(id)/main.js. Change them, then:\n  lazynotch plugin check \(id)\n  lazynotch plugin add \(id)")
+        case "check":
+            let (file, code) = try PluginFile.read(PluginLibrary.files(in: folder(try one("folder"))))
+            let answer = try await PluginRunner.run(code: code, needs: file.needs, event: .init(kind: "open"), state: "{}")
+            for item in answer.items { output("  " + describe(item)) }
+            output("Good to go.")
+        case "help", "--help", "-h": output(help)
+        default: throw ThemeProblem("There is no \"\(command)\".\n\n\(help)")
+        }
+    }
+
+    /// What it may do, in words. The app shows the same list.
+    static func needs(_ needs: PluginFile.Needs) -> [String] {
+        var lines = needs.sites.sorted().map { String(localized: "Reads \($0), and can send it what you type into the plugin") }
+        if needs.reminders { lines.append(String(localized: "Shows short reminders beside the notch")) }
+        if lines.isEmpty { lines.append(String(localized: "Stays on this Mac: no websites, no reminders")) }
+        return lines + [String(localized: "Can't open your files or start programs")]
+    }
+
+    private static func describe(_ item: PluginItem) -> String {
+        switch item {
+        case .text(let text, _): text
+        case .row(let title, let value, _): "\(title): \(value)"
+        case .button(let title, _): "[\(title)]"
+        case .field(let title, _): "[\(title) ____]"
+        }
+    }
+
+    private static func ask(_ question: String) -> Bool {
+        guard isatty(STDIN_FILENO) == 1 else { return false }
+        print("\(question) [y/N] ", terminator: "")
+        fflush(stdout)
+        return ["y", "yes"].contains(readLine()?.lowercased() ?? "")
+    }
+
+    private static func tellApp() {
+        DistributedNotificationCenter.default().postNotificationName(PluginStore.changed, object: nil, userInfo: nil, deliverImmediately: true)
+    }
+
+    private static let template = """
+        // Runs when the Tools page opens (event.kind "open"), and for a button ("press") or a field ("enter").
+        // event also has: id, value, state (what you returned last time), now (milliseconds), locale and metric.
+        // get("https://…") returns a page's text, from the sites in plugin.json only.
+        function update(event) {
+          const count = (event.state.count || 0) + (event.kind === "press" ? 1 : 0)
+          return {
+            state: { count },
+            show: [
+              { text: String(count), style: "big" },
+              { text: "Presses so far", style: "note" },
+              { button: "One more", id: "more" },
+            ],
+          }
+        }
+
+        """
+}

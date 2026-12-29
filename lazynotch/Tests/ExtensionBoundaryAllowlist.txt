@@ -129,3 +129,5 @@ Views/UsageDetailView.swift: CostSeries
 Views/UsageDetailView.swift: CostStatFormatter
 Views/UsageRows.swift: CostStatFormatter
 lazyNotchApp.swift: MCPBridge
+lazyNotchApp.swift: PluginCommand
+lazyNotchApp.swift: PluginHost

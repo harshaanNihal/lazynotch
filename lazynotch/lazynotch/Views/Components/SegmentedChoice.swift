@@ -134,7 +134,7 @@ extension SegmentedChoice {
 }
 
 /// Lays segments on one line, and wraps to the next only when they do not fit. With `expands`, a single line shares the spare width equally.
-private struct SegmentFlow: Layout {
+struct SegmentFlow: Layout {
     var spacing: CGFloat
     var expands: Bool
 

@@ -349,6 +349,7 @@ struct PrivacySettingsView: View {
             ledgerPath("~/Library/Caches/Notchfly/", "link to the bundled media helper, while Music is on", color: TerminalColors.secondaryText)
             ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.secondaryText)
             ledgerPath("~/Library/Application Support/lazyNotch/shelf.json", "the files you put on the Shelf, only once you keep one", color: TerminalColors.secondaryText)
+            ledgerPath("~/Library/Application Support/lazyNotch/Plugins/", "plugins you added and what they remember", color: TerminalColors.secondaryText)
             ledgerPath("~/.cursor/", "hooks.json, its backup and lazyNotch's hook script, only if Cursor is connected", color: TerminalColors.secondaryText)
             SettingsHint("Notchfly and NotchDeck are lazyNotch's older names; the folders keep them.")
         }

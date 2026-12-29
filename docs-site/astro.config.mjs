@@ -104,6 +104,7 @@ export default defineConfig({
             page('How lazyNotch is put together', 'develop'),
             page('Build an extension', 'develop/extension'),
             page('Build a theme', 'develop/theme'),
+            page('Build a plugin', 'develop/plugin'),
             page('Contribute', 'develop/contribute'),
             { label: 'Source on GitHub', link: 'https://github.com/harshaanNihal/lazynotch' },
           ],

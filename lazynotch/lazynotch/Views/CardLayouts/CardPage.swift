@@ -106,6 +106,7 @@ struct CardTabRow: View {
         case .page(.clips): "camera.viewfinder"
         case .page(.ask): "text.bubble"
         case .page(.shelf): "tray"
+        case .page(.tools): "wrench.adjustable"
         case .usage: "chart.bar"
         }
     }

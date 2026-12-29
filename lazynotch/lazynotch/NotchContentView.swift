@@ -760,6 +760,10 @@ struct NotchContentView: View {
 
     private func openFromReadout(_ sessionId: String) {
         earReadouts.cancel()
+        guard !Extensions.isPluginReadout(sessionId) else {
+            nav.openAux(.tools)
+            return panelManager.expand()
+        }
         openSession(sessionId)
     }
 
@@ -810,6 +814,7 @@ struct NotchContentView: View {
             nav.showSession()
         case "clips": showAskPage(); nav.openAux(.clips)
         case "shelf": showAskPage(); nav.openAux(.shelf)
+        case "tools": showAskPage(); nav.openAux(.tools)
         case "day-today", "day-focus", "day-notes":
             UserDefaults.standard.set(String(route.dropFirst(4)), forKey: PlannerSection.storageKey)
             showAskPage(); nav.openAux(.planner)
@@ -843,6 +848,7 @@ struct NotchContentView: View {
         case "media": .media
         case "clips": .clips
         case "shelf": .shelf
+        case "tools": .tools
         default: nil
         }
     }

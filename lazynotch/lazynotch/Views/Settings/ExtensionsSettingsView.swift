@@ -37,6 +37,7 @@ struct ExtensionsSettingsView: View {
                                     .id(feature.id)
                             }
                         }
+                        Extensions.pluginRows
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                 }

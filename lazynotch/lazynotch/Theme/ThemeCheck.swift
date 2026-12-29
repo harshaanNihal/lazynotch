@@ -24,7 +24,7 @@ enum ThemeCheck {
 
     static func sha256(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 
-    static func isUsableId(_ id: String) -> Bool { id.count <= 40 && id.wholeMatch(of: /[a-z][a-z0-9]*(-[a-z0-9]+)*/) != nil }
+    nonisolated static func isUsableId(_ id: String) -> Bool { id.count <= 40 && id.wholeMatch(of: /[a-z][a-z0-9]*(-[a-z0-9]+)*/) != nil }
 
     /// Never more than 1600 px across. A small file can unpack to gigabytes, so its size is read before it is.
     static func picture(_ data: Data) -> CGImage? {

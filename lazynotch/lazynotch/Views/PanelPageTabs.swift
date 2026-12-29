@@ -82,7 +82,7 @@ struct PanelPageTabs: View {
     /// The one source for which tabs show, shared with the Settings deck preview's VoiceOver label.
     static func visibleTabs(
         showDay: Bool, showMusic: Bool = true, showClips: Bool, showRewrite: Bool, showDispatch: Bool, canDispatch: Bool,
-        showShelf: Bool = false
+        showShelf: Bool = false, showTools: Bool = false
     ) -> [(page: AuxPage?, title: String)] {
         var tabs: [(page: AuxPage?, title: String)] = [(nil, String(localized: "Fleet"))]
         if showDay { tabs.append((.planner, String(localized: "Day"))) }
@@ -92,6 +92,7 @@ struct PanelPageTabs: View {
             tabs.append((.ask, title))
         }
         if showShelf { tabs.append((.shelf, String(localized: "Shelf"))) }
+        if showTools { tabs.append((.tools, String(localized: "Tools"))) }
         return tabs
     }
 
@@ -105,7 +106,7 @@ struct PanelPageTabs: View {
             showDay: defaults.bool(forKey: AppSettings.showDaySectionKey), showMusic: defaults.bool(forKey: AppSettings.showMusicSectionKey),
             showClips: defaults.bool(forKey: AppSettings.showClipsSectionKey), showRewrite: defaults.bool(forKey: AppSettings.showRewriteSectionKey),
             showDispatch: defaults.bool(forKey: AppSettings.showDispatchSectionKey), canDispatch: DispatchBackend.current != nil,
-            showShelf: defaults.bool(forKey: ExtensionID.shelf.key)
+            showShelf: defaults.bool(forKey: ExtensionID.shelf.key), showTools: defaults.string(forKey: Extensions.pluginsOnKey)?.isEmpty == false
         )
     }
 
@@ -115,6 +116,7 @@ struct PanelPageTabs: View {
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
     @AppStorage(ExtensionID.shelf.key) private var showShelf = false
+    @AppStorage(Extensions.pluginsOnKey) private var pluginsOn = ""
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var tabRowFocused: Bool
@@ -122,7 +124,7 @@ struct PanelPageTabs: View {
     private var tabs: [(page: AuxPage?, title: String)] {
         Self.visibleTabs(
             showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
-            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf
+            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf, showTools: !pluginsOn.isEmpty
         )
     }
 
@@ -213,11 +215,12 @@ struct PanelPageShortcuts: View {
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
     @AppStorage(ExtensionID.shelf.key) private var showShelf = false
+    @AppStorage(Extensions.pluginsOnKey) private var pluginsOn = ""
 
     private var visiblePages: [AuxPage?] {
         PanelPageTabs.visibleTabs(
             showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
-            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf
+            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf, showTools: !pluginsOn.isEmpty
         ).map(\.page)
     }
 

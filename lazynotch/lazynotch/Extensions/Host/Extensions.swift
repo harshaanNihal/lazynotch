@@ -137,6 +137,13 @@ enum Extensions {
     /// The Shelf tab, so core views need not name the extension's types.
     static var shelfPage: some View { ShelfView() }
 
+    /// Added plugins: their tab, whether there is one, and their rows on the Extensions screen.
+    static var toolsPage: some View { PluginsPage() }
+    static var pluginRows: some View { PluginRows() }
+    static let pluginsOnKey = PluginStore.onKey
+    static func startPlugins() { PluginStore.startIfUsed() }
+    static func isPluginReadout(_ sessionId: String) -> Bool { sessionId.hasPrefix(PluginStore.readoutPrefix) }
+
     /// Mascots are a part of the theme, not a switch of their own; the Theme page reaches them here.
     static var mascots: MascotSettings { .shared }
     static var mascotPart: some View { MascotPartView() }

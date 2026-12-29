@@ -316,6 +316,9 @@ struct ExpandedPanelView: View {
                             } else if auxPage == .shelf {
                                 auxPageContent { Extensions.shelfPage }
                                     .transition(primaryContentTransition)
+                            } else if auxPage == .tools {
+                                auxPageContent { Extensions.toolsPage }
+                                    .transition(primaryContentTransition)
                             } else if isShowingUsageDetail {
                                 usageDetailContent
                                     .transition(primaryContentTransition)
@@ -569,6 +572,7 @@ struct ExpandedPanelView: View {
                 case .clips: ClipsView()
                 case .ask: AskView()
                 case .shelf: Extensions.shelfPage
+                case .tools: Extensions.toolsPage
                 }
             }
             .panelContentInset()

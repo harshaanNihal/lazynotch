@@ -214,7 +214,7 @@ final class CardLayoutRenderTests: XCTestCase {
         let before = ThemeStore.shared.snapshot
         let original = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         // Every extension on, as launch arguments: the stored settings are the installed app's.
-        let arguments = original.merging(ExtensionID.allCases.map { ($0.key, true) }) { $1 }
+        let arguments = original.merging(ExtensionID.allCases.map { ($0.key, true) } + [(Extensions.pluginsOnKey, "sample")]) { $1 }
         UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
         let geometry = (manager.notchSize, manager.notchRect, manager.dockedPanelRect)
         defer {
@@ -230,6 +230,14 @@ final class CardLayoutRenderTests: XCTestCase {
             panelRect: CGRect(x: 250, y: 482, width: 488, height: 450), panelScale: zoom
         )
         ClipStore.shared.start()
+        // `NOTCHFLY_TOUR_PLUGINS` names a folder of plugins for the Tools page.
+        if let folder = environment["NOTCHFLY_TOUR_PLUGINS"] {
+            for id in try FileManager.default.contentsOfDirectory(atPath: folder).sorted() {
+                try PluginStore.shared.add(PluginLibrary.files(in: URL(fileURLWithPath: folder).appendingPathComponent(id)))
+            }
+            while PluginStore.shared.memories.values.contains(where: { $0.ranAt == nil }) { try await Task.sleep(for: .milliseconds(50)) }
+            for (id, value) in [("weather", "London"), ("sums", "15% of 80"), ("sums", "5 km")] { await PluginStore.shared.runNow(id, .init(kind: "enter", value: value)) }
+        }
         fill("request")
         let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 860 * zoom, height: 470 * zoom), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
