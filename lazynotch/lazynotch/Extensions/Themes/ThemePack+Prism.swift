@@ -69,7 +69,7 @@ private enum PrismCaustics {
     ]
 }
 
-private extension ThemeCreature {
+extension ThemeCreature {
     /// A faceted optical diamond/rhombus prism: filled with animated refraction cuts while working,
     /// full faceted crystal with a bright cross-cut when it needs you, a hollow outlined diamond with
     /// a girdle line at rest, and a low flattened resting shard asleep.
@@ -152,7 +152,7 @@ private extension ThemeCreature {
     }
 }
 
-private extension ThemeEffect {
+extension ThemeEffect {
     /// Diagonal refractive prism bands and optical caustic arcs using opaque palette mixes near `ground`.
     /// Every colour stays strictly under the 4.5:1 text-ink contrast ceiling even under the brightest Accent.
     static let prismCaustic = ThemeEffect(id: "prism-caustic") { ctx in

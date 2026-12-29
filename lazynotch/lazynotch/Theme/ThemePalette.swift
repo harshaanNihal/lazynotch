@@ -19,7 +19,7 @@ struct ThemePalette: Equatable, Sendable {
     var needsYouInk: Color
     var fault: Color
     var onAccent: Color
-    let onBubble: Color
+    var onBubble: Color
     var avatarRing: Color?
 
     var panelTop: Color
@@ -36,7 +36,7 @@ struct ThemePalette: Equatable, Sendable {
     var bandNeedsYou: Color
     var bandSlate: Color
     var bandSlateDeep: Color
-    let bandOnAccent: Color
+    var bandOnAccent: Color
     var bandFault: Color
 
     // Provider and chart tones.

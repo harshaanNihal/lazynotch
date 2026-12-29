@@ -82,7 +82,7 @@ private enum ConstellationField {
     }
 }
 
-private extension ThemeCreature {
+extension ThemeCreature {
     /// A triangle drawn in line: a lit core while working, line only at rest, smaller asleep.
     /// The one filled shape in the pack is the agent that needs you, and it points down: an upright amber triangle
     /// beside the host's "!" badge reads as a hazard sign, a pointer reads as "look here".
@@ -119,7 +119,7 @@ private extension ThemeCreature {
     }
 }
 
-private extension ThemeEffect {
+extension ThemeEffect {
     /// Line triangles adrift, joined by hairlines. Every colour is opaque, so a crossing is never brighter than its brightest line.
     static let constellationDrift = ThemeEffect(id: "constellation-drift") { ctx in
         let p = ctx.theme.palette

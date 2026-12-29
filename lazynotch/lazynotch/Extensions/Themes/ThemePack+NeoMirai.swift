@@ -96,7 +96,7 @@ extension ThemePack {
     }()
 }
 
-private extension ThemeEffect {
+extension ThemeEffect {
     /// The pack's sun, half risen at the foot of the panel and cut by three bands that widen as they sink.
     /// Static, so `ctx.animates` is not read.
     static let neoHorizon = ThemeEffect(id: "neo-horizon") { ctx in

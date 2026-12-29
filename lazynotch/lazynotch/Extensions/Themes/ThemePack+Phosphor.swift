@@ -59,7 +59,7 @@ private enum PhosphorSprite {
     }
 }
 
-private extension ThemeCreature {
+extension ThemeCreature {
     /// A 7 x 7 pixel sprite on half-point cells: it walks while working, raises its arms when it needs you,
     /// is a hollow block at rest and an underscore cursor asleep.
     static let phosphorSprite = ThemeCreature(id: "phosphor-sprite", label: String(localized: "Sprite")) { ctx in
@@ -84,7 +84,7 @@ extension ThemePack {
     static let phosphorRasterLevel = 0.10
 }
 
-private extension ThemeEffect {
+extension ThemeEffect {
     /// A tube: raster lines of the alive colour, corners falling off to the band's black, and one slow refresh bar.
     static let phosphorRaster = ThemeEffect(id: "phosphor-raster") { ctx in
         let p = ctx.theme.palette

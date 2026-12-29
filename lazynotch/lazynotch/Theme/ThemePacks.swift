@@ -47,7 +47,9 @@ struct ThemePack: Identifiable, Equatable, Sendable {
 
 extension ThemePack {
     /// The registry, in gallery order, one pack per line. Night stays first: it is the fallback pack.
-    static let allPacks: [ThemePack] = [
+    static var allPacks: [ThemePack] { builtIn }
+
+    static let builtIn: [ThemePack] = [
         .night,
         .daylight,
         .minimalMono,

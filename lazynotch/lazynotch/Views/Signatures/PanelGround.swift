@@ -17,6 +17,11 @@ struct ThemeEffect: Equatable, Sendable {
         self.body = { AnyView(body($0)) }
     }
 
+    func faded(_ strength: Double) -> ThemeEffect {
+        guard strength < 1 else { return self }
+        return ThemeEffect(id: "\(id)@\(strength)") { body($0).opacity(strength) }
+    }
+
     nonisolated static func == (a: ThemeEffect, b: ThemeEffect) -> Bool { a.id == b.id }
 }
 

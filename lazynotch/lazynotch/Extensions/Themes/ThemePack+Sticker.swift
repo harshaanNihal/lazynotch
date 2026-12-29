@@ -42,7 +42,7 @@ extension ThemePack {
     }()
 }
 
-private extension ThemeCreature {
+extension ThemeCreature {
     /// A die-cut flower with a face. Working and needs-you are lifted off the sheet on a hard offset shadow;
     /// at rest it lies flat with its eyes shut; asleep it is a small flower with no face.
     static let stickerFlower = ThemeCreature(id: "sticker-flower", label: String(localized: "Flower")) { ctx in
@@ -92,7 +92,7 @@ private extension ThemeCreature {
     }
 }
 
-private extension ThemeEffect {
+extension ThemeEffect {
     /// Halftone dots in the label white, densest under the right ear and gone by the far corner. Drawn once.
     static let stickerHalftone = ThemeEffect(id: "sticker-halftone") { ctx in
         let p = ctx.theme.palette

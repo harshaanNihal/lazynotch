@@ -45,7 +45,7 @@ extension ThemePack {
     }()
 }
 
-private extension ThemeCreature {
+extension ThemeCreature {
     /// A Swiss geometric index/crosshair mark. Working is a solid square housing a Swiss cross cutout;
     /// needs-you rotates into a sharp caution diamond; idle is an open drafting reticle; asleep is a datum bar with end-ticks.
     static let swissCross = ThemeCreature(id: "swiss-cross", label: String(localized: "Swiss mark")) { ctx in
@@ -128,7 +128,7 @@ private extension ThemeCreature {
     }
 }
 
-private extension ThemeEffect {
+extension ThemeEffect {
     /// Static architectural drafting grid below the band: hairline 24pt rules, top seam rule and 72pt registration crosses.
     /// Colours are opaque mixes kept light enough that every text ink holds >= 4.6:1 on every pixel.
     static let swissGrid = ThemeEffect(id: "swiss-grid") { ctx in

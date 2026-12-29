@@ -66,7 +66,7 @@ private enum VoltBlockShape {
     }
 }
 
-private extension ThemeCreature {
+extension ThemeCreature {
     /// A brutalist notched signal block: solid chassis with a 4-step quantized equaliser window while working,
     /// full notched warning slab with an exclamation slot when it needs you, hollow frame with a resting dash
     /// when idle, and a low datum bar flanked by ticks asleep.
@@ -161,7 +161,7 @@ private extension ThemeCreature {
     }
 }
 
-private extension ThemeEffect {
+extension ThemeEffect {
     /// An industrial hairline chassis grid with `+` registration crosshairs, corner L-brackets, a top structural
     /// seam rule, and a stepped telemetry tick along the seam when animation is active.
     static let voltGrid = ThemeEffect(id: "volt-grid") { ctx in

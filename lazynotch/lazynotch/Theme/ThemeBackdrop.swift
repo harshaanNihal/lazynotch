@@ -18,35 +18,39 @@ enum ThemeBackdrop: String, Codable, CaseIterable, Equatable, Sendable {
         }
     }
 
-    /// The pack whose drawing this is.
-    private var packId: String? {
+    var drawing: ThemeEffect? {
         switch self {
         case .plain: nil
-        case .paper: "fern"
-        case .stars: "constellation"
-        case .grid: "swiss-signal"
-        case .blocks: "volt-brutal"
-        case .dots: "sticker"
-        case .glass: "prism"
-        case .horizon: "neo-mirai"
-        case .scan: "phosphor"
+        case .paper: .paperGrain
+        case .stars: .constellationDrift
+        case .grid: .swissGrid
+        case .blocks: .voltGrid
+        case .dots: .stickerHalftone
+        case .glass: .prismCaustic
+        case .horizon: .neoHorizon
+        case .scan: .phosphorRaster
         }
     }
-
-    private var drawing: ThemeEffect? { packId.flatMap { ThemePack.pack(id: $0)?.backdrop } }
 
     /// The background `pack` ships with.
     static func own(_ pack: ThemePack) -> ThemeBackdrop {
         guard let id = pack.backdrop?.id else { return .plain }
-        return allCases.first { $0.drawing?.id == id } ?? .plain
+        return allCases.first { $0.drawing.map { id == $0.id || id.hasPrefix($0.id + "@") } ?? false } ?? .plain
     }
 
     /// The drawing for `pack`, faded where it would cost a text ink its 4.5:1. `ThemeBackdropTests` measures every mix.
     func effect(on pack: ThemePack) -> ThemeEffect? {
         guard let drawing else { return nil }
-        let strength = Self.own(pack) == self ? 1 : Self.strength[pack.id]?[self] ?? 1
-        guard strength < 1 else { return drawing }
-        return ThemeEffect(id: "\(drawing.id)@\(strength)") { drawing.body($0).opacity(strength) }
+        if Self.own(pack) == self { return pack.backdrop }
+        let isMeasured = Self.strength[pack.id] != nil || ThemePack.builtIn.contains { $0.id == pack.id }
+        return drawing.faded(isMeasured ? Self.strength[pack.id]?[self] ?? 1 : unmeasured(isLight: ThemeTwins.isLight(pack)))
+    }
+
+    /// For a theme nobody measured: as faint as the most delicate one of its lightness needs.
+    private func unmeasured(isLight: Bool) -> Double {
+        let packs = isLight ? ["daylight", "linen", "sticker", "volt-paper", "swiss-signal", "quartz", "clawdius-light"]
+            : ["night", "minimal-mono", "neo-mirai", "lab", "velvet", "volt-brutal", "swiss-carbon", "prism"]
+        return packs.compactMap { Self.strength[$0]?[self] }.min() ?? 1
     }
 
     /// Measured, in steps of 0.05; a new theme needs an entry only where the test asks for one.
