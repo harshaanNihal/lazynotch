@@ -36,7 +36,10 @@ lazyNotch has no analytics and no crash reporting. It makes no update check unle
 | Calendar and Reminders | [Day](/lazynotch/docs/extensions/day.html) is on (default off) | Stays on this Mac. macOS asks for access from the buttons on the Day page. |
 | The playing track | [Music](/lazynotch/docs/extensions/music.html) is on (default off) | Stays on this Mac. macOS asks for Automation permission the first time lazyNotch queries a running Music or Spotify app. |
 | Screenshot folder (names and thumbnails) | [Screens](/lazynotch/docs/extensions/screens.html) is on (default off) | Stays on this Mac, in memory. macOS asks for folder access if the folder is in Desktop, Documents or Downloads. |
-| Clipboard text | [Rewrite](/lazynotch/docs/extensions/rewrite.html) is on (default off) | Read into memory on this Mac. It skips password managers. |
+| Clipboard text | [Rewrite](/lazynotch/docs/extensions/rewrite.html) or [Clipboard](/lazynotch/docs/extensions/tools.html#clipboard) is on (default off) | Read into memory on this Mac. It skips password managers. |
+| Names of apps and files | [Search](/lazynotch/docs/extensions/tools.html#search) is on (default off) and you type in it | Asked of Spotlight on this Mac. What you type is not kept. |
+| A part of the screen | [Quick tools](/lazynotch/docs/extensions/tools.html#quick-tools) is on (default off) and you use **Copy text from the screen** | Read on this Mac. The picture is deleted at once. |
+| How busy this Mac is | [System](/lazynotch/docs/extensions/tools.html#system) is on (default off) and the Tools page is open | Stays on this Mac. |
 | Mouse drags and the dragged file’s path | [Shelf](/lazynotch/docs/extensions/shelf.html) is on (default off) | Stays on this Mac. For files you keep, their location, name and date are saved. No copy of the file. |
 | The microphone | [Voice typing](/lazynotch/docs/extensions/voice.html) is on (default off) and you hold right Option, or right Command with **Talk to agents** on | Turned into text on this Mac. Audio and text are never written to disk or to a log. Typed text goes through the clipboard, which is then restored. |
 | Your agent’s terminal | **Talk to agents** is on in Voice typing (default off) and you hold right Command | Your words are typed into that agent’s Herdr, tmux or WezTerm pane, followed by Return, after a countdown or when you press Return. They go to the agent’s provider like anything typed there. A spoken answer to a question goes back through its card instead. If words can’t be sent, they are left on the clipboard. |
@@ -68,6 +71,7 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | Anthropic, through your `claude` CLI | **Tidy with Claude** is on in Voice typing (default off) and you dictate four words or more | The dictated text. |
 | The URLs you add | You add them under Local services | Each URL is checked. Only http and https URLs are kept. |
 | `raw.githubusercontent.com` | You open **Browse** under Theme, choose **Browse** under Plugins, or use `lazynotch theme` or `lazynotch plugin` to search, add or update | A request for the store’s list and for the files of the theme you add. If you add a theme from a link, its own address is asked instead. |
+| `api.telegram.org` | [Phone](/lazynotch/docs/extensions/phone.html) is on and connected (default off) | Messages from your own bot: that an agent needs you, with its folder’s name, or the full request if you choose that. It also fetches what you answer. Telegram can read both. |
 | `api.github.com` | **Tell me about new versions** is on (default off, in **Settings › General**) | A request for this project's latest release, at most once a day. It carries no cookies and nothing that identifies you or your Mac beyond what any web request shows. |
 
 :::caution[Warning]
@@ -77,7 +81,8 @@ The live quota switches use your subscription logins, and a confirmation card in
 <details class="more">
 <summary>Details: timings and retries</summary>
 
-- Rewrite reads the clipboard every second.
+- Rewrite and Clipboard read the clipboard every second.
+- Phone keeps one question open with Telegram, for up to 50 seconds at a time.
 - Devin Cloud is asked every 10 to 60 seconds.
 - Local services checks each URL every 30 seconds.
 - Lyrics: a “no lyrics” answer is remembered, and a failed request is retried the next time the track shows.
@@ -144,7 +149,7 @@ lazyNotch can also run Herdr commands, when Herdr is available, to find and cont
 Open **Settings › What lazyNotch touches**. It lists, in order:
 
 - **Adds hooks to**: the config files that hold lazyNotch hooks, or **None**.
-- **Reads**: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots, dragged files, Microphone, Front window and Calendar appear only while Rewrite, Screens, Shelf, Voice typing or Day is on.
+- **Reads**: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots, dragged files, Microphone, Front window and Calendar appear only while the extension that reads them is on. So do those for Search, Quick tools and System.
 - **Runs**: the commands lazyNotch runs, including how many URLs Local services checks.
 - **Writes and network**: the folders it writes and every host lazyNotch sends data to. Beside most hosts, a receipt shows when lazyNotch last reached that host since launch. **Rewrite**, **Git PR** and **Spotify artwork** have no receipt.
 

@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import lazynotch
 
@@ -336,6 +337,31 @@ final class PhoneTests: XCTestCase {
         await phone?.connect(Self.key)
         XCTAssertEqual(phone?.trouble, .badKey)
         XCTAssertNil(savedKey)
+    }
+
+    /// The two screens that need a bot: `NOTCHFLY_CARD_PREVIEWS` names the folder.
+    func testDrawsPairingAndConnected() async throws {
+        guard CaptureMode.isOn, let folder = ProcessInfo.processInfo.environment["NOTCHFLY_CARD_PREVIEWS"], !folder.isEmpty else { throw XCTSkip("NOTCHDECK_CAPTURE is not set") }
+        for paired in [false, true] {
+            start(paired: paired)
+            phone?.newCode()
+            await settle()
+            let view = PhoneSettingsView(store: try XCTUnwrap(phone)).environment(\.cardPage, CardPage(height: 330)).frame(width: 330).padding(14)
+                .background(ThemeStore.shared.resolved.palette.ground).fixedSize()
+            let host = NSHostingView(rootView: view)
+            let window = NSWindow(contentRect: CGRect(x: -4000, y: -4000, width: 400, height: 900), styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.contentView = host
+            window.orderBack(nil)
+            try await Task.sleep(for: .milliseconds(600))
+            host.frame = CGRect(origin: .zero, size: host.fittingSize)
+            let picture = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: picture)
+            window.close()
+            try XCTUnwrap(picture.representation(using: .png, properties: [:])).write(to: URL(fileURLWithPath: folder).appendingPathComponent("phone-\(paired ? "connected" : "pairing").png"))
+            phone?.stop()
+        }
     }
 
     // MARK: Words

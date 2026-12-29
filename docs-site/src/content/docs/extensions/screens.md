@@ -24,8 +24,8 @@ Screens lists your latest screenshots in the panel so you can copy one, drag it 
 ## Turn it on {#turn-it-on}
 
 1. Open **Settings › Extensions**.
-2. Under **Features**, switch on **Screens**. Its hint reads “Your latest screenshots, one tap away.”
-3. Open the panel. A **Screens** tab is there.
+2. Switch on **Screens**. Its hint reads “Your latest screenshots, one tap away.”
+3. Open the panel. A **Screens** tab is there. With [Shelf](/lazynotch/docs/extensions/shelf.html#together) on too, it is **Screenshots** on the **Shelf** tab.
 
 Screens is off on a new install, and it stays off for upgraders. First-run Setup offers it as **Screens · screenshots**. Screens has no settings screen.
 

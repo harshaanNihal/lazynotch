@@ -96,6 +96,8 @@ export default defineConfig({
             page('Local services', 'extensions/local-services'),
             page('Voice typing', 'extensions/voice'),
             page('Shelf', 'extensions/shelf'),
+            page('Tools', 'extensions/tools'),
+            page('Phone', 'extensions/phone'),
           ],
         },
         {

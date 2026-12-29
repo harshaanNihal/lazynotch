@@ -60,7 +60,7 @@ These keys are fixed and work while the panel is open and has the keyboard. Most
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> | Jump to the agent’s terminal. |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> | Reply to the agent. Focuses the reply field. |
 | <span class="keys"><kbd>1</kbd> to <kbd>9</kbd></span> | Answer a question with that option. |
-| <span class="keys"><kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>5</kbd></span> | Jump to Fleet, Day, Music, Screens or Rewrite (Dispatch, when only that is on). The numbers are fixed positions, so <span class="keys"><kbd>Ctrl</kbd>+<kbd>3</kbd></span> is always Music even if Day is off. |
+| <span class="keys"><kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>7</kbd></span> | Jump to Fleet, Day, Music, Screens, Rewrite (Dispatch, when only that is on), Shelf or Tools. With Shelf and Screens both on, 4 and 6 open the two halves of the Shelf tab. The numbers are fixed positions, so <span class="keys"><kbd>Ctrl</kbd>+<kbd>3</kbd></span> is always Music even if Day is off. |
 | <span class="keys"><kbd>Left</kbd> / <kbd>Right</kbd></span> | Move along the page tabs while they have focus. |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>\[</kbd></span> | Go back one screen. |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span> | Open Settings. |

@@ -45,7 +45,7 @@ Claude Code, Codex, Devin and Cursor run a hook on each event. The event then tr
 
 The core is Fleet (the agent list, the notch, approvals and hooks) plus the Night and Daylight themes. Everything else is an extension with one on or off switch, stored as a Bool in `UserDefaults`.
 
-- A feature extension lives in `lazynotch/lazynotch/Extensions/<Name>/`. There are twelve: Day, Music, Screens, Rewrite, Dispatch, Spend, Mascots, Edge glow, Agent tools, Local services, Voice typing and Shelf.
+- A feature extension lives in `lazynotch/lazynotch/Extensions/<Name>/`. There are nineteen: Day, Music, Screens, Rewrite, Dispatch, Spend, Mascots, Edge glow, Agent tools, Local services, Voice typing, Shelf, Phone, and the six on the Tools page, which share `Extensions/Tools/`.
 - Theme packs other than Night and Daylight live in `lazynotch/lazynotch/Extensions/Themes/`.
 - `lazynotch/lazynotch/Extensions/Host/` is the seam between the core and the extensions. It is the only place that knows every extension.
 - Night and Daylight live in `lazynotch/lazynotch/Theme/Packs/`.

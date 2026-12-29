@@ -171,6 +171,13 @@ The list has three groups: **In the panel**, **For your agents** and **Around th
 | Local services | Off | Lights for the dev servers you run. See [Local services](/lazynotch/docs/extensions/local-services.html). |
 | Voice typing | Off | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. See [Voice typing](/lazynotch/docs/extensions/voice.html). |
 | Shelf | Off | Keep files at the notch, to AirDrop or give to an agent. See [Shelf](/lazynotch/docs/extensions/shelf.html). |
+| Phone | Off | Hear from your agents in Telegram, and answer them there. See [Phone](/lazynotch/docs/extensions/phone.html). |
+| Search | Off | Find an app or a file and open it. See [Search](/lazynotch/docs/extensions/tools.html#search). |
+| Controls | Off | Volume, sound output, brightness, microphone and keep awake. See [Controls](/lazynotch/docs/extensions/tools.html#controls). |
+| Timers | Off | Timers and alarms that ring at the notch. See [Timers](/lazynotch/docs/extensions/tools.html#timers). |
+| Clipboard | Off | What you copied, to search and copy again. See [Clipboard](/lazynotch/docs/extensions/tools.html#clipboard). |
+| System | Off | Processor, memory, disk, battery and network while you look. See [System](/lazynotch/docs/extensions/tools.html#system). |
+| Quick tools | Off | Pick a colour, copy text from the screen, change the wallpaper. See [Quick tools](/lazynotch/docs/extensions/tools.html#quick-tools). |
 
 ## Providers {#providers}
 

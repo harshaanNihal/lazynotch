@@ -29,6 +29,13 @@ Every feature starts off on a new install.
 | [Local services](/lazynotch/docs/extensions/local-services.html) | Lights for the dev servers you run. | Off |
 | [Voice typing](/lazynotch/docs/extensions/voice.html) | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. | Off |
 | [Shelf](/lazynotch/docs/extensions/shelf.html) | Keep files at the notch, to AirDrop or give to an agent. | Off |
+| [Phone](/lazynotch/docs/extensions/phone.html) | Hear from your agents in Telegram, and answer them there. | Off |
+| [Search](/lazynotch/docs/extensions/tools.html#search) | Find an app or a file and open it. | Off |
+| [Controls](/lazynotch/docs/extensions/tools.html#controls) | Volume, sound output, brightness, microphone and keep awake. | Off |
+| [Timers](/lazynotch/docs/extensions/tools.html#timers) | Timers and alarms that ring at the notch. | Off |
+| [Clipboard](/lazynotch/docs/extensions/tools.html#clipboard) | What you copied, to search and copy again. | Off |
+| [System](/lazynotch/docs/extensions/tools.html#system) | Processor, memory, disk, battery and network while you look. | Off |
+| [Quick tools](/lazynotch/docs/extensions/tools.html#quick-tools) | Pick a colour, copy text from the screen, change the wallpaper. | Off |
 
 ## What an extension is {#what-an-extension-is}
 
@@ -43,10 +50,10 @@ For what an upgrade keeps on, see [Minimal and Everything presets](/lazynotch/do
 ## Turn one on or off {#turn-one-on-or-off}
 
 1. Open **Settings › Extensions**. The line beside the title says how many are on.
-2. Find the extension under **In the panel**, **For your agents** or **Around the notch**. Click its row to see a picture of it.
+2. Find the extension under **In the panel**, **On the Tools page**, **For your agents** or **Around the notch**. Click its row to see a picture of it.
 3. Flip the switch. The change applies at once.
 
-While an extension is on and has its own settings, a gear on its row opens them. Day, Music, Rewrite, Dispatch, Edge glow, Agent tools, Local services and Voice typing have one. Agent tools keeps its gear while off, for its remove command. Screens, Spend and Shelf have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.
+While an extension is on and has its own settings, a gear on its row opens them. Day, Music, Rewrite, Dispatch, Edge glow, Agent tools, Local services, Phone and Voice typing have one. Agent tools keeps its gear while off, for its remove command. Screens, Spend, Shelf and the six tools have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.
 
 **Dispatch** needs Claude Code. Without it, its switch is greyed out and the row reads **Needs Claude Code**.
 
@@ -63,6 +70,16 @@ An extension that is off costs nothing: [Why it works this way](/lazynotch/docs/
 Your settings and saved data for it are kept. Each extension page lists what stops, under **When it’s off**.
 
 lazyNotch raises permission prompts only when you use the feature, not when you switch it on. Each page names the permission it needs.
+
+## Plugins {#plugins}
+
+A plugin is a small tool from [the store](https://github.com/harshaanNihal/lazynotch-store). It shows a card on the **Tools** tab.
+
+1. In **Settings › Extensions**, under **Plugins**, click **Browse**.
+2. Pick one. lazyNotch lists what it may do, such as the website it reads.
+3. Add it if you agree.
+
+A plugin runs in a locked process of its own. It cannot read your files or run commands. The same works in Terminal with `lazynotch plugin add`. To make one, see [Build a plugin](/lazynotch/docs/develop/plugin.html).
 
 ## Themes and mascots {#themes}
 

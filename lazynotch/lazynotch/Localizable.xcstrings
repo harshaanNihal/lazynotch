@@ -471,6 +471,74 @@
         }
       }
     },
+    "%@ asks to use %@:": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@が%2$@の使用を求めています:"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) %2$@ 사용을 요청합니다:"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ xin dùng %2$@:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 请求使用 %2$@："
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 要求使用 %2$@："
+          }
+        }
+      }
+    },
+    "%@ asks:": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@からの質問:"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 질문:"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hỏi:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 提问："
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 提問："
+          }
+        }
+      }
+    },
     "%@ at %@": {
       "comment": "Usage footer note naming the fullest quota window; the arguments are the window, for example Claude weekly, and a percentage.",
       "localizations": {
@@ -546,6 +614,40 @@
         }
       }
     },
+    "%@ copied": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@をコピーしました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 복사됨"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sao chép %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拷貝 %@"
+          }
+        }
+      }
+    },
     "%@ extra usage, %lld%%": {
       "comment": "The line under the Usage ring preview, while Claude is on extra usage.",
       "localizations": {
@@ -616,6 +718,40 @@
         }
       }
     },
+    "%@ finished.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@が終わりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 끝났습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ đã xong."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已完成。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已完成。"
+          }
+        }
+      }
+    },
     "%@ for %@": {
       "localizations": {
         "ja": {
@@ -646,6 +782,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ free": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空き%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 남음"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Còn trống %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用 %@"
           }
         }
       }
@@ -1204,6 +1374,40 @@
         }
       }
     },
+    "%@ needs you.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@があなたを待っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 당신을 기다립니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cần bạn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 需要你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 需要你。"
+          }
+        }
+      }
+    },
     "%@ of %@": {
       "localizations": {
         "ja": {
@@ -1450,6 +1654,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@設定"
+          }
+        }
+      }
+    },
+    "%@ stopped with an error.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@がエラーで止まりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 오류로 멈췄습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ đã dừng vì lỗi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 因错误而停止。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 因錯誤而停止。"
           }
         }
       }
@@ -1785,6 +2023,40 @@
       },
       "shouldTranslate": false
     },
+    "%@, %@ left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、残り%2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ 남음"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, còn %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，剩余 %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，剩餘 %2$@"
+          }
+        }
+      }
+    },
     "%@, %lld%%": {
       "comment": "The line under the Usage ring preview: the limit's name, then how full it is, for example Claude weekly, 62%.",
       "localizations": {
@@ -1884,6 +2156,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@，最近 5 分鐘內有事件"
+          }
+        }
+      }
+    },
+    "%@, full in %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、満充電まで%2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, 완충까지 %2$@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, đầy sau %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@ 后充满"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@ 後充滿"
           }
         }
       }
@@ -1990,6 +2296,40 @@
         }
       }
     },
+    "%@/s": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/秒"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/초"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/s"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/秒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/秒"
+          }
+        }
+      }
+    },
     "%@: %@": {
       "shouldTranslate": false
     },
@@ -2057,6 +2397,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@：尚無活動記錄"
+          }
+        }
+      }
+    },
+    "%@: time's up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: 時間です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: 시간이 다 됐습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: hết giờ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：时间到"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：時間到"
           }
         }
       }
@@ -2575,6 +2949,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "先前的 %lld 次工具呼叫"
+          }
+        }
+      }
+    },
+    "%lld events": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld件の予定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일정 %lld개"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sự kiện"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个日程"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個行程"
           }
         }
       }
@@ -4033,6 +4441,40 @@
         }
       }
     },
+    "10 tea, or 7:30 call": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 お茶、または 7:30 電話"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 차, 또는 7:30 전화"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 pha trà, hoặc 7:30 gọi điện"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 泡茶，或 7:30 打电话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 泡茶，或 7:30 打電話"
+          }
+        }
+      }
+    },
     "12 hours": {
       "localizations": {
         "ja": {
@@ -4301,6 +4743,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "3 個檔案，保留到你移除為止"
+          }
+        }
+      }
+    },
+    "3 hours": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3시간"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 giờ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 小时"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 小時"
           }
         }
       }
@@ -5095,6 +5571,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "代理需要你時，螢幕邊緣會柔和發光。"
+          }
+        }
+      }
+    },
+    "A timer is set. Turning Timers off removes it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイマーが設定されています。タイマーをオフにすると消えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타이머가 설정되어 있습니다. 타이머를 끄면 삭제됩니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang có hẹn giờ. Tắt Hẹn giờ sẽ xoá nó."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已设置计时器。关闭“计时器”会将其移除。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已設定計時器。關閉「計時器」會將其移除。"
           }
         }
       }
@@ -6945,6 +7455,40 @@
         }
       }
     },
+    "Alarm": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アラーム"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알람"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo thức"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闹钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘"
+          }
+        }
+      }
+    },
     "Alert cards": {
       "localizations": {
         "ja": {
@@ -7660,6 +8204,40 @@
         }
       }
     },
+    "Allow lazyNotch under Screen Recording in System Settings, then try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定の「画面収録」でlazyNotchを許可してから、もう一度試してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정의 화면 기록에서 lazyNotch를 허용한 뒤 다시 시도하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép lazyNotch trong mục Ghi màn hình ở Cài đặt hệ thống, rồi thử lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在系统设置的“屏幕录制”中允许 lazyNotch，然后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在系統設定的「螢幕錄製」中允許 lazyNotch，然後再試一次。"
+          }
+        }
+      }
+    },
     "Allow the microphone in Voice typing settings": {
       "localizations": {
         "ja": {
@@ -7793,6 +8371,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "已從瀏海允許 %lld 次"
+          }
+        }
+      }
+    },
+    "Allowed from here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここから許可しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기에서 허용했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã cho phép từ đây."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在此允许。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在此允許。"
           }
         }
       }
@@ -7937,6 +8549,40 @@
         }
       }
     },
+    "Also when an agent finishes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントが終わったときも"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트가 끝났을 때도"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cả khi một tác tử làm xong"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体完成时也通知"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理完成時也通知"
+          }
+        }
+      }
+    },
     "Always": {
       "localizations": {
         "ja": {
@@ -8073,6 +8719,40 @@
         }
       }
     },
+    "Another program is using this bot. Give lazyNotch a bot of its own.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のプログラムがこのボットを使っています。lazyNotch専用のボットを作ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 프로그램이 이 봇을 쓰고 있습니다. lazyNotch 전용 봇을 만들어 주세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một chương trình khác đang dùng bot này. Hãy cho lazyNotch một bot riêng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一个程序正在使用此机器人。请为 lazyNotch 单独创建一个。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一個程式正在使用此機器人。請為 lazyNotch 單獨建立一個。"
+          }
+        }
+      }
+    },
     "Answer a question with option 1 to 9": {
       "localizations": {
         "ja": {
@@ -8176,6 +8856,40 @@
         }
       }
     },
+    "Answer it on your Mac.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macで答えてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac에서 답하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy trả lời trên máy Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 Mac 上回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在 Mac 上回答。"
+          }
+        }
+      }
+    },
     "Answer the request above first": {
       "localizations": {
         "ja": {
@@ -8274,6 +8988,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "請按一下來回答此項"
+          }
+        }
+      }
+    },
+    "Answered from here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここから答えました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기에서 답했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã trả lời từ đây."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在此回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在此回答。"
           }
         }
       }
@@ -9048,6 +9796,40 @@
         }
       }
     },
+    "Apps and files · Search": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリとファイル · 検索"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱과 파일 · 검색"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng và tệp · Tìm kiếm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用和文件 · 搜索"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 和檔案 · 搜尋"
+          }
+        }
+      }
+    },
     "Around the notch": {
       "localizations": {
         "ja": {
@@ -9486,6 +10268,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "每天向 GitHub 查詢一次最新版本。不會下載或安裝任何內容。"
+          }
+        }
+      }
+    },
+    "Asks Spotlight for names that match what you type. Nothing you type is kept.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力に合う名前をSpotlightに問い合わせます。入力した内容は残りません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력한 내용과 맞는 이름을 Spotlight에 묻습니다. 입력한 내용은 남기지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hỏi Spotlight các tên khớp với nội dung bạn gõ. Không giữ lại gì bạn gõ."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向聚焦搜索查询与输入内容匹配的名称。不会保留你输入的内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向 Spotlight 查詢與輸入內容相符的名稱。不會保留你輸入的內容。"
           }
         }
       }
@@ -10074,6 +10890,40 @@
         }
       }
     },
+    "Battery": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バッテリー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배터리"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电池"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池"
+          }
+        }
+      }
+    },
     "Before sending": {
       "localizations": {
         "ja": {
@@ -10377,6 +11227,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "明亮"
+          }
+        }
+      }
+    },
+    "Brightness": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明るさ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밝기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Độ sáng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "亮度"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "亮度"
           }
         }
       }
@@ -11559,6 +12443,40 @@
         }
       }
     },
+    "Check %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 확인하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy kiểm tra %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查 %@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請檢查 %@。"
+          }
+        }
+      }
+    },
     "Check %@. Copied.": {
       "localizations": {
         "ja": {
@@ -12032,6 +12950,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "請選擇資料夾"
+          }
+        }
+      }
+    },
+    "Choose a folder with pictures to browse it here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真のあるフォルダを選ぶと、ここで見られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진이 있는 폴더를 고르면 여기에서 볼 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn một thư mục có ảnh để duyệt ở đây."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择一个包含图片的文件夹，在此浏览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇一個包含圖片的檔案夾，在此瀏覽。"
           }
         }
       }
@@ -13513,6 +14465,40 @@
         }
       }
     },
+    "Clipboard": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클립보드"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ tạm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼板"
+          }
+        }
+      }
+    },
     "Clipboard %lld: %@": {
       "localizations": {
         "en": {
@@ -14587,6 +15573,40 @@
         }
       }
     },
+    "Colour my theme from the wallpaper": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁紙の色をテーマに使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배경화면 색으로 테마 꾸미기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tô giao diện theo hình nền"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用壁纸的颜色为主题上色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用桌布的顏色為主題上色"
+          }
+        }
+      }
+    },
     "Colour preset": {
       "extractionState": "stale",
       "localizations": {
@@ -15273,6 +16293,40 @@
         }
       }
     },
+    "Connected. lazyNotch will tell you here when an agent needs you.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続しました。エージェントがあなたを待っているとき、ここでお知らせします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결되었습니다. 에이전트가 당신을 기다리면 여기로 알려 드립니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã kết nối. lazyNotch sẽ báo ở đây khi một tác tử cần bạn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接。智能体需要你时，lazyNotch 会在这里通知你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接。代理需要你時，lazyNotch 會在這裡通知你。"
+          }
+        }
+      }
+    },
     "Connections": {
       "localizations": {
         "ja": {
@@ -15579,6 +16633,40 @@
         }
       }
     },
+    "Controls": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제어"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều khiển"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制"
+          }
+        }
+      }
+    },
     "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab (asks for Automation permission once)": {
       "extractionState": "stale",
       "localizations": {
@@ -15682,6 +16770,40 @@
         }
       }
     },
+    "Copied %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしました: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복사됨: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sao chép: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拷貝：%@"
+          }
+        }
+      }
+    },
     "Copied!": {
       "localizations": {
         "ja": {
@@ -15712,6 +16834,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "已複製"
+          }
+        }
+      }
+    },
+    "Copies it again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度コピーします"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 복사합니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép lại"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次复制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次拷貝"
           }
         }
       }
@@ -16052,6 +17208,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "複製報告"
+          }
+        }
+      }
+    },
+    "Copy text from the screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面の文字をコピー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면의 글자 복사"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép chữ từ màn hình"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制屏幕上的文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷貝螢幕上的文字"
           }
         }
       }
@@ -16838,6 +18028,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法讀取完整的已儲存清單。原檔案會保留。"
+          }
+        }
+      }
+    },
+    "Couldn't read the wallpaper's colours.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁紙の色を読み取れませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배경화면의 색을 읽지 못했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được màu của hình nền."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取壁纸的颜色。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取桌布的顏色。"
           }
         }
       }
@@ -18247,6 +19471,40 @@
         }
       }
     },
+    "Denied from here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここから拒否しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기에서 거부했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã từ chối từ đây."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在此拒绝。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在此拒絕。"
+          }
+        }
+      }
+    },
     "Dense": {
       "localizations": {
         "ja": {
@@ -18753,6 +20011,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "中斷連接"
+          }
+        }
+      }
+    },
+    "Disk": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디스크"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đĩa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁碟"
           }
         }
       }
@@ -19438,6 +20730,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải xuống"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載"
           }
         }
       }
@@ -21201,6 +22527,108 @@
         }
       }
     },
+    "Files": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案"
+          }
+        }
+      }
+    },
+    "Find an app or a file": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリやファイルを探す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱이나 파일 찾기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm ứng dụng hoặc tệp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找应用或文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尋找 App 或檔案"
+          }
+        }
+      }
+    },
+    "Find an app or a file and open it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリやファイルを探して開きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱이나 파일을 찾아 엽니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm ứng dụng hoặc tệp rồi mở."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找应用或文件并打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尋找 App 或檔案並打開。"
+          }
+        }
+      }
+    },
     "Finding: %@": {
       "comment": "Tool activity finding files by name; the argument is a glob pattern.",
       "localizations": {
@@ -22222,6 +23650,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "資料夾"
+          }
+        }
+      }
+    },
+    "Folder…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダ…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "폴더…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案夾…"
           }
         }
       }
@@ -23607,6 +25069,40 @@
         }
       }
     },
+    "Hear from your agents in Telegram, and answer them there.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントからの知らせをTelegramで受け取り、そこで答えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram에서 에이전트의 소식을 받고 바로 답합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhận tin từ các tác tử trong Telegram và trả lời ngay tại đó."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Telegram 中接收智能体的消息并回复。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Telegram 中接收代理的訊息並回覆。"
+          }
+        }
+      }
+    },
     "Helmet": {
       "localizations": {
         "ja": {
@@ -23841,6 +25337,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "在全螢幕 App 中隱藏"
+          }
+        }
+      }
+    },
+    "Hide month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月を隠す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "월 숨기기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn tháng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏月历"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏月曆"
           }
         }
       }
@@ -24798,6 +26328,40 @@
         }
       }
     },
+    "In Telegram, send /newbot to BotFather and follow its questions. It gives you a key.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TelegramでBotFatherに/newbotと送り、質問に答えます。キーがもらえます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram에서 BotFather에게 /newbot을 보내고 질문에 답하세요. 키를 받게 됩니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong Telegram, gửi /newbot cho BotFather và làm theo các câu hỏi. Bạn sẽ nhận được một khoá."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Telegram 中向 BotFather 发送 /newbot，并回答它的问题。它会给你一个密钥。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Telegram 中向 BotFather 傳送 /newbot，並回答它的問題。它會給你一個金鑰。"
+          }
+        }
+      }
+    },
     "In dark mode": {
       "localizations": {
         "ja": {
@@ -25309,6 +26873,74 @@
         }
       }
     },
+    "It's risky: %@. Answer it on your Mac.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "危険があります: %@。Macで答えてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "위험합니다: %@. Mac에서 답하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có rủi ro: %@. Hãy trả lời trên máy Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有风险：%@。请在 Mac 上回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有風險：%@。請在 Mac 上回答。"
+          }
+        }
+      }
+    },
+    "It's too long to show here. Answer it on your Mac.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長すぎてここには表示できません。Macで答えてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "너무 길어 여기에 표시할 수 없습니다. Mac에서 답하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quá dài để hiện ở đây. Hãy trả lời trên máy Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容太长，无法在此显示。请在 Mac 上回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內容太長，無法在此顯示。請在 Mac 上回答。"
+          }
+        }
+      }
+    },
     "Item": {
       "localizations": {
         "ja": {
@@ -25748,6 +27380,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "代理工作時保持 Mac 喚醒"
+          }
+        }
+      }
+    },
+    "Keep awake": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープさせない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠자기 방지"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ máy thức"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持唤醒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持喚醒"
           }
         }
       }
@@ -27904,6 +29570,40 @@
         }
       }
     },
+    "Make a bot": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボットを作る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "봇 만들기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo một bot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建机器人"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建立機器人"
+          }
+        }
+      }
+    },
     "Mark %@ complete": {
       "localizations": {
         "ja": {
@@ -28280,6 +29980,40 @@
         }
       }
     },
+    "Memory": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體"
+          }
+        }
+      }
+    },
     "Message": {
       "localizations": {
         "ja": {
@@ -28344,6 +30078,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "訊息和回答會在短暫倒數後傳送。關閉後：按 Return 鍵傳送。"
+          }
+        }
+      }
+    },
+    "Messages go through Telegram, and Telegram can read them. A chat with a bot is not end-to-end encrypted.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージはTelegramを経由し、Telegramが読むことができます。ボットとのチャットはエンドツーエンドで暗号化されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메시지는 Telegram을 거치며 Telegram이 읽을 수 있습니다. 봇과의 대화는 종단간 암호화되지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn đi qua Telegram và Telegram có thể đọc chúng. Trò chuyện với bot không được mã hoá đầu cuối."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息会经过 Telegram，Telegram 能够读取。与机器人的聊天没有端到端加密。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訊息會經過 Telegram，Telegram 能夠讀取。與機器人的聊天沒有端對端加密。"
           }
         }
       }
@@ -30360,6 +32128,40 @@
         }
       }
     },
+    "Network": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットワーク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네트워크"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mạng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路"
+          }
+        }
+      }
+    },
     "Network error, retrying in %llds": {
       "localizations": {
         "ja": {
@@ -31641,6 +33443,40 @@
         }
       }
     },
+    "No longer waiting.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう待っていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "더 이상 기다리지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không còn chờ nữa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已不再等待。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已不再等待。"
+          }
+        }
+      }
+    },
     "No microphone found": {
       "localizations": {
         "ja": {
@@ -32046,6 +33882,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "不用終端機"
+          }
+        }
+      }
+    },
+    "No text there": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字がありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글자가 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có chữ ở đó"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那里没有文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那裡沒有文字"
           }
         }
       }
@@ -32939,6 +34809,40 @@
         }
       }
     },
+    "Nothing copied matches.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一致するコピーはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일치하는 복사 내용이 없습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có nội dung sao chép nào khớp."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的复制内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有符合的拷貝內容。"
+          }
+        }
+      }
+    },
     "Nothing due": {
       "localizations": {
         "ja": {
@@ -33075,6 +34979,40 @@
         }
       }
     },
+    "Nothing is sent when you answer on the Mac first.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先にMacで答えれば、何も送られません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac에서 먼저 답하면 아무것도 보내지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có gì được gửi nếu bạn trả lời trên máy Mac trước."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你先在 Mac 上回答，就不会发送。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你先在 Mac 上回答，就不會傳送。"
+          }
+        }
+      }
+    },
     "Nothing kept": {
       "localizations": {
         "ja": {
@@ -33140,6 +35078,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天沒有更多行程"
+          }
+        }
+      }
+    },
+    "Nothing on this day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この日は予定なし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이날은 일정이 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có gì trong ngày này"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一天没有安排"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這一天沒有安排"
           }
         }
       }
@@ -33951,6 +35923,40 @@
         }
       }
     },
+    "On the Tools page": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツールのページ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도구 페이지"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên trang Công cụ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“工具”页面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「工具」頁面"
+          }
+        }
+      }
+    },
     "One agent on a card": {
       "localizations": {
         "ja": {
@@ -34259,6 +36265,40 @@
         }
       }
     },
+    "Only which agent": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どのエージェントかだけ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어느 에이전트인지만"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ tên tác tử"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅哪个智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅哪個代理"
+          }
+        }
+      }
+    },
     "Only with Control the Mac on: when you ask, reads the text of the front window of TextEdit, Notes, Reminders, Calendar or a new Mail message, and presses buttons there.": {
       "localizations": {
         "ja": {
@@ -34357,6 +36397,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "開啟 Antigravity 以載入額度。每次 Antigravity 重新整理時都會更新。"
+          }
+        }
+      }
+    },
+    "Open BotFather": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BotFatherを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BotFather 열기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở BotFather"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 BotFather"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開 BotFather"
           }
         }
       }
@@ -35318,6 +37392,40 @@
         }
       }
     },
+    "Open your bot": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボットを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "봇 열기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở bot của bạn"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开你的机器人"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開你的機器人"
+          }
+        }
+      }
+    },
     "Opened %@": {
       "localizations": {
         "ja": {
@@ -36109,6 +38217,40 @@
         }
       }
     },
+    "Output": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출력"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đầu ra"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输出"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸出"
+          }
+        }
+      }
+    },
     "Owl": {
       "localizations": {
         "ja": {
@@ -36593,6 +38735,40 @@
         }
       }
     },
+    "Paste its key": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーを貼り付ける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 붙여넣기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dán khoá của bot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴它的密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上它的金鑰"
+          }
+        }
+      }
+    },
     "Paste or pick some text first.": {
       "extractionState": "stale",
       "localizations": {
@@ -36862,6 +39038,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "錫灰色"
+          }
+        }
+      }
+    },
+    "Phone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スマートフォン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴대폰"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điện thoại"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手機"
+          }
+        }
+      }
+    },
+    "Pick a colour": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色を拾う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "색상 고르기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn màu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取色"
+          }
+        }
+      }
+    },
+    "Pick a colour, copy text from the screen, change the wallpaper.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色を拾う、画面の文字をコピーする、壁紙を変える。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "색상을 고르고, 화면의 글자를 복사하고, 배경화면을 바꿉니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn màu, sao chép chữ từ màn hình, đổi hình nền."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取色、复制屏幕上的文字、更换壁纸。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取色、拷貝螢幕上的文字、更換桌布。"
           }
         }
       }
@@ -37517,6 +39795,40 @@
         }
       }
     },
+    "Press Return to save it. lazyNotch keeps it in the Keychain.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Returnキーで保存します。lazyNotchはキーチェーンに保管します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return을 눌러 저장하세요. lazyNotch는 키체인에 보관합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhấn Return để lưu. lazyNotch giữ nó trong Chuỗi khoá."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按回车键保存。lazyNotch 将其存放在钥匙串中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Return 鍵儲存。lazyNotch 將其存放在鑰匙圈中。"
+          }
+        }
+      }
+    },
     "Press Return to send to %@, or Escape to stop.": {
       "localizations": {
         "ja": {
@@ -38166,6 +40478,108 @@
         }
       }
     },
+    "Processor": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロセッサ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세서"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ xử lý"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "处理器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "處理器"
+          }
+        }
+      }
+    },
+    "Processor, memory and network · System": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロセッサ、メモリ、ネットワーク · システム"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세서, 메모리, 네트워크 · 시스템"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ xử lý, bộ nhớ và mạng · Hệ thống"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "处理器、内存和网络 · 系统"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "處理器、記憶體和網路 · 系統"
+          }
+        }
+      }
+    },
+    "Processor, memory, disk, battery and network while you look.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロセッサ、メモリ、ディスク、バッテリー、ネットワークを、見ている間だけ測ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고 있는 동안 프로세서, 메모리, 디스크, 배터리, 네트워크를 보여줍니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ xử lý, bộ nhớ, đĩa, pin và mạng trong lúc bạn xem."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看时显示处理器、内存、磁盘、电池和网络。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看時顯示處理器、記憶體、磁碟、電池和網路。"
+          }
+        }
+      }
+    },
     "Profile": {
       "localizations": {
         "ja": {
@@ -38623,6 +41037,40 @@
         }
       }
     },
+    "Quick tools": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クイックツール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빠른 도구"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công cụ nhanh"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷工具"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速工具"
+          }
+        }
+      }
+    },
     "Quiet": {
       "localizations": {
         "ja": {
@@ -38891,6 +41339,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "結束 lazyNotch 後重新開啟"
+          }
+        }
+      }
+    },
+    "Rang at %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@に鳴りました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 울림"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã reo lúc %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在 %@ 响起"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在 %@ 響起"
           }
         }
       }
@@ -39307,6 +41789,40 @@
         }
       }
     },
+    "Reads how busy this Mac is, only while the Tools page is open.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツールのページを開いている間だけ、このMacの負荷を読み取ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도구 페이지가 열려 있는 동안에만 이 Mac이 얼마나 바쁜지 읽습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc mức độ bận của máy Mac này, chỉ khi trang Công cụ đang mở."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在“工具”页面打开时读取本机的繁忙程度。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅在「工具」頁面打開時讀取本機的忙碌程度。"
+          }
+        }
+      }
+    },
     "Reads the clipboard every second": {
       "extractionState": "stale",
       "localizations": {
@@ -39441,6 +41957,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "頁面打開時，讀取最新 Claude 工作階段檔案的結尾以取得標題和檔案夾。"
+          }
+        }
+      }
+    },
+    "Reads the text in the part of the screen you select, on this Mac. The picture is deleted at once.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ画面の範囲の文字を、このMac上で読み取ります。画像はすぐに削除されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 화면 부분의 글자를 이 Mac에서 읽습니다. 사진은 바로 삭제됩니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc chữ trong phần màn hình bạn chọn, ngay trên máy Mac này. Ảnh được xoá ngay."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机读取你所选屏幕区域中的文字。图片会立即删除。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本機讀取你所選螢幕區域中的文字。圖片會立即刪除。"
           }
         }
       }
@@ -40612,6 +43162,40 @@
         }
       }
     },
+    "Remove the bot": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボットを削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "봇 제거"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ bot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除机器人"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除機器人"
+          }
+        }
+      }
+    },
     "Remove theme": {
       "localizations": {
         "ja": {
@@ -40919,6 +43503,74 @@
         }
       }
     },
+    "Reply to one of my messages, so I know which agent you mean.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どのエージェントのことかわかるように、私のメッセージに返信してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어느 에이전트인지 알 수 있도록 제 메시지에 답장해 주세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy trả lời một tin nhắn của tôi để tôi biết bạn nói tới tác tử nào."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请回复我的某条消息，这样我才知道你指的是哪个智能体。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請回覆我的某則訊息，這樣我才知道你指的是哪個代理。"
+          }
+        }
+      }
+    },
+    "Reply to that message to give it more work. It is typed into the agent's terminal, in Herdr, tmux and WezTerm.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのメッセージに返信すると、続きの作業を頼めます。Herdr、tmux、WezTermで、エージェントのターミナルに入力されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 메시지에 답장하면 일을 더 맡길 수 있습니다. Herdr, tmux, WezTerm에서 에이전트의 터미널에 입력됩니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trả lời tin nhắn đó để giao thêm việc. Nội dung được gõ vào cửa sổ dòng lệnh của tác tử, trong Herdr, tmux và WezTerm."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复那条消息即可继续布置工作。内容会输入到智能体的终端中，支持 Herdr、tmux 和 WezTerm。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回覆那則訊息即可繼續交辦工作。內容會輸入到代理的終端機中，支援 Herdr、tmux 和 WezTerm。"
+          }
+        }
+      }
+    },
     "Reply to the agent": {
       "localizations": {
         "ja": {
@@ -40983,6 +43635,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "回覆此代理…"
+          }
+        }
+      }
+    },
+    "Reply to this message to give it more work.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このメッセージに返信すると、続きの作業を頼めます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 메시지에 답장하면 일을 더 맡길 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trả lời tin nhắn này để giao thêm việc."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复这条消息即可继续布置工作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回覆這則訊息即可繼續交辦工作。"
           }
         }
       }
@@ -42736,6 +45422,40 @@
         }
       }
     },
+    "Screen · Quick tools": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面 · クイックツール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 · 빠른 도구"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màn hình · Công cụ nhanh"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕 · 快捷工具"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "螢幕 · 快速工具"
+          }
+        }
+      }
+    },
     "Screens": {
       "localizations": {
         "ja": {
@@ -43189,6 +45909,74 @@
         }
       }
     },
+    "Search": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検索"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "검색"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm kiếm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋"
+          }
+        }
+      }
+    },
+    "Search what you copied": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしたものを検索"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복사한 내용 검색"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm trong nội dung đã sao chép"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索复制过的内容"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋拷貝過的內容"
+          }
+        }
+      }
+    },
     "Searching: %@": {
       "comment": "Tool activity searching file contents; the argument is the search pattern.",
       "localizations": {
@@ -43532,6 +46320,40 @@
         }
       }
     },
+    "Send a test": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テストを送る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테스트 보내기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi thử"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送测试"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳送測試"
+          }
+        }
+      }
+    },
     "Send a test event": {
       "extractionState": "stale",
       "localizations": {
@@ -43601,6 +46423,40 @@
         }
       }
     },
+    "Send at once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すぐに送る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바로 보내기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi ngay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即傳送"
+          }
+        }
+      }
+    },
     "Send by itself after a moment": {
       "localizations": {
         "ja": {
@@ -43631,6 +46487,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "片刻後自動傳送"
+          }
+        }
+      }
+    },
+    "Send this code to your bot": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このコードをボットに送る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 코드를 봇에게 보내기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi mã này cho bot của bạn"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把这个代码发给你的机器人"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把這個代碼傳給你的機器人"
           }
         }
       }
@@ -43975,6 +46865,40 @@
         }
       }
     },
+    "Sent to the agent.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントに送りました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트에게 보냈습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã gửi cho tác tử."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发送给智能体。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送給代理。"
+          }
+        }
+      }
+    },
     "Series colours": {
       "localizations": {
         "ja": {
@@ -44180,6 +47104,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Devin 伺服器上的工作階段（使用 API 金鑰）"
+          }
+        }
+      }
+    },
+    "Set %@ as the wallpaper": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を壁紙に設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 배경화면으로 설정"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt %@ làm hình nền"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将 %@ 设为壁纸"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 %@ 設為桌布"
           }
         }
       }
@@ -44936,6 +47894,40 @@
         }
       }
     },
+    "Show a code": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "코드 보기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện mã"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示代码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示代碼"
+          }
+        }
+      }
+    },
     "Show agent name and status beside the notch.": {
       "localizations": {
         "ja": {
@@ -45034,6 +48026,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部顯示"
+          }
+        }
+      }
+    },
+    "Show all %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld件すべてを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 모두 보기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện tất cả %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示全部 %lld 项"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示全部 %lld 項"
           }
         }
       }
@@ -46618,6 +49644,40 @@
         }
       }
     },
+    "Sound output": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サウンド出力"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사운드 출력"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đầu ra âm thanh"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声音输出"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聲音輸出"
+          }
+        }
+      }
+    },
     "Source": {
       "localizations": {
         "ja": {
@@ -47435,6 +50495,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "在終端機中啟動一個，它就會出現在這裡。"
+          }
+        }
+      }
+    },
+    "Start with minutes, such as 10, or a time, such as 7:30.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10のような分数か、7:30のような時刻から始めてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 같은 분이나 7:30 같은 시각으로 시작하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu bằng số phút, như 10, hoặc giờ, như 7:30."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以分钟数（如 10）或时间（如 7:30）开头。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以分鐘數（如 10）或時間（如 7:30）開頭。"
           }
         }
       }
@@ -48847,6 +51941,40 @@
         }
       }
     },
+    "Tap an answer, or reply to this message with your own.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答えをタップするか、このメッセージに自分の言葉で返信してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답을 누르거나 이 메시지에 직접 답장하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm vào một câu trả lời, hoặc trả lời tin nhắn này bằng lời của bạn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按一个答案，或回复这条消息写下你自己的答案。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下答案，或回覆這則訊息寫下你自己的答案。"
+          }
+        }
+      }
+    },
     "Task": {
       "localizations": {
         "ja": {
@@ -48915,6 +52043,40 @@
         }
       }
     },
+    "Tea": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お茶"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trà"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "泡茶"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "泡茶"
+          }
+        }
+      }
+    },
     "Teal": {
       "comment": "A Claude account's badge color.",
       "localizations": {
@@ -48946,6 +52108,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "藍綠色"
+          }
+        }
+      }
+    },
+    "Telegram bot key": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegramボットのキー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram 봇 키"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoá bot Telegram"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram 机器人密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram 機器人金鑰"
+          }
+        }
+      }
+    },
+    "Telegram can't be reached right now. lazyNotch keeps trying.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はTelegramに接続できません。lazyNotchは試し続けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금은 Telegram에 연결할 수 없습니다. lazyNotch가 계속 시도합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện không kết nối được Telegram. lazyNotch vẫn tiếp tục thử."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前无法连接 Telegram。lazyNotch 会继续尝试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前無法連接 Telegram。lazyNotch 會繼續嘗試。"
+          }
+        }
+      }
+    },
+    "Telegram doesn't accept this key. Copy it from BotFather again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegramがこのキーを受け付けません。BotFatherからもう一度コピーしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram이 이 키를 받아들이지 않습니다. BotFather에서 다시 복사하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram không chấp nhận khoá này. Hãy sao chép lại từ BotFather."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram 不接受此密钥。请从 BotFather 重新复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram 不接受此金鑰。請從 BotFather 重新拷貝。"
           }
         }
       }
@@ -49151,6 +52415,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "文字"
+          }
+        }
+      }
+    },
+    "That arrived too late, so nothing was done.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "届くのが遅すぎたため、何もしていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "너무 늦게 도착해서 아무것도 하지 않았습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin đến quá muộn nên không có gì được thực hiện."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息到得太晚，因此未执行任何操作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訊息到得太晚，因此未執行任何操作。"
           }
         }
       }
@@ -49495,6 +52793,40 @@
         }
       }
     },
+    "The chat that sends it is the only one lazyNotch will ever answer. A code works for 10 minutes and allows 5 tries.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これを送ったチャットにだけ、lazyNotchは応答します。コードは10分間有効で、5回まで試せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 코드를 보낸 대화에만 lazyNotch가 응답합니다. 코드는 10분간 유효하며 5번까지 시도할 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch chỉ trả lời cuộc trò chuyện đã gửi mã này. Mã có hiệu lực 10 phút và cho phép thử 5 lần."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 只会回应发送此代码的聊天。代码 10 分钟内有效，最多可试 5 次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 只會回應傳送此代碼的聊天。代碼 10 分鐘內有效，最多可試 5 次。"
+          }
+        }
+      }
+    },
     "The clipboard has no text.": {
       "localizations": {
         "ja": {
@@ -49559,6 +52891,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "剪貼簿中包含密碼或其他機密資訊，因此未使用。"
+          }
+        }
+      }
+    },
+    "The full request": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエスト全体"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 요청"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toàn bộ yêu cầu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整请求"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整要求"
           }
         }
       }
@@ -50552,6 +53918,74 @@
         }
       }
     },
+    "This is no longer open.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これはもう受け付けていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "더 이상 답할 수 없습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục này không còn mở nữa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此项已关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此項已關閉。"
+          }
+        }
+      }
+    },
+    "This one takes no words. Answer it on your Mac.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これには文章で答えられません。Macで答えてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 요청에는 글로 답할 수 없습니다. Mac에서 답하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục này không nhận câu trả lời bằng chữ. Hãy trả lời trên máy Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此项不接受文字回复。请在 Mac 上回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此項不接受文字回覆。請在 Mac 上回答。"
+          }
+        }
+      }
+    },
     "This removes lazyNotch's hooks from the config files listed below. Agents won't report to lazyNotch until you add the hooks again.": {
       "localizations": {
         "ja": {
@@ -50756,6 +54190,40 @@
         }
       }
     },
+    "Time's up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간이 다 됐습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hết giờ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间到"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間到"
+          }
+        }
+      }
+    },
     "Timeline %@ to %@.": {
       "localizations": {
         "en": {
@@ -50792,6 +54260,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "時間軸 %1$@ 至 %2$@。"
+          }
+        }
+      }
+    },
+    "Timer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイマー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타이머"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hẹn giờ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计时器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計時器"
+          }
+        }
+      }
+    },
+    "Timers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイマー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타이머"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hẹn giờ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计时器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計時器"
+          }
+        }
+      }
+    },
+    "Timers and alarms that ring at the notch.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノッチで鳴るタイマーとアラーム。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노치에서 울리는 타이머와 알람."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hẹn giờ và báo thức reo ngay tại notch."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在刘海处响起的计时器和闹钟。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在瀏海處響起的計時器和鬧鐘。"
           }
         }
       }
@@ -50860,6 +54430,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "傳給"
+          }
+        }
+      }
+    },
+    "To answer from the phone, send the full request. Commands and file contents can hold private things. Risky requests, and “always allow”, stay on the Mac.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スマートフォンから答えるには、リクエスト全体を送ります。コマンドやファイルの中身には私的な情報が含まれることがあります。危険なリクエストと「常に許可」はMacだけで扱います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴대폰에서 답하려면 전체 요청을 보내세요. 명령과 파일 내용에는 사적인 정보가 있을 수 있습니다. 위험한 요청과 ‘항상 허용’은 Mac에서만 처리합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để trả lời từ điện thoại, hãy gửi toàn bộ yêu cầu. Lệnh và nội dung tệp có thể chứa thông tin riêng tư. Yêu cầu rủi ro và “luôn cho phép” chỉ xử lý trên máy Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要在手机上回答，请发送完整请求。命令和文件内容可能包含私密信息。有风险的请求和“始终允许”只能在 Mac 上处理。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要在手機上回答，請傳送完整要求。指令和檔案內容可能包含私密資訊。有風險的要求和「一律允許」只能在 Mac 上處理。"
           }
         }
       }
@@ -52474,6 +56078,40 @@
         }
       }
     },
+    "Undo the theme's colours": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーマの色を元に戻す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마 색상 되돌리기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoàn tác màu của giao diện"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销主题颜色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原主題顏色"
+          }
+        }
+      }
+    },
     "Undone": {
       "localizations": {
         "ja": {
@@ -52816,6 +56454,74 @@
         }
       }
     },
+    "Until %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@まで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đến %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直到 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直到 %@"
+          }
+        }
+      }
+    },
+    "Until I turn it off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにするまで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끌 때까지"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đến khi tôi tắt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直到我关闭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直到我關閉"
+          }
+        }
+      }
+    },
     "Up": {
       "localizations": {
         "ja": {
@@ -53125,6 +56831,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 秒後更新"
+          }
+        }
+      }
+    },
+    "Upload": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업로드"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải lên"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上傳"
           }
         }
       }
@@ -53715,6 +57455,108 @@
         }
       }
     },
+    "Volume": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음량"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Âm lượng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量"
+          }
+        }
+      }
+    },
+    "Volume, sound output, brightness, microphone and keep awake.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量、サウンド出力、明るさ、マイク、スリープ防止。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음량, 사운드 출력, 밝기, 마이크, 잠자기 방지."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Âm lượng, đầu ra âm thanh, độ sáng, micrô và giữ máy thức."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量、声音输出、亮度、麦克风和保持唤醒。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量、聲音輸出、亮度、麥克風和保持喚醒。"
+          }
+        }
+      }
+    },
+    "Wait before sending": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送るまで待つ時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내기 전 대기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chờ trước khi gửi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送前等待"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳送前等待"
+          }
+        }
+      }
+    },
     "Waiting": {
       "localizations": {
         "ja": {
@@ -53882,6 +57724,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在等待事件…"
+          }
+        }
+      }
+    },
+    "Wallpaper": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁紙"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배경화면"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hình nền"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁纸"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桌布"
           }
         }
       }
@@ -54125,6 +58001,40 @@
         }
       }
     },
+    "What it sends": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送る内容"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내는 내용"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung gửi đi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送什么"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳送什麼"
+          }
+        }
+      }
+    },
     "What lazyNotch touches": {
       "localizations": {
         "ja": {
@@ -54223,6 +58133,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "新代理要做什麼？"
+          }
+        }
+      }
+    },
+    "What you copied, to search and copy again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしたものを検索して、もう一度コピーできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복사한 내용을 검색하고 다시 복사합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung bạn đã sao chép, để tìm và sao chép lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索复制过的内容，并再次复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋拷貝過的內容，並再次拷貝。"
+          }
+        }
+      }
+    },
+    "What you copy shows here. Passwords are left out, and nothing is saved to disk.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしたものがここに出ます。パスワードは除かれ、ディスクには何も保存されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복사한 내용이 여기에 나타납니다. 비밀번호는 제외되며 디스크에는 아무것도 저장하지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung bạn sao chép hiện ở đây. Mật khẩu được bỏ qua và không có gì được lưu xuống đĩa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你复制的内容会显示在这里。密码会被略过，也不会写入磁盘。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你拷貝的內容會顯示在這裡。密碼會被略過，也不會寫入磁碟。"
           }
         }
       }
@@ -56272,6 +60250,40 @@
         }
       }
     },
+    "and %lld more": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか%lld件"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외 %lld개"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "và %lld mục nữa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有 %lld 个"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還有 %lld 個"
+          }
+        }
+      }
+    },
     "approved": {
       "localizations": {
         "ja": {
@@ -57004,6 +61016,40 @@
         }
       }
     },
+    "from your phone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スマートフォンから"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴대폰에서"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "từ điện thoại"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过手机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過手機"
+          }
+        }
+      }
+    },
     "ground": {
       "localizations": {
         "ja": {
@@ -57278,6 +61324,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "lazyNotch %@"
+          }
+        }
+      }
+    },
+    "lazyNotch can reach you here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotchはここに連絡できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch가 여기로 연락할 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch có thể liên lạc với bạn ở đây."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 可以在这里联系你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 可以在這裡聯絡你。"
           }
         }
       }
@@ -59724,6 +63804,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "你"
+          }
+        }
+      }
+    },
+    "your own bot: that an agent needs you, the full request only if you choose that, and your answers, only while Phone is on": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のボット: エージェントが待っていること、選んだ場合のみリクエスト全体、そしてあなたの答え。スマートフォンがオンの間だけ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나의 봇: 에이전트가 기다린다는 알림, 선택한 경우에만 전체 요청, 그리고 나의 답. 휴대폰이 켜져 있을 때만"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bot của riêng bạn: báo rằng một tác tử cần bạn, toàn bộ yêu cầu chỉ khi bạn chọn, và câu trả lời của bạn, chỉ khi Điện thoại đang bật"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己的机器人：智能体需要你、仅在你选择时的完整请求，以及你的回答，仅在“手机”开启时"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己的機器人：代理需要你、僅在你選擇時的完整要求，以及你的回答，僅在「手機」開啟時"
           }
         }
       }

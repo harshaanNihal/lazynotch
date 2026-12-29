@@ -6,6 +6,19 @@ next: false
 
 The changes you can see, newest first.
 
+## 0.35.0 {#v0-35-0}
+
+- **One look everywhere.** Every page uses your theme’s cards. Choose the panel’s size: Normal, Expanded or Large.
+- **More themes**, and [a store](/lazynotch/docs/themes.html) to add them from, in the app or with `lazynotch theme add`. The theme you use stays yours after the update.
+- [Plugins](/lazynotch/docs/extensions/index.html#plugins): small tools from the store that run in a locked process.
+- [Dispatch](/lazynotch/docs/extensions/dispatch.html) starts an agent without a terminal, with a model, an effort, pictures and a git worktree of its own.
+- OpenCode, Gemini CLI and Copilot CLI sessions show on Fleet.
+- [`lazynotch notify` and `lazynotch ask`](/lazynotch/docs/extensions/agent-tools.html) let a script tell or ask you something.
+- [Tools](/lazynotch/docs/extensions/tools.html), all off by default: search, controls, timers, clipboard, system and quick tools.
+- [Phone](/lazynotch/docs/extensions/phone.html), off by default: answer your agents through your own Telegram bot.
+- A month calendar in [Day](/lazynotch/docs/extensions/day.html). Screens joins the Shelf tab when both are on.
+- The Usage page leads with the total for the days you picked.
+
 ## 0.34.0 {#v0-34-0}
 
 - **Hide while a video plays in fullscreen**, off by default: the notch stays in other fullscreen apps.

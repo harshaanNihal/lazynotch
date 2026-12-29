@@ -26,9 +26,11 @@ struct PhoneEnvironment {
 
     static var live: Self {
         let defaults = UserDefaults.standard
+        // Tests and captures never use this Mac's own bot.
+        let isPretend = NSClassFromString("XCTestCase") != nil || CaptureMode.isOn
         return Self(
             fetch: TelegramBot.live,
-            key: { KeychainManager.getTelegramKey() }, saveKey: { KeychainManager.setTelegramKey($0) },
+            key: { isPretend ? nil : KeychainManager.getTelegramKey() }, saveKey: { KeychainManager.setTelegramKey($0) },
             chat: { KeychainManager.getTelegramChat() }, saveChat: { KeychainManager.setTelegramChat($0) },
             sessions: { SessionStore.shared.sortedSessions },
             name: { SessionStore.shared.displaySessionLabel(for: $0) },

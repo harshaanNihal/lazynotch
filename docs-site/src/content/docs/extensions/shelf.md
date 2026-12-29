@@ -15,7 +15,7 @@ Drag a file to the closed notch to keep it, AirDrop it or give it to an agent.
 ## Turn it on {#turn-it-on}
 
 1. Open **Settings › Extensions**.
-2. Under **Features**, switch on **Shelf**.
+2. Switch on **Shelf**.
 3. Open the panel. A **Shelf** tab is there.
 
 First-run Setup also offers it under **Customize**, as **Shelf · files**.
@@ -48,6 +48,10 @@ The tab lists kept files, newest first. The headline says how many, or **Nothing
 - Drag a file out to use it in another app.
 
 **Copy** puts the file on the clipboard. **Remove** takes it off the list only.
+
+## With Screens on too {#together}
+
+Shelf and Screens share the **Shelf** tab: **Files** and **Screenshots** switch between them. It opens on the one you used last.
 
 ## What it remembers {#remembers}
 

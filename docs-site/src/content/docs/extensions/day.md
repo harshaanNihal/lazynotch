@@ -24,7 +24,7 @@ Day adds a tab with three sections: **Today** shows your calendar events and rem
 ## Turn it on {#turn-it-on}
 
 1. Open **Settings › Extensions**.
-2. Under **Features**, switch on **Day**. Its hint reads “Calendar, reminders, notes and a focus timer.”
+2. Switch on **Day**. Its hint reads “Calendar, reminders, notes and a focus timer.”
 3. Open the panel. A **Day** tab is next to **Fleet**.
 
 Day is off on a new install. First-run Setup also offers it as **Day · calendar &amp; focus**. If you upgraded from a build that had no extensions, Day stays on unless you had turned it off.
@@ -53,6 +53,7 @@ Below the headline:
 - An up-right arrow, **Open Reminders**, opens the Reminders app. It shows only when Reminders is allowed.
 - An **All day** line lists all-day events as links separated by ·. It scrolls sideways, and a click opens the event in Calendar. An event that runs from 00:00 to 24:00 counts as all-day even if Calendar does not flag it.
 - A timeline strip, with an hour axis at 06, 12, 18 and 24, event bars, reminder ticks and a now marker. It shows when calendar or reminders access is allowed and there is at least one timed item. Hover an event bar to see its title.
+- **Month** opens a calendar of the month, with a dot on each day that has an event. Click a day to see its events, and use the arrows for other months. **Hide month** closes it. lazyNotch remembers your choice.
 - One chronological list: past items, a now divider, then upcoming items. Reminders with no due time, or with a date only, sit under the **Anytime** kicker.
 - A **Tomorrow** section with tomorrow’s all-day line and timed events. It is hidden when tomorrow is empty or calendar access is missing.
 

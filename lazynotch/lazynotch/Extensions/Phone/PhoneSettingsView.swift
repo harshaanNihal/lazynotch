@@ -7,7 +7,7 @@ struct PhoneSettingsView: View {
     @AppStorage(PhoneStore.delayKey) private var delay = 30
     @State private var keyInput = ""
     @Environment(\.panelScale) private var panelScale
-    private var store: PhoneStore { .shared }
+    var store = PhoneStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {

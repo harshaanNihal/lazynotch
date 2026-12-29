@@ -17,7 +17,7 @@ This is enough to see every session and answer Claude Code from the notch.
 
 ## Extensions {#extensions}
 
-An extension is one feature with one switch in **Settings › Extensions**. There are eleven, such as **Day**, **Music** and **Spend**. All are off on a new install.
+An extension is one feature with one switch in **Settings › Extensions**. There are eighteen, such as **Day**, **Music** and **Spend**. All are off on a new install.
 
 <figure class="not-content">
 <svg role="img" viewBox="0 0 320 300" width="320" style="max-width:100%;height:auto;display:block;margin:0 auto" font-family="inherit">
@@ -35,10 +35,10 @@ An extension is one feature with one switch in **Settings › Extensions**. Ther
 <line x1="160" y1="176" x2="160" y2="200" stroke="currentColor" stroke-width="1.5"/>
 <path d="M156 199L160 206L164 199Z" fill="currentColor"/>
 <rect x="10" y="208" width="300" height="86" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
-<text x="160.0" y="229" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">11 extensions</text>
+<text x="160.0" y="229" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">18 extensions</text>
 <text x="160.0" y="248" font-size="13" text-anchor="middle" fill="currentColor">Day, Music, Screens, Shelf, Rewrite,</text>
-<text x="160.0" y="266" font-size="13" text-anchor="middle" fill="currentColor">Dispatch, Spend, Local services,</text>
-<text x="160.0" y="284" font-size="13" text-anchor="middle" fill="currentColor">Agent tools, Edge glow, Voice typing</text>
+<text x="160.0" y="266" font-size="13" text-anchor="middle" fill="currentColor">Dispatch, Spend, Local services, Phone,</text>
+<text x="160.0" y="284" font-size="13" text-anchor="middle" fill="currentColor">Agent tools, Edge glow, Voice, six tools</text>
 </svg>
 <figcaption>Solid boxes are always on. Dashed boxes are off on a new install.</figcaption>
 </figure>
@@ -47,7 +47,7 @@ An extension is one feature with one switch in **Settings › Extensions**. Ther
 
 An extension that is off costs nothing. It starts no timers, watchers or helper processes, holds nothing in memory, makes no requests and asks macOS for no permission. So a feature you do not use cannot slow you down or read anything.
 
-Extensions are built into the app. You do not download them, and lazyNotch loads no outside code.
+Extensions are built into the app. You do not download them. Outside code runs only when you add a [plugin](/lazynotch/docs/extensions/index.html#plugins), in a locked process of its own.
 
 ## Where to go next {#next}
 

@@ -24,7 +24,7 @@ Music shows what is playing on your Mac in a tab, in a one-line strip on Fleet a
 ## Turn it on {#turn-it-on}
 
 1. Open **Settings › Extensions**.
-2. Under **Features**, switch on **Music**. Its hint reads “Now playing in the panel and the closed notch.”
+2. Switch on **Music**. Its hint reads “Now playing in the panel and the closed notch.”
 3. Play something. A **Music** tab is next to **Day** or **Fleet**, and the closed notch grows while a track plays.
 
 First-run Setup also offers it as **Music · now playing**. If you upgraded from a build that had no extensions, Music stays on unless you had turned it off. Turning Music on does not raise a permission prompt.
