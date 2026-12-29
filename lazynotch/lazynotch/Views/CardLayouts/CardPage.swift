@@ -121,6 +121,9 @@ struct CardTabRow: View {
             }
             line(tabs, named: false, short: false)
             line(tabs, named: false, short: true)
+            // Every tab on and an agent waiting at the Normal size. A row that doesn't fit would push the whole page sideways.
+            line(tabs, named: false, short: true, isTight: true)
+            line(tabs, named: nil, short: true, isTight: true)
         }
         .frame(maxWidth: .infinity, minHeight: 28 * panelScale, alignment: .leading)
         .focusable()
@@ -135,19 +138,20 @@ struct CardTabRow: View {
         }
     }
 
-    private func line(_ tabs: [(tab: Tab, title: String)], named: Bool, short: Bool) -> some View {
+    /// `named`: every tab, only the open one (false), or none (nil).
+    private func line(_ tabs: [(tab: Tab, title: String)], named: Bool?, short: Bool, isTight: Bool = false) -> some View {
         HStack(spacing: 0) {
-            row(tabs, named: named)
+            row(tabs, named: named, isTight: isTight || ThemeStore.shared.resolved.size == .expanded)
             Spacer(minLength: 6 * panelScale)
             trailing(short: short)
         }
     }
 
-    private func row(_ tabs: [(tab: Tab, title: String)], named: Bool) -> some View {
+    private func row(_ tabs: [(tab: Tab, title: String)], named: Bool?, isTight: Bool) -> some View {
         HStack(spacing: 2 * panelScale) {
             ForEach(tabs, id: \.tab) { item in
                 CardTab(
-                    symbol: Self.symbol(item.tab), title: item.title, isNamed: named || item.tab == selection, isOn: item.tab == selection,
+                    symbol: Self.symbol(item.tab), title: item.title, isNamed: named.map { $0 || item.tab == selection } ?? false, isOn: item.tab == selection, isTight: isTight,
                     showsDot: page(item.tab).map { PanelPageTabs.showsDot($0) } ?? false, springsOpen: item.tab == .page(nil) && selection != .page(nil),
                     hint: hint(item.tab)
                 ) { open(item.tab) }
@@ -219,6 +223,8 @@ private struct CardTab: View {
     let title: String
     let isNamed: Bool
     let isOn: Bool
+    /// At Expanded seven names only just fit.
+    let isTight: Bool
     let showsDot: Bool
     let springsOpen: Bool
     let hint: String?
@@ -230,8 +236,6 @@ private struct CardTab: View {
     var body: some View {
         let theme = ThemeStore.shared.resolved
         let palette = theme.palette
-        // At Expanded seven names only just fit.
-        let isTight = theme.size == .expanded
         Button(action: action) {
             HStack(spacing: (isTight ? 4 : 6) * panelScale) {
                 Image(systemName: symbol).panelIcon(size: 13, weight: .medium)
@@ -240,7 +244,7 @@ private struct CardTab: View {
             }
             .foregroundColor(isOn || isHovered ? palette.inkPrimary : palette.inkSecondary)
             .padding(.horizontal, (isTight ? 6 : 9) * panelScale)
-            .frame(minWidth: 32 * panelScale)
+            .frame(minWidth: (isTight ? 28 : 32) * panelScale)
             .frame(height: 28 * panelScale)
             .background(isOn ? palette.well : .clear, in: RoundedRectangle(cornerRadius: themedRadius(9) * panelScale, style: .continuous))
             .contentShape(Rectangle())

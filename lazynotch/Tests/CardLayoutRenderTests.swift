@@ -193,6 +193,34 @@ final class CardLayoutRenderTests: XCTestCase {
         }
     }
 
+    /// A row wider than its window pushes the cards under it sideways, so with every tab on it still has to fit.
+    func testTheMenuFitsTheNormalWindowWithEveryTabOn() throws {
+        let before = ThemeStore.shared.snapshot
+        let original = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        defer {
+            UserDefaults.standard.setVolatileDomain(original, forName: UserDefaults.argumentDomain)
+            ThemeStore.shared.restore(before)
+        }
+        UserDefaults.standard.setVolatileDomain(
+            original.merging(ExtensionID.allCases.map { ($0.key, true) } + [(Extensions.pluginsOnKey, "sample")]) { $1 }, forName: UserDefaults.argumentDomain
+        )
+        fill("request")
+        let members = FlockRoster(sessionStore: store, showHooklessAgents: false, readHooklessAgentActivity: false).makeFlockMembers(collisions: [])
+        XCTAssertTrue(members.contains { $0.mood == .needsYou })
+        let width = PanelSize.normal.width - 44
+        let tabs = CardTabRow.tabs().map(\.tab)
+        XCTAssertGreaterThanOrEqual(tabs.count, 7)
+        for theme in ThemePack.builtIn.map(\.id) {
+            ThemeStore.shared.apply(ThemeSelection(packId: theme, overrides: ThemeOverrides()))
+            ThemeStore.shared.size = .normal
+            for tab in tabs {
+                let row = CardTabRow(selection: tab, isHome: false, members: members, openMember: nil, openConversation: { _ in }, open: { _ in })
+                let size = NSHostingController(rootView: row).sizeThatFits(in: CGSize(width: width, height: 60))
+                XCTAssertLessThanOrEqual(size.width, width, "\(theme), \(tab)")
+            }
+        }
+    }
+
     /// Every page through the app's own root view, with the sample data the docs pictures use. Runs only with
     /// `TEST_RUNNER_NOTCHDECK_CAPTURE=1`, which keeps the accounts, calendar and files of this Mac out of it.
     /// `NOTCHFLY_TOUR_THEMES`, `_SIZES` and `_PAGES` narrow it, comma separated.
