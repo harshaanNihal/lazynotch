@@ -14,7 +14,7 @@ struct ThemesSettingsView: View {
     @MainActor private static var lastTab = Tab.presets
     #if DEBUG
     /// Screenshots only.
-    @MainActor static func startAtBrowse() { lastTab = .browse }
+    @MainActor static func start(atMix: Bool) { lastTab = atMix ? .mix : .browse }
     #endif
     @State private var tab = Self.lastTab
     @State private var undo: Before?

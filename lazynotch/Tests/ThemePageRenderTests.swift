@@ -36,6 +36,13 @@ final class ThemePageRenderTests: XCTestCase {
         let panel = CGSize(width: 362, height: 372)
         try draw(ThemeMixView(part: .mascots, onSave: {}), "panel-mix-mascots", size: panel)
         try draw(ThemeMixView(part: .window, onSave: {}), "panel-mix-window", size: panel)
+        // Beside each other in the wider sizes, where the page takes the menu's place.
+        let before = ThemeStore.shared.snapshot
+        defer { ThemeStore.shared.restore(before) }
+        ThemeStore.shared.apply(ThemeSelection(packId: "clawdius-light", overrides: ThemeOverrides()))
+        ThemeStore.shared.size = .expanded
+        XCTAssertTrue(PanelSettingsView.hasMenuBeside)
+        for part in ThemeMixView.Part.allCases { try draw(ThemeMixView(part: part, onSave: {}), "wide-mix-\(part)", size: CGSize(width: 506, height: 272)) }
         for id: ExtensionID in [.day, .shelf, .agentTools, .localServices, .voice, .edgeGlow] {
             try draw(ExtensionPicture(id: id), "picture-\(id)", size: CGSize(width: 362, height: 160))
         }

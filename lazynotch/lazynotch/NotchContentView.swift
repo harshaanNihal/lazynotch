@@ -799,8 +799,8 @@ struct NotchContentView: View {
         case "settings-general", "settings-extensions", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy", "settings-ring":
             nav.openSettings(keepingSession: true)
             nav.setSettingsPath([Self.debugSettingsScreen(route)])
-        case "settings-themes-browse":
-            ThemesSettingsView.startAtBrowse()
+        case "settings-themes-browse", "settings-themes-mix":
+            ThemesSettingsView.start(atMix: route.hasSuffix("mix"))
             nav.openSettings(keepingSession: true)
             nav.setSettingsPath([.appearance, .themes])
         case "settings-themes", "settings-themes-core":

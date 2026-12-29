@@ -80,7 +80,8 @@ struct PanelSettingsView: View {
                 CardSplit(fills: true, hasSide: false) { pages(root: mainSettings) } side: { EmptyView() }
             } else {
                 // The list stays beside the page, so the first page is General, not the list.
-                CardSplit(fills: true, sideLeads: true) { pages(root: subScreen(for: .general)) } side: { menu }
+                // Theme needs the room more than the menu does; the back arrow leads out of it.
+                CardSplit(fills: true, sideLeads: true, hasSide: path.last != .themes) { pages(root: subScreen(for: .general)) } side: { menu }
             }
         }
         .padding(.horizontal, SettingsLayout.panelHorizontalPadding)

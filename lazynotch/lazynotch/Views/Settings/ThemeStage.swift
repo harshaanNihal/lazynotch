@@ -4,10 +4,10 @@ import SwiftUI
 /// and the mascot picks, so a hovered part shows before it is chosen.
 struct ThemeStage: View {
     let theme: ResolvedTheme
-    static let height: CGFloat = 126
     /// Every window is drawn at its real size and scaled by the same amount, so a wider one is seen to be wider. The widest just fits
-    /// a settings card at Normal and Expanded.
-    private static let scale: CGFloat = 0.4
+    /// the column beside the choices.
+    static let scale: CGFloat = 0.27
+    static let height: CGFloat = 86
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

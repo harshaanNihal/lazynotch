@@ -1,15 +1,21 @@
 import SwiftUI
 
 /// Equal columns of `PartCell`s, tops aligned so a two-line name doesn't push its picture down.
+extension EnvironmentValues {
+    /// The most choices side by side, for a column too narrow for five.
+    @Entry var partGridLimit = 5
+}
+
 struct PartGrid<Content: View>: View {
     let columns: Int
     @ViewBuilder let content: () -> Content
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.partGridLimit) private var limit
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7 * panelScale, alignment: .top), count: columns), spacing: 9 * panelScale, content: content)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7 * panelScale, alignment: .top), count: min(columns, limit)), spacing: 9 * panelScale, content: content)
             // The selection ring is drawn outside the picture.
-            .padding(2)
+            .padding(3)
     }
 }
 
@@ -77,31 +83,36 @@ struct PartCell<Picture: View>: View {
 struct PartTab<Picture: View>: View {
     let title: String
     let isSelected: Bool
+    /// A line of a column, not a tab in a row.
+    let isRow: Bool
     let action: () -> Void
     @ViewBuilder let picture: () -> Picture
     @State private var isHovered = false
     @Environment(\.panelScale) private var panelScale
 
-    init(title: String, isSelected: Bool, action: @escaping () -> Void, @ViewBuilder picture: () -> Picture) {
+    init(title: String, isSelected: Bool, isRow: Bool = false, action: @escaping () -> Void, @ViewBuilder picture: () -> Picture) {
         self.title = title
         self.isSelected = isSelected
+        self.isRow = isRow
         self.action = action
         let view = picture()
         self.picture = { view }
     }
 
     var body: some View {
+        let layout = isRow ? AnyLayout(HStackLayout(spacing: 8 * panelScale)) : AnyLayout(VStackLayout(spacing: 3 * panelScale))
         Button(action: action) {
-            VStack(spacing: 3 * panelScale) {
-                picture().frame(height: 20 * panelScale)
+            layout {
+                picture().frame(width: isRow ? 20 * panelScale : nil, height: 20 * panelScale)
                 Text(title)
-                    .panelFont(size: 10, weight: isSelected ? .semibold : .regular)
+                    .panelFont(size: isRow ? 12 : 10, weight: isSelected ? .semibold : .regular)
                     .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 5 * panelScale)
+            .frame(maxWidth: .infinity, alignment: isRow ? .leading : .center)
+            .padding(.horizontal, isRow ? 8 * panelScale : 0)
+            .padding(.vertical, (isRow ? 4 : 5) * panelScale)
             .background(
                 RoundedRectangle(cornerRadius: themedRadius(9 * panelScale), style: .continuous)
                     .fill(isSelected || isHovered ? TerminalColors.hoverBackground : .clear)

@@ -43,17 +43,15 @@ struct ThemeMixView: View {
     private var pack: ThemePack { store.currentPack }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8 * panelScale) {
-            ThemeStage(theme: .resolve(pack: pack, overrides: pending ?? store.overrides, increaseContrast: store.increaseContrast, size: store.size))
-            HStack(spacing: 4 * panelScale) {
-                ForEach(Part.allCases, id: \.self) { item in
-                    PartTab(title: item.title, isSelected: part == item, action: { part = item; pending = nil }) {
-                        Image(systemName: item.symbol)
-                            .panelIcon(size: 13)
-                            .foregroundColor(part == item ? NightPalette.glowInk : TerminalColors.secondaryText)
-                    }
-                }
+        // The preview and the parts in a column of their own where there is room, so the choices get the whole height.
+        let isWide = PanelSettingsView.hasMenuBeside
+        let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 18 * panelScale)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8 * panelScale))
+        layout {
+            VStack(alignment: .leading, spacing: 8 * panelScale) {
+                ThemeStage(theme: .resolve(pack: pack, overrides: pending ?? store.overrides, increaseContrast: store.increaseContrast, size: store.size))
+                parts(asRows: isWide)
             }
+            .frame(width: isWide ? (store.resolved.size == .large ? 212 : 188) * panelScale : nil)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12 * panelScale) {
                     choices
@@ -63,13 +61,27 @@ struct ThemeMixView: View {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
-            .contentMargins(.top, 6 * panelScale, for: .scrollContent)
+            .contentMargins(.top, isWide ? 1 : 6 * panelScale, for: .scrollContent)
             .panelScrollFade(scale: panelScale)
             .id(part)
         }
+        .environment(\.partGridLimit, isWide && store.resolved.size != .large ? 3 : 5)
         // A choice that goes away under the pointer never reports the exit.
         .onChange(of: store.systemIsDark) { pending = nil }
         .onChange(of: showsColours) { pending = nil }
+    }
+
+    private func parts(asRows: Bool) -> some View {
+        let layout = asRows ? AnyLayout(VStackLayout(spacing: 1 * panelScale)) : AnyLayout(HStackLayout(spacing: 4 * panelScale))
+        return layout {
+            ForEach(Part.allCases, id: \.self) { item in
+                PartTab(title: item.title, isSelected: part == item, isRow: asRows, action: { part = item; pending = nil }) {
+                    Image(systemName: item.symbol)
+                        .panelIcon(size: 13)
+                        .foregroundColor(part == item ? NightPalette.glowInk : TerminalColors.secondaryText)
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -236,9 +248,11 @@ private struct WindowGlyph: View {
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
+        // On the cell's black, so in the band's ink: a light theme's own ink is black too.
+        let ink = ThemeStore.shared.resolved.palette.bandInkSecondary
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: 5, bottomTrailingRadius: 5, style: .continuous)
-        shape.strokeBorder(NightPalette.ink, lineWidth: 1.5)
-            .overlay(alignment: .top) { Rectangle().fill(NightPalette.ink).frame(height: 5) }
+        shape.strokeBorder(ink, lineWidth: 1.5)
+            .overlay(alignment: .top) { Rectangle().fill(ink).frame(height: 5) }
             .clipShape(shape)
             .frame(width: width / 8 * panelScale, height: 24 * panelScale)
     }

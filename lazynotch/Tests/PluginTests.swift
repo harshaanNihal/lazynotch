@@ -149,7 +149,7 @@ final class PluginTests: XCTestCase {
         guard let dir = ProcessInfo.processInfo.environment["NOTCHFLY_CARD_PREVIEWS"], !dir.isEmpty else { throw XCTSkip("no folder") }
         let store = PluginStore(library: PluginLibrary(folder: root), defaults: defaults) { _, _ in }
         try store.add(files(sites: ["api.example.com"], reminders: true))
-        let renderer = ImageRenderer(content: PluginRows(store: store, opened: "demo").padding(14).frame(width: 380).background(ThemePack.night.palette.slate))
+        let renderer = ImageRenderer(content: PluginRows(store: store, opened: "demo").padding(14).frame(width: 380).background(Color.black))
         renderer.scale = 2
         let rep = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(renderer.nsImage?.tiffRepresentation)))
         try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: URL(fileURLWithPath: dir).appendingPathComponent("plugin-rows.png"))
