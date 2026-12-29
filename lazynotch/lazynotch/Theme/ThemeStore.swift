@@ -205,6 +205,11 @@ final class ThemeStore {
         }
     }
 
+    /// A theme was added, updated or removed: the one in use is drawn again, or Night when it is gone.
+    func libraryChanged() {
+        if ThemePack.pack(id: packId) == nil { select(.night) } else { recompute() }
+    }
+
     func radius(_ base: CGFloat) -> CGFloat {
         resolved.corners.radius(base)
     }

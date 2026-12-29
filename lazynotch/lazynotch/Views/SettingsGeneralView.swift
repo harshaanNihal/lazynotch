@@ -123,6 +123,8 @@ struct SettingsGeneralView: View {
             })
             if let version = VersionCheck.shared.newerVersion { NewVersionLine(version: version) }
 
+            CommandLineToolRow()
+
             SleepRetirementSettingsView()
 
             KeyboardShortcutsList()

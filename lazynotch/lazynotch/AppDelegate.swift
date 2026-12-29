@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         #endif
         LegacyCleanup.run()
+        if !CaptureMode.isOn { ThemeCommand.listen() }
 
         NSApplication.shared.setActivationPolicy(.accessory)
         setupNotchWindow()

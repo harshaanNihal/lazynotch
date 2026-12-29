@@ -1,50 +1,5 @@
 import SwiftUI
 
-extension ThemePack {
-    /// Swiss Signal: razor-sharp architectural light broadsheet. Cold mineral concrete, deep Prussian ink,
-    /// full-bleed hairline grid, clinical Signal Emerald accent.
-    static let swissSignal: ThemePack = {
-        func hex(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255.0, green: g / 255.0, blue: b / 255.0) }
-        var palette = ThemePalette.light(
-            ground: hex(232, 234, 228),         // #E8EAE4, mineral concrete
-            well: hex(215, 219, 208),           // #D7DBD0, recessed drafting stone
-            inkPrimary: hex(17, 22, 43),        // #11162B, Prussian ink-navy
-            inkSecondary: hex(58, 67, 97),      // #3A4361
-            inkDim: hex(91, 100, 130),          // #5B6482, shapes & drafting rules
-            inkDimText: hex(80, 89, 117),       // #505975, small text: 5.72:1 on ground, 4.93:1 on well
-            slateDeep: hex(116, 125, 156),      // #747D9C, 3.36:1 on ground for the asleep mark
-            alive: hex(0, 224, 131),            // #00E083, Signal Emerald (155.1 deg, 33.7 deg clear of Antigravity teal)
-            aliveInk: hex(0, 102, 59),          // #00663B, 5.84:1 on ground, 5.04:1 on well
-            needsYouInk: hex(110, 68, 0),       // #6E4400, 6.96:1 on ground, 4.93:1 on IC lifted well
-            fault: hex(152, 21, 26),            // #98151A, 2.3 deg from pure red, 7.05:1 on ground
-            band: ThemePack.night.palette
-        )
-        // Set after the seed: brighter emerald on the black hardware band, and deep slate lifted past 3:1 on black.
-        palette.bandAlive = hex(26, 255, 160)   // #1AFFA0, 155.1 deg, 15.86:1 on black
-        palette.bandSlateDeep = hex(88, 98, 130) // #586282, 3.48:1 on black
-
-        return ThemePack(
-            id: "swiss-signal",
-            displayName: "Swiss Signal",
-            accentLabel: String(localized: "Emerald"),
-            momentsLabel: String(localized: "Crosshair · drafting grid"),
-            palette: palette,
-            typography: ThemeTypography(design: .default, customFamily: "Helvetica Neue", dataFamily: "Menlo-Regular", headlineFollowsPack: true),
-            avatar: .dot,
-            corners: .square,
-            motion: .calm,
-            glow: .off,
-            colorScheme: .light,
-            twinId: "swiss-carbon",
-            moments: [],
-            backdrop: .swissGrid,
-            creature: .swissCross,
-            framing: ThemeFraming(strokeWidth: 1.0, strokeOpacity: 0.75, usesPrimaryStroke: true, shadowOffset: 0),
-            material: .rule
-        )
-    }()
-}
-
 extension ThemeCreature {
     /// A Swiss geometric index/crosshair mark. Working is a solid square housing a Swiss cross cutout;
     /// needs-you rotates into a sharp caution diamond; idle is an open drafting reticle; asleep is a datum bar with end-ticks.

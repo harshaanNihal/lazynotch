@@ -1,47 +1,5 @@
 import SwiftUI
 
-extension ThemePack {
-    /// Sticker: a sticker sheet on a sky-blue page. Label-white wells, hot pink alive, die-cut flower creature, halftone dots.
-    static let sticker: ThemePack = {
-        func hex(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255.0, green: g / 255.0, blue: b / 255.0) }
-        var palette = ThemePalette.light(
-            ground: hex(211, 232, 255),         // #D3E8FF, sky
-            well: hex(246, 250, 255),           // #F6FAFF, label white: lighter than the ground
-            inkPrimary: hex(26, 16, 51),        // #1A1033
-            inkSecondary: hex(71, 60, 107),     // #473C6B
-            inkDim: hex(111, 122, 174),         // #6F7AAE, shapes: the resting flower
-            inkDimText: hex(90, 80, 127),       // #5A507F
-            slateDeep: hex(169, 188, 221),      // #A9BCDD, the asleep flower; the ink outline carries its contrast
-            alive: hex(255, 61, 174),           // #FF3DAE, fills and the band
-            aliveInk: hex(140, 16, 123),        // #8C107B, text
-            needsYouInk: hex(110, 68, 0),       // #6E4400
-            fault: hex(152, 21, 26),            // #98151A
-            band: ThemePack.night.palette
-        )
-        // Set after the seed. Night's deep slate is under 3:1 on black, and the asleep flower has no ring on the band.
-        palette.bandSlateDeep = hex(90, 98, 134)   // #5A6286
-
-        return ThemePack(
-            id: "sticker",
-            displayName: "Sticker",
-            accentLabel: String(localized: "Pink"),
-            momentsLabel: String(localized: "Die-cut · halftone"),
-            palette: palette,
-            typography: ThemeTypography(design: .rounded, customFamily: nil, headlineFollowsPack: true),
-            avatar: .dot,
-            corners: .round,
-            motion: .lively,
-            glow: .off,
-            colorScheme: .light,
-            moments: [],
-            backdrop: .stickerHalftone,
-            creature: .stickerFlower,
-            framing: ThemeFraming(strokeWidth: 1.5, strokeOpacity: 0.9, usesPrimaryStroke: true, shadowOffset: 2.0),
-            material: .sticker
-        )
-    }()
-}
-
 extension ThemeCreature {
     /// A die-cut flower with a face. Working and needs-you are lifted off the sheet on a hard offset shadow;
     /// at rest it lies flat with its eyes shut; asleep it is a small flower with no face.

@@ -1,43 +1,5 @@
 import SwiftUI
 
-extension ThemePack {
-    /// Constellation: a star chart in a violet void. Drawn in line; the one filled shape is the agent that needs you.
-    static let constellation: ThemePack = {
-        func hex(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255.0, green: g / 255.0, blue: b / 255.0) }
-        var palette = ThemePalette.dark(
-            ground: hex(7, 6, 14),              // #07060E
-            well: hex(25, 21, 54),              // #191536
-            inkPrimary: hex(236, 232, 250),     // #ECE8FA
-            inkSecondary: hex(180, 173, 208),   // #B4ADD0
-            inkDim: hex(128, 126, 147),         // #807E93, shapes: the idle triangle
-            inkDimText: hex(156, 148, 196),     // #9C94C4
-            slateDeep: hex(93, 89, 121),        // #5D5979, 3:1 on ground and black: the asleep triangle has no ring
-            alive: hex(196, 138, 255),          // #C48AFF
-            fault: hex(255, 107, 107)           // #FF6B6B
-        )
-        // Set after the seed, so not re-tuned: the prompt bubble is a well, so the void keeps one accent.
-        palette.promptBubbleFill = palette.well
-
-        return ThemePack(
-            id: "constellation",
-            displayName: "Constellation",
-            accentLabel: String(localized: "Violet"),
-            momentsLabel: String(localized: "Slow drift · starlight"),
-            palette: palette,
-            typography: ThemeTypography(design: .default, customFamily: "Avenir Next", headlineFollowsPack: true),
-            avatar: .dot,
-            corners: .square,
-            motion: .calm,
-            glow: .bright,
-            colorScheme: nil,
-            moments: [.glowReveal],
-            backdrop: .constellationDrift,
-            creature: .constellationTriangle,
-            material: .glass
-        )
-    }()
-}
-
 private enum ConstellationField {
     /// u, v: resting place as a share of the backdrop. r: circumradius in points. level: share of the alive colour.
     /// turn: resting rotation in degrees. period: seconds per drift loop. spin: seconds per full turn.

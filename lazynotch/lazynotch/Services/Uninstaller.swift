@@ -37,6 +37,8 @@ struct Uninstaller {
         var isAntigravityConnected: @MainActor () -> Bool = { false }
         var disconnectAntigravity: StepAction = {}
 
+        var commandLineToolURL: () -> URL? = { nil }
+
         var stopServices: StepAction
         var deleteKeychainItem: KeychainDeleteAction
         var applicationSupportDirectory: () -> URL?
@@ -90,6 +92,7 @@ struct Uninstaller {
                     // Only once the statusLine is back, so a failed restore keeps its safety copy.
                     statusline.removeBackup()
                 },
+                commandLineToolURL: { CommandLineTool.installed() },
                 stopServices: {
                     IntegrationCoordinator.shared.stop()
                     ClaudeUsageServices.shared.stopPolling()
@@ -171,6 +174,11 @@ struct Uninstaller {
             runStep(label: "Delete \(backupPath)", removedItem: backupPath, into: &report) {
                 try dependencies.removeFile(backup)
             }
+        }
+
+        if let command = dependencies.commandLineToolURL() {
+            let path = Dependencies.abbreviate(command)
+            runStep(label: "Delete \(path)", removedItem: path, into: &report) { try dependencies.removeFile(command) }
         }
 
         // 2. Delete lazyNotch's own Keychain items only (never "Claude Code-credentials").

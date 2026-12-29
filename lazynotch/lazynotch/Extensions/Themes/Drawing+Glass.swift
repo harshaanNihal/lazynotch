@@ -1,45 +1,5 @@
 import SwiftUI
 
-extension ThemePack {
-    /// Prism: an optical obsidian prism cut by a laser ultraviolet edge. Refracted caustic bands drift under frosted-dark ink.
-    static let prism: ThemePack = {
-        func hex(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255.0, green: g / 255.0, blue: b / 255.0) }
-        var palette = ThemePalette.dark(
-            ground: hex(9, 7, 20),              // #090714, abyssal indigo-obsidian
-            well: hex(22, 17, 43),              // #16112B, smoked amethyst glass
-            inkPrimary: hex(235, 230, 250),     // #EBE6FA, ice-lavender (sat 0.080)
-            inkSecondary: hex(172, 160, 212),   // #ACA0D4 (sat 0.245)
-            inkDim: hex(107, 95, 148),          // #6B5F94, shapes: the idle facet (3.51:1 on ground)
-            inkDimText: hex(132, 120, 173),     // #8478AD, small text (5.01:1 on ground, 4.59:1 on well)
-            slateDeep: hex(98, 86, 138),        // #62568A, 3.06:1 on ground and 3.22:1 on black: the asleep facet has no ring
-            alive: hex(196, 107, 255),          // #C46BFF, laser ultraviolet (276.1 deg)
-            fault: hex(255, 107, 107)           // #FF6B6B, pure red hue (0.0 deg), 4.87:1 on Increase Contrast well
-        )
-        // Prompt bubble stays a smoked amethyst well so the prism keeps one chromatic signal.
-        palette.promptBubbleFill = palette.well
-
-        return ThemePack(
-            id: "prism",
-            displayName: "Prism",
-            accentLabel: String(localized: "Ultraviolet"),
-            momentsLabel: String(localized: "Caustic facets · reveal"),
-            palette: palette,
-            typography: ThemeTypography(design: .default, customFamily: "Futura", dataFamily: "Menlo-Regular", headlineFollowsPack: true),
-            avatar: .dot,
-            corners: .round,
-            motion: .calm,
-            glow: .bright,
-            colorScheme: nil,
-            twinId: "quartz",
-            moments: [.glowReveal],
-            backdrop: .prismCaustic,
-            creature: .prismDiamond,
-            framing: ThemeFraming(strokeWidth: 1.0, strokeOpacity: 0.45, usesPrimaryStroke: false, shadowOffset: 0),
-            material: .glass
-        )
-    }()
-}
-
 private enum PrismCaustics {
     /// Diagonal prism facet bands spanning across the panel below the band.
     /// Every colour is opaque and mixed near `ground` so overlaps never exceed safe text contrast.

@@ -17,9 +17,7 @@ Extensions/Rewrite/AskStore.swift: PlannerStore
 Extensions/Rewrite/AskView.swift: DispatchBackend
 Extensions/Rewrite/AskView.swift: DispatchControls
 Extensions/Rewrite/AskView.swift: DispatchStore
-Extensions/Themes/ThemePack+SwissSignal.swift: Signal
-Extensions/Themes/ThemePack+VoltBrutal.swift: Signal
-Extensions/Themes/ThemePack+VoltPaper.swift: Signal
+Extensions/Themes/Drawing+Blocks.swift: Signal
 Intents/IntentText.swift: PlannerEvent
 Intents/IntentText.swift: PlannerTask
 Intents/NotchDeckIntents.swift: FocusTimer

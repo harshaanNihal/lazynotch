@@ -38,7 +38,7 @@ final class ThemePackRegistryTests: XCTestCase {
             if let s = statics.first { XCTAssertEqual(name.lowercased(), "themepack+\(s.lowercased()).swift", "\(name) is named for its pack") }
             ids += packIds
         }
-        XCTAssertEqual(ids.sorted(), ThemePack.allPacks.map(\.id).sorted(), "every pack file is in ThemePack.allPacks, and the other way round")
+        XCTAssertEqual(ids.sorted(), ThemePack.builtIn.map(\.id).sorted(), "every pack file is in ThemePack.builtIn, and the other way round")
     }
 
     func testIdsAndAliasesAreUniqueLowercaseAndResolve() {

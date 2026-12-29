@@ -1,47 +1,5 @@
 import SwiftUI
 
-extension ThemePack {
-    /// Phosphor: a green-phosphor terminal tube. Green-black ground, every ink a tint of the one green, a pixel sprite, raster lines.
-    static let phosphor: ThemePack = {
-        func hex(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255.0, green: g / 255.0, blue: b / 255.0) }
-        var palette = ThemePalette.dark(
-            ground: hex(4, 16, 10),             // #04100A
-            well: hex(12, 33, 22),              // #0C2116
-            inkPrimary: hex(196, 255, 218),     // #C4FFDA
-            inkSecondary: hex(134, 214, 167),   // #86D6A7
-            inkDim: hex(76, 143, 107),          // #4C8F6B, shapes: the idle sprite
-            inkDimText: hex(104, 184, 138),     // #68B88A
-            slateDeep: hex(55, 105, 77),        // #37694D, 3:1 on ground and black: the asleep sprite has no ring
-            alive: hex(51, 255, 126),           // #33FF7E
-            fault: hex(255, 100, 100)           // #FF6464, not #FF6B6B: holds 4.5:1 on the Increase Contrast well
-        )
-        // Set after the seed, so not re-tuned. The tube shows one hue: plan, branch and pull request take the secondary ink,
-        // and the prompt bubble is a well. Accept-edits and bypass keep their tones because they mark risk.
-        palette.planMode = palette.inkSecondary
-        palette.gitBranch = palette.inkSecondary
-        palette.pullRequest = palette.inkSecondary
-        palette.promptBubbleFill = palette.well
-
-        return ThemePack(
-            id: "phosphor",
-            displayName: "Phosphor",
-            accentLabel: String(localized: "Green"),
-            momentsLabel: String(localized: "Raster · warm-up"),
-            palette: palette,
-            typography: ThemeTypography(design: .monospaced, customFamily: nil, headlineFollowsPack: true),
-            avatar: .dot,
-            corners: .round,
-            motion: .calm,
-            glow: .bright,
-            colorScheme: nil,
-            moments: [.glowReveal],
-            backdrop: .phosphorRaster,
-            creature: .phosphorSprite,
-            material: .screen
-        )
-    }()
-}
-
 private enum PhosphorSprite {
     static let walkA = [".#...#.", ".#####.", "#######", "##.#.##", "#######", ".#####.", ".#...#."]
     static let walkB = [".#...#.", ".#####.", "#######", "##.#.##", "#######", ".#####.", "#.....#"]

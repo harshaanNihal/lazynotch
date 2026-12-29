@@ -43,14 +43,15 @@ final class ThemeMixStore {
     nonisolated deinit {}
 
     private let defaults: UserDefaults
-    private(set) var mixes: [ThemeMix]
+    private var stored: [ThemeMix]
+    /// The ones that can be drawn: a mix whose theme was removed comes back when the theme does.
+    var mixes: [ThemeMix] { stored.filter { ThemePack.pack(id: $0.packId) != nil } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        // A mix whose pack is gone (a removed or renamed pack) can't be drawn, so it is dropped.
-        self.mixes = (defaults.decoded([ThemeMix].self, forKey: AppSettings.themeMixesKey) ?? [])
-            .compactMap { mix in
-                guard let pack = ThemePack.pack(id: mix.packId) else { return nil }
+        self.stored = (defaults.decoded([ThemeMix].self, forKey: AppSettings.themeMixesKey) ?? [])
+            .map { mix in
+                guard let pack = ThemePack.pack(id: mix.packId) else { return mix }
                 var mix = mix
                 // A pack's own window can change in an update, and what equals it now is no longer an edit.
                 mix.overrides = mix.overrides.normalized(for: pack)
@@ -81,12 +82,12 @@ final class ThemeMixStore {
         let base = String(localized: "My \(pack.displayName)")
         var name = base
         var n = 2
-        while mixes.contains(where: { $0.name == name }) {
+        while stored.contains(where: { $0.name == name }) {
             name = "\(base) \(n)"
             n += 1
         }
         let mix = ThemeMix(id: UUID().uuidString, name: name, packId: pack.id, overrides: overrides, mascots: mascots, size: size)
-        mixes.append(mix)
+        stored.append(mix)
         persist()
         return mix
     }
@@ -94,18 +95,18 @@ final class ThemeMixStore {
     /// Removes the mix and returns it with its place, so an Undo can put it back.
     @discardableResult
     func delete(id: String) -> (mix: ThemeMix, index: Int)? {
-        guard let index = mixes.firstIndex(where: { $0.id == id }) else { return nil }
-        let mix = mixes.remove(at: index)
+        guard let index = stored.firstIndex(where: { $0.id == id }) else { return nil }
+        let mix = stored.remove(at: index)
         persist()
         return (mix, index)
     }
 
     /// Puts a deleted mix back where it was. A mix that is already there is left alone.
     func restore(_ mix: ThemeMix, at index: Int) {
-        guard !mixes.contains(where: { $0.id == mix.id }) else { return }
-        mixes.insert(mix, at: min(index, mixes.count))
+        guard !stored.contains(where: { $0.id == mix.id }) else { return }
+        stored.insert(mix, at: min(index, stored.count))
         persist()
     }
 
-    private func persist() { defaults.setEncoded(mixes.isEmpty ? nil : mixes, forKey: AppSettings.themeMixesKey) }
+    private func persist() { defaults.setEncoded(stored.isEmpty ? nil : stored, forKey: AppSettings.themeMixesKey) }
 }

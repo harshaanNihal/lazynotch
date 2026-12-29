@@ -1,0 +1,694 @@
+{
+ "format": 1,
+ "themes": [
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "be943f7c619076da8fae1fab0a3dd33aa92ac4766caebd87d022d4299bd31714",
+     "size": 783
+    }
+   },
+   "theme": {
+    "about": "Slow drift · starlight",
+    "accentName": "Violet",
+    "author": "lazyNotch",
+    "background": "stars",
+    "cards": "glass",
+    "colours": {
+     "alive": "#c48aff",
+     "bubble": "#191536",
+     "fault": "#ff6b6b",
+     "ground": "#07060e",
+     "ink": "#ece8fa",
+     "inkDim": "#807e93",
+     "inkDimText": "#9c94c4",
+     "inkSecondary": "#b4add0",
+     "slate": "#5d5979",
+     "well": "#191536"
+    },
+    "corners": "square",
+    "creature": "triangle",
+    "font": {
+     "design": "system",
+     "family": "Avenir Next",
+     "titles": true
+    },
+    "format": 1,
+    "glow": "bright",
+    "id": "constellation",
+    "licence": "GPL-3.0",
+    "moments": [
+     "reveal"
+    ],
+    "motion": "calm",
+    "name": "Constellation",
+    "scheme": "dark",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "fbdd68cff019f5be54fb6ff281d5dbe898c53f4b1aa5d6631bd58309c10cb3b5",
+     "size": 721
+    }
+   },
+   "theme": {
+    "about": "Leaf light · raked arcs",
+    "accentName": "Sage",
+    "aliases": [
+     "garden",
+     "paperman"
+    ],
+    "author": "lazyNotch",
+    "avatar": "orb",
+    "background": "paper",
+    "cards": "soft",
+    "colours": {
+     "alive": "#85b57e",
+     "fault": "#ff6b6b",
+     "ground": "#131c11",
+     "ink": "#f0ece0",
+     "inkDim": "#7d8b74",
+     "inkDimText": "#95a48b",
+     "inkSecondary": "#b4c2ab",
+     "slate": "#3e4c39",
+     "well": "#1e2a1b"
+    },
+    "corners": "soft",
+    "font": {
+     "design": "serif"
+    },
+    "format": 1,
+    "glow": "off",
+    "id": "fern",
+    "licence": "GPL-3.0",
+    "moments": [
+     "arcs"
+    ],
+    "motion": "calm",
+    "name": "Fern",
+    "scheme": "dark",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "2783e550f93fdc63e9cc28a21a05f2322e10f3f674d847f6e0839dd866ce1e27",
+     "size": 738
+    }
+   },
+   "theme": {
+    "about": "Split-flap · scan line",
+    "accentName": "Sky",
+    "aliases": [
+     "research-lab"
+    ],
+    "author": "lazyNotch",
+    "avatar": "monogram",
+    "cards": "split",
+    "colours": {
+     "alive": "#9cc4e4",
+     "bubble": "#2a261e",
+     "fault": "#ef5c58",
+     "gitBranch": "#a79e90",
+     "ground": "#16140f",
+     "ink": "#e5ddd2",
+     "inkDim": "#7a7266",
+     "inkDimText": "#9a9183",
+     "inkSecondary": "#a79e90",
+     "slate": "#4a443a",
+     "well": "#2a261e"
+    },
+    "corners": "square",
+    "font": {
+     "design": "monospaced",
+     "titles": true
+    },
+    "format": 1,
+    "glow": "off",
+    "id": "lab",
+    "licence": "GPL-3.0",
+    "motion": "calm",
+    "name": "Lab",
+    "scheme": "dark",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "637c0a1dc68deba322fe7b21ce328f00c1197161a4c16770a8b41bc59dc50fe0",
+     "size": 1000
+    }
+   },
+   "theme": {
+    "about": "Leaf light · linen grain",
+    "accentName": "Orchid",
+    "author": "lazyNotch",
+    "avatar": "orb",
+    "background": "paper",
+    "cards": "stitched",
+    "colours": {
+     "alive": "#f5b0ec",
+     "aliveInk": "#8f2480",
+     "bandFault": "#ff6b6b",
+     "bandInk": "#f2e8f3",
+     "bandInkSecondary": "#bfaec3",
+     "bandOnAccent": "#1c111f",
+     "bandSlate": "#847689",
+     "bandSlateDeep": "#523f58",
+     "bandWell": "#2b1d30",
+     "bubbleInk": "#f2e8f3",
+     "fault": "#a7191f",
+     "ground": "#f4efe6",
+     "ink": "#241a28",
+     "inkDim": "#716376",
+     "inkDimText": "#6c5e70",
+     "inkSecondary": "#594c5e",
+     "needsYouInk": "#784b00",
+     "onBubble": "#f2e8f3",
+     "slate": "#b7abb9",
+     "well": "#e8e0d3"
+    },
+    "corners": "soft",
+    "font": {
+     "design": "serif"
+    },
+    "format": 1,
+    "glow": "off",
+    "id": "linen",
+    "licence": "GPL-3.0",
+    "motion": "calm",
+    "name": "Linen",
+    "scheme": "light",
+    "twin": "velvet",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "033c56a290a505961804fe4a928c1f300b828d1030bb8789ff9fddd43cf3ff83",
+     "size": 814
+    }
+   },
+   "theme": {
+    "about": "Horizon · sunrise · agenda rail",
+    "accentName": "Gold",
+    "aliases": [
+     "neomirai"
+    ],
+    "author": "lazyNotch",
+    "avatar": "sunDisc",
+    "background": "horizon",
+    "cards": "cut",
+    "colours": {
+     "alive": "#cccc38",
+     "fault": "#ff5c8a",
+     "ground": "#1d1f21",
+     "ink": "#fff6e6",
+     "inkDim": "#7a7467",
+     "inkDimText": "#979184",
+     "inkSecondary": "#aa9e8a",
+     "slate": "#45423b",
+     "well": "#232c2b"
+    },
+    "corners": "square",
+    "font": {
+     "data": "Azeret Mono",
+     "design": "system",
+     "family": "Chakra Petch",
+     "titles": true
+    },
+    "format": 1,
+    "glow": "off",
+    "id": "neo-mirai",
+    "licence": "GPL-3.0",
+    "moments": [
+     "rail"
+    ],
+    "motion": "calm",
+    "name": "Neo Mirai",
+    "scheme": "dark",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "dc5db23725600e3f0d144e2a2d175f73d2433efab057a061e1a894c45ef8b657",
+     "size": 825
+    }
+   },
+   "theme": {
+    "about": "Raster · warm-up",
+    "accentName": "Green",
+    "author": "lazyNotch",
+    "background": "scan",
+    "cards": "screen",
+    "colours": {
+     "alive": "#33ff7e",
+     "bubble": "#0c2116",
+     "fault": "#ff6464",
+     "gitBranch": "#86d6a7",
+     "ground": "#04100a",
+     "ink": "#c4ffda",
+     "inkDim": "#4c8f6b",
+     "inkDimText": "#68b88a",
+     "inkSecondary": "#86d6a7",
+     "planMode": "#86d6a7",
+     "pullRequest": "#86d6a7",
+     "slate": "#37694d",
+     "well": "#0c2116"
+    },
+    "corners": "round",
+    "creature": "sprite",
+    "font": {
+     "design": "monospaced",
+     "titles": true
+    },
+    "format": 1,
+    "glow": "bright",
+    "id": "phosphor",
+    "licence": "GPL-3.0",
+    "moments": [
+     "reveal"
+    ],
+    "motion": "calm",
+    "name": "Phosphor",
+    "scheme": "dark",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "fce4cadeacb8f9e669b2c9fd3b17ae057686fbf3b3b9888b818dacbc01460431",
+     "size": 875
+    }
+   },
+   "theme": {
+    "about": "Caustic facets · reveal",
+    "accentName": "Ultraviolet",
+    "author": "lazyNotch",
+    "background": "glass",
+    "cards": "glass",
+    "colours": {
+     "alive": "#c46bff",
+     "bubble": "#16112b",
+     "fault": "#ff6b6b",
+     "ground": "#090714",
+     "ink": "#ebe6fa",
+     "inkDim": "#6b5f94",
+     "inkDimText": "#8478ad",
+     "inkSecondary": "#aca0d4",
+     "slate": "#62568a",
+     "well": "#16112b"
+    },
+    "corners": "round",
+    "creature": "diamond",
+    "font": {
+     "data": "Menlo-Regular",
+     "design": "system",
+     "family": "Futura",
+     "titles": true
+    },
+    "format": 1,
+    "frame": {
+     "opacity": 0.45,
+     "stroke": 1
+    },
+    "glow": "bright",
+    "id": "prism",
+    "licence": "GPL-3.0",
+    "moments": [
+     "reveal"
+    ],
+    "motion": "calm",
+    "name": "Prism",
+    "scheme": "dark",
+    "twin": "quartz",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "bd9fd489fe5981ff9ca425226eef277073f2aae0d05f654a30ebf6c5b0bfbbe1",
+     "size": 1170
+    }
+   },
+   "theme": {
+    "about": "Caustic facets · reveal",
+    "accentName": "Ultraviolet",
+    "author": "lazyNotch",
+    "background": "glass",
+    "cards": "glass",
+    "colours": {
+     "alive": "#c46bff",
+     "aliveInk": "#6a12b0",
+     "bandFault": "#ff6b6b",
+     "bandInk": "#ebe6fa",
+     "bandInkSecondary": "#aca0d4",
+     "bandOnAccent": "#090714",
+     "bandSlate": "#6b5f94",
+     "bandSlateDeep": "#62568a",
+     "bandWell": "#16112b",
+     "bubble": "#e2dcf2",
+     "bubbleInk": "#18112e",
+     "fault": "#9e181e",
+     "ground": "#f1eefa",
+     "ink": "#18112e",
+     "inkDim": "#565a8a",
+     "inkDimText": "#574b80",
+     "inkSecondary": "#443967",
+     "needsYouInk": "#6e4400",
+     "onBubble": "#ebe6fa",
+     "slate": "#75699e",
+     "well": "#e2dcf2"
+    },
+    "corners": "round",
+    "creature": "diamond",
+    "font": {
+     "data": "Menlo-Regular",
+     "design": "system",
+     "family": "Futura",
+     "titles": true
+    },
+    "format": 1,
+    "frame": {
+     "opacity": 0.45,
+     "stroke": 1
+    },
+    "glow": "off",
+    "id": "quartz",
+    "licence": "GPL-3.0",
+    "motion": "calm",
+    "name": "Quartz",
+    "scheme": "light",
+    "twin": "prism",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "2567454f063ab8cfd7ce41bfbc925ea9b9fa51e6399233aaafef9d6fc465de1a",
+     "size": 865
+    }
+   },
+   "theme": {
+    "about": "Die-cut · halftone",
+    "accentName": "Pink",
+    "author": "lazyNotch",
+    "background": "dots",
+    "cards": "sticker",
+    "colours": {
+     "alive": "#ff3dae",
+     "aliveInk": "#8c107b",
+     "bandSlateDeep": "#5a6286",
+     "fault": "#98151a",
+     "ground": "#d3e8ff",
+     "ink": "#1a1033",
+     "inkDim": "#6f7aae",
+     "inkDimText": "#5a507f",
+     "inkSecondary": "#473c6b",
+     "needsYouInk": "#6e4400",
+     "slate": "#a9bcdd",
+     "well": "#f6faff"
+    },
+    "corners": "round",
+    "creature": "flower",
+    "font": {
+     "design": "rounded",
+     "titles": true
+    },
+    "format": 1,
+    "frame": {
+     "opacity": 0.9,
+     "shadow": 2,
+     "stroke": 1.5,
+     "usesInk": true
+    },
+    "glow": "off",
+    "id": "sticker",
+    "licence": "GPL-3.0",
+    "motion": "lively",
+    "name": "Sticker",
+    "scheme": "light",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "4dfb0a8aab32b451b19b239e457df6d985dce097ccf18bb0ded1a323b3ed6777",
+     "size": 857
+    }
+   },
+   "theme": {
+    "about": "Crosshair · drafting grid",
+    "accentName": "Emerald",
+    "author": "lazyNotch",
+    "background": "grid",
+    "cards": "rule",
+    "colours": {
+     "alive": "#00e083",
+     "fault": "#ff6464",
+     "ground": "#11151e",
+     "ink": "#e6eaf2",
+     "inkDim": "#6a758d",
+     "inkDimText": "#8691a9",
+     "inkSecondary": "#aab3c6",
+     "slate": "#5e6880",
+     "well": "#1c2230"
+    },
+    "corners": "square",
+    "creature": "cross",
+    "font": {
+     "data": "Menlo-Regular",
+     "design": "system",
+     "family": "Helvetica Neue",
+     "titles": true
+    },
+    "format": 1,
+    "frame": {
+     "opacity": 0.75,
+     "stroke": 1,
+     "usesInk": true
+    },
+    "glow": "off",
+    "id": "swiss-carbon",
+    "licence": "GPL-3.0",
+    "motion": "calm",
+    "name": "Swiss Carbon",
+    "scheme": "dark",
+    "twin": "swiss-signal",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "ab06f5f80c07be6e1ff7bb469021c24c7562902722c8669b5cc8813aee5d7c50",
+     "size": 979
+    }
+   },
+   "theme": {
+    "about": "Crosshair · drafting grid",
+    "accentName": "Emerald",
+    "author": "lazyNotch",
+    "background": "grid",
+    "cards": "rule",
+    "colours": {
+     "alive": "#00e083",
+     "aliveInk": "#00663b",
+     "bandAlive": "#1affa0",
+     "bandSlateDeep": "#586282",
+     "fault": "#98151a",
+     "ground": "#e8eae4",
+     "ink": "#11162b",
+     "inkDim": "#5b6482",
+     "inkDimText": "#505975",
+     "inkSecondary": "#3a4361",
+     "needsYouInk": "#6e4400",
+     "slate": "#747d9c",
+     "well": "#d7dbd0"
+    },
+    "corners": "square",
+    "creature": "cross",
+    "font": {
+     "data": "Menlo-Regular",
+     "design": "system",
+     "family": "Helvetica Neue",
+     "titles": true
+    },
+    "format": 1,
+    "frame": {
+     "opacity": 0.75,
+     "stroke": 1,
+     "usesInk": true
+    },
+    "glow": "off",
+    "id": "swiss-signal",
+    "licence": "GPL-3.0",
+    "motion": "calm",
+    "name": "Swiss Signal",
+    "scheme": "light",
+    "twin": "swiss-carbon",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "c803f68be3c1433ea763cf1cfb73b36072c0ee09ddf1eb2ba19d05ab3b7976dd",
+     "size": 677
+    }
+   },
+   "theme": {
+    "about": "Relit · slow reveal",
+    "accentName": "Orchid",
+    "author": "lazyNotch",
+    "avatar": "glow",
+    "cards": "stitched",
+    "colours": {
+     "alive": "#f5b0ec",
+     "fault": "#ff6b6b",
+     "ground": "#1c111f",
+     "ink": "#f2e8f3",
+     "inkDim": "#847689",
+     "inkDimText": "#a090a6",
+     "inkSecondary": "#bfaec3",
+     "slate": "#523f58",
+     "well": "#2b1d30"
+    },
+    "corners": "soft",
+    "font": {
+     "design": "serif"
+    },
+    "format": 1,
+    "glow": "bright",
+    "id": "velvet",
+    "licence": "GPL-3.0",
+    "moments": [
+     "reveal"
+    ],
+    "motion": "calm",
+    "name": "Velvet",
+    "scheme": "dark",
+    "twin": "linen",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "cb0fee4ec4dd4a67cad2ad458d730d5e46056c6b153d82c9e571a8b128a75e7d",
+     "size": 831
+    }
+   },
+   "theme": {
+    "about": "Signal block · grid",
+    "accentName": "Chartreuse",
+    "author": "lazyNotch",
+    "background": "blocks",
+    "cards": "block",
+    "colours": {
+     "alive": "#9dff1a",
+     "fault": "#ff6464",
+     "ground": "#0b0e06",
+     "ink": "#edf5dc",
+     "inkDim": "#73805e",
+     "inkDimText": "#8a9874",
+     "inkSecondary": "#b3c29b",
+     "slate": "#586642",
+     "well": "#171d0d"
+    },
+    "corners": "square",
+    "creature": "block",
+    "font": {
+     "design": "monospaced",
+     "titles": true
+    },
+    "format": 1,
+    "frame": {
+     "opacity": 0.72,
+     "shadow": 2,
+     "stroke": 1.5
+    },
+    "glow": "bright",
+    "id": "volt-brutal",
+    "licence": "GPL-3.0",
+    "moments": [
+     "reveal"
+    ],
+    "motion": "lively",
+    "name": "Volt Brutal",
+    "scheme": "dark",
+    "twin": "volt-paper",
+    "version": "1.0.0"
+   }
+  },
+  {
+   "files": {
+    "theme.json": {
+     "sha256": "886239437802436e27ec7e0cc25fdc3b7e52e031543ac2b05d663fb880a71591",
+     "size": 1153
+    }
+   },
+   "theme": {
+    "about": "Signal block · grid",
+    "accentName": "Chartreuse",
+    "author": "lazyNotch",
+    "background": "blocks",
+    "cards": "block",
+    "colours": {
+     "alive": "#8ce612",
+     "aliveInk": "#355c00",
+     "bandAlive": "#9dff1a",
+     "bandFault": "#ff6464",
+     "bandInk": "#edf5dc",
+     "bandInkSecondary": "#b3c29b",
+     "bandOnAccent": "#0b0e06",
+     "bandSlate": "#73805e",
+     "bandSlateDeep": "#586642",
+     "bandWell": "#171d0d",
+     "bubbleInk": "#edf5dc",
+     "fault": "#a3191f",
+     "ground": "#f0f3e6",
+     "ink": "#14190a",
+     "inkDim": "#5a6640",
+     "inkDimText": "#4e5835",
+     "inkSecondary": "#3c4527",
+     "needsYouInk": "#6e4400",
+     "onBubble": "#edf5dc",
+     "slate": "#68734f",
+     "well": "#e1e6d4"
+    },
+    "corners": "square",
+    "creature": "block",
+    "font": {
+     "design": "monospaced",
+     "titles": true
+    },
+    "format": 1,
+    "frame": {
+     "opacity": 0.72,
+     "shadow": 2,
+     "stroke": 1.5
+    },
+    "glow": "off",
+    "id": "volt-paper",
+    "licence": "GPL-3.0",
+    "motion": "lively",
+    "name": "Volt Paper",
+    "scheme": "light",
+    "twin": "volt-brutal",
+    "version": "1.0.0"
+   }
+  }
+ ]
+}

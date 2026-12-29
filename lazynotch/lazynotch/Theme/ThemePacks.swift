@@ -46,27 +46,14 @@ struct ThemePack: Identifiable, Equatable, Sendable {
 }
 
 extension ThemePack {
-    /// The registry, in gallery order, one pack per line. Night stays first: it is the fallback pack.
-    static var allPacks: [ThemePack] { builtIn }
+    /// Every theme that can be picked, in gallery order: the app's own, then the ones added on this Mac.
+    static var allPacks: [ThemePack] { builtIn + ThemeLibrary.shared.packs }
 
+    /// The themes that come with the app, one per line. Night stays first: it is the fallback pack.
     static let builtIn: [ThemePack] = [
         .night,
         .daylight,
         .minimalMono,
-        .neoMirai,
-        .lab,
-        .fern,
-        .velvet,
-        .linen,
-        .phosphor,
-        .constellation,
-        .sticker,
-        .voltBrutal,
-        .voltPaper,
-        .swissSignal,
-        .swissCarbon,
-        .prism,
-        .quartz,
         .omarchy,
         .clawdius,
         .clawdiusLight,

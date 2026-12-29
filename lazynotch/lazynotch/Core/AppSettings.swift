@@ -61,6 +61,9 @@ struct AppSettings {
     static let themeFollowsSystemKey = "themeFollowsSystem"
     static let themeTwinOverridesKey = "themeTwinOverrides"
     static let themeMixesKey = "themeMixes"
+    /// Set once the themes in use were kept when most of them moved to the store.
+    static let themesMovedKey = "themesMovedToStore"
+    static let themeStoreURLKey = "themeStoreURL"
     static let panelSizeKey = "panelSize"
     static let chartPaletteKey = "chartPalette"
     static let chartPaletteCustomKey = "chartPaletteCustom"

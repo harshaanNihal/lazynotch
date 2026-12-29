@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Settings › Theme. Presets fill in every part of the look; Mix your own swaps one part at a time and saves the result as a preset.
 struct ThemesSettingsView: View {
-    private enum Tab: Hashable { case presets, mix }
+    private enum Tab: Hashable { case presets, browse, mix }
 
     /// What the last preset replaced, so it can be undone.
     private struct Before {
@@ -12,6 +12,10 @@ struct ThemesSettingsView: View {
 
     /// Changing the size or the window rebuilds the page, which must not leave Mix your own.
     @MainActor private static var lastTab = Tab.presets
+    #if DEBUG
+    /// Screenshots only.
+    @MainActor static func startAtBrowse() { lastTab = .browse }
+    #endif
     @State private var tab = Self.lastTab
     @State private var undo: Before?
     /// The saved theme the last delete removed, so it can be put back. The selection needs no restoring: it is the
@@ -44,6 +48,7 @@ struct ThemesSettingsView: View {
                 QuietTabs(
                     items: [
                         QuietTabItem(id: Tab.presets, title: String(localized: "Presets")),
+                        QuietTabItem(id: Tab.browse, title: String(localized: "Browse")),
                         QuietTabItem(id: Tab.mix, title: String(localized: "Mix your own")),
                     ],
                     selection: $tab, size: .compact
@@ -52,6 +57,7 @@ struct ThemesSettingsView: View {
             }
             switch tab {
             case .presets: presets
+            case .browse: ThemeBrowseView()
             case .mix: ThemeMixView(onSave: { tab = .presets })
             }
         }
@@ -211,6 +217,7 @@ struct ThemesSettingsView: View {
                         )
                     }
                     .buttonStyle(PressableButtonStyle())
+                    .themeRemoval(pack)
                     .help(pack.momentsLabel)
                     .accessibilityLabel(pack.displayName)
                     .accessibilityValue(Self.cardValue(modeNote: isPair && store.currentPack.id != pack.id ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil, customized: store.currentPack.id == pack.id && activeMix(store) == nil && !store.overrides.isEmpty))
@@ -349,6 +356,17 @@ struct ThemePackCard: View {
             isSelected: isSelected,
             liftsOnHover: isHovered && (reduceMotion || theme.motion == .still || ThemeStore.shared.resolved.motion == .still)
         )
+    }
+}
+
+private extension View {
+    /// A theme added on this Mac can be taken off it from its card.
+    @ViewBuilder
+    func themeRemoval(_ pack: ThemePack) -> some View {
+        if ThemeLibrary.shared.installed.contains(where: { $0.id == pack.id }) {
+            accessibilityAction(named: Text("Remove theme")) { ThemeBrowser.shared.remove(pack.id) }
+                .contextMenu { Button("Remove theme", role: .destructive) { ThemeBrowser.shared.remove(pack.id) } }
+        } else { self }
     }
 }
 

@@ -1,44 +1,5 @@
 import SwiftUI
 
-extension ThemePack {
-    /// Volt Brutal: an acid-chartreuse industrial chassis on oiled olive-black. Hard corners, monospace type,
-    /// a notched signal block creature, and an architectural hairline grid with corner registration ticks.
-    static let voltBrutal: ThemePack = {
-        func hex(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255.0, green: g / 255.0, blue: b / 255.0) }
-        let palette = ThemePalette.dark(
-            ground: hex(11, 14, 6),             // #0B0E06
-            well: hex(23, 29, 13),              // #171D0D
-            inkPrimary: hex(237, 245, 220),     // #EDF5DC
-            inkSecondary: hex(179, 194, 155),   // #B3C29B
-            inkDim: hex(115, 128, 94),          // #73805E, shapes and rules
-            inkDimText: hex(138, 152, 116),     // #8A9874, 4.5:1 on ground and well
-            slateDeep: hex(88, 102, 66),        // #586642, 3:1 on ground and black: asleep block has no ring
-            alive: hex(157, 255, 26),           // #9DFF1A, 85.7 deg acid chartreuse
-            fault: hex(255, 100, 100)           // #FF6464, 0.0 deg red: holds 4.5:1 on the Increase Contrast well
-        )
-
-        return ThemePack(
-            id: "volt-brutal",
-            displayName: "Volt Brutal",
-            accentLabel: String(localized: "Chartreuse"),
-            momentsLabel: String(localized: "Signal block · grid"),
-            palette: palette,
-            typography: ThemeTypography(design: .monospaced, customFamily: nil, headlineFollowsPack: true),
-            avatar: .dot,
-            corners: .square,
-            motion: .lively,
-            glow: .bright,
-            colorScheme: nil,
-            twinId: "volt-paper",
-            moments: [.glowReveal],
-            backdrop: .voltGrid,
-            creature: .voltBlock,
-            framing: ThemeFraming(strokeWidth: 1.5, strokeOpacity: 0.72, usesPrimaryStroke: false, shadowOffset: 2.0),
-            material: .block
-        )
-    }()
-}
-
 private enum VoltBlockShape {
     /// Four discrete equaliser bar-height frames for the working signal block (values 0.25 ... 1.0).
     static let stepFrames: [[CGFloat]] = [
