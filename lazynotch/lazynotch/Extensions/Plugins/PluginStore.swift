@@ -146,11 +146,11 @@ final class PluginStore {
     func update(for id: String) -> PluginIndex.Entry? { library.updates(in: listed ?? []).first { $0.id == id } }
 
     /// Adds or updates one. Call it only after someone agreed to its needs.
-    func add(_ entry: PluginIndex.Entry, isUpdate: Bool = false) async throws {
+    func add(_ entry: PluginIndex.Entry, replacing: PluginLibrary.Installed? = nil) async throws {
         guard busyId == nil else { return }
         busyId = entry.id
         defer { busyId = nil }
-        try library.add(try await client.files(of: entry), source: PluginLibrary.Receipt.store, isUpdate: isUpdate)
+        try library.add(try await client.files(of: entry), source: PluginLibrary.Receipt.store, replacing: replacing)
         reload()
     }
 

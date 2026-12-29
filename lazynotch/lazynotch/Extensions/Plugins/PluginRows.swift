@@ -39,7 +39,7 @@ struct PluginRows: View {
                 }
                 .buttonStyle(PressableButtonStyle())
                 .accessibilityHint(opened == plugin.id ? Text("Hides what it may do") : Text("Shows what it may do"))
-                if let entry = store.update(for: plugin.id) { get(entry, isUpdate: true) }
+                if let entry = store.update(for: plugin.id) { get(entry, replacing: plugin) }
                 Button { attempt { try store.set(plugin.id, on: !plugin.isOn) } } label: {
                     ToggleSwitch(isOn: plugin.isOn).frame(minHeight: 28 * panelScale).contentShape(Rectangle())
                 }
@@ -79,22 +79,22 @@ struct PluginRows: View {
                 badge(entry.plugin.icon, isOn: false)
                 words(entry.plugin)
                 Spacer(minLength: 0)
-                get(entry, isUpdate: false)
+                get(entry)
             }
             .padding(.vertical, 6 * panelScale)
         }
     }
 
     @ViewBuilder
-    private func get(_ entry: PluginIndex.Entry, isUpdate: Bool) -> some View {
-        let name = entry.plugin.name
+    private func get(_ entry: PluginIndex.Entry, replacing: PluginLibrary.Installed? = nil) -> some View {
+        let name = entry.plugin.name, isUpdate = replacing != nil
         if store.busyId == entry.id {
             Text("Adding…").panelFont(size: 11).foregroundColor(TerminalColors.secondaryText)
         } else {
             PanelTextAction(title: isUpdate ? "Update" : "Add", icon: isUpdate ? nil : "plus", role: .alive, size: .small,
                             accessibilityLabel: isUpdate ? String(localized: "Update \(name)") : String(localized: "Add \(name)")) {
-                guard isUpdate && store.library.isAgreed(entry) || agrees(to: entry.plugin, isUpdate: isUpdate) else { return }
-                attempt { try await store.add(entry, isUpdate: isUpdate) }
+                guard replacing?.receipt.agreed.covers(entry.plugin.needs) == true || agrees(to: entry.plugin, isUpdate: isUpdate) else { return }
+                attempt { try await store.add(entry, replacing: replacing) }
             }
             .disabled(store.busyId != nil)
         }

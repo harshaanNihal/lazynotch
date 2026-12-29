@@ -80,12 +80,13 @@ enum PluginCommand {
             if let id = words.first, !library.installed().contains(where: { $0.id == id }) { throw ThemeProblem("\"\(id)\" isn't added.") }
             let updates = library.updates(in: try await client.plugins()).filter { words.isEmpty || $0.id == words[0] }
             for entry in updates {
-                if !library.isAgreed(entry) {
+                guard let mine = library.installed().first(where: { $0.id == entry.id }) else { continue }
+                if !mine.receipt.agreed.covers(entry.plugin.needs) {
                     output("\(entry.plugin.name) \(entry.plugin.version) wants to do more than you agreed to:")
                     for line in needs(entry.plugin.needs) { output("  - \(line)") }
                     guard agree("Update it?") else { output("Left \(entry.plugin.name) as it was."); continue }
                 }
-                try library.add(try await client.files(of: entry), source: PluginLibrary.Receipt.store, isUpdate: true)
+                try library.add(try await client.files(of: entry), source: PluginLibrary.Receipt.store, replacing: mine)
                 tellApp()
                 output("Updated \(entry.plugin.name) to \(entry.plugin.version).")
             }

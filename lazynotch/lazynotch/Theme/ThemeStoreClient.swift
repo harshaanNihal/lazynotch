@@ -1,6 +1,14 @@
 import Foundation
 
-/// Reads the theme store on GitHub. Only called when someone browses, adds or updates, from the app or the command.
+/// Follows a redirect only to another https address.
+private nonisolated final class SecureRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(request.url?.scheme?.lowercased() == "https" ? request : nil)
+    }
+}
+
+/// Reads the store on GitHub. Only called when someone browses, adds or updates, from the app or the command.
 @MainActor
 struct ThemeStoreClient {
     static let host = "raw.githubusercontent.com"
@@ -82,7 +90,7 @@ struct ThemeStoreClient {
             return data
         }
         NetworkReceipts.note(url)
-        let (bytes, response) = try await session.bytes(from: url)
+        let (bytes, response) = try await session.bytes(from: url, delegate: SecureRedirects())
         guard let http = response as? HTTPURLResponse, http.url?.scheme == "https" else { throw ThemeProblem("The answer didn't come over https.") }
         guard http.statusCode == 200 else { throw ThemeProblem("\(url.lastPathComponent) isn't there (\(http.statusCode)).") }
         guard http.expectedContentLength <= Int64(limit) else { throw ThemeProblem("\(url.lastPathComponent) is too large.") }

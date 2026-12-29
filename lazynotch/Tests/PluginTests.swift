@@ -217,6 +217,15 @@ final class PluginTests: XCTestCase {
         _ = try await command("update", client: client)
         XCTAssertEqual(library.installed().map(\.file.version), ["1.11.0"])
 
+        // Changed during the download: left alone.
+        let entry = try await client.plugins()[0], stale = library.installed()[0]
+        try library.set("demo", on: true)
+        let fetched = try await client.files(of: entry)
+        XCTAssertThrowsError(try library.add(fetched, source: "store", replacing: stale))
+        try library.remove("demo")
+        XCTAssertThrowsError(try library.add(fetched, source: "store", replacing: stale), "a removed plugin must not come back")
+        try library.add(fetched, source: "store")
+
         // One from a folder is never offered the store's, and doesn't get what the other kept.
         library.remember(.init(state: #"{"town":"x"}"#), for: "demo")
         try library.add(files())

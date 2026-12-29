@@ -90,7 +90,7 @@ The ceiling only goes down. When a new reference appears, route it through a typ
 
 ## Theme packs {#themes}
 
-A pack is a `ThemePack` value in a file named `ThemePack+<Name>.swift`, registered in `ThemePack.allPacks` in `Theme/ThemePacks.swift`. The gallery shows every registered pack. A pack is a preset: `ThemeOverrides` swaps its parts (window, background, font, corners, motion, glow, avatar, colours), and `ThemeMix` saves the result with its mascots. `ThemeBackdropTests` checks the text contrast of every background in every pack. See [Build a theme](/lazynotch/docs/develop/theme.html) for the recipe and `Theme/Packs/README.md` for the contract.
+A pack is a `ThemePack` value in a file named `ThemePack+<Name>.swift`, registered in `ThemePack.builtIn` in `Theme/ThemePacks.swift`. The gallery shows every registered pack. A pack is a preset: `ThemeOverrides` swaps its parts (window, background, font, corners, motion, glow, avatar, colours), and `ThemeMix` saves the result with its mascots. `ThemeBackdropTests` checks the text contrast of every background in every pack. See [Build a theme](/lazynotch/docs/develop/theme.html) for the recipe and `Theme/Packs/README.md` for the contract.
 
 ## Migration rules {#migration}
 
@@ -102,12 +102,12 @@ A pack is a `ThemePack` value in a file named `ThemePack+<Name>.swift`, register
 
 ## Where extensions and themes live {#where-they-live}
 
-Short version: everything is compiled in, and outside programs use local surfaces. This summarises the decision record of 2026-12-22, which extends the extension system introduced in 0.26.0.
+Short version: extensions are compiled in, themes and small plugins come from the store, and outside programs use local surfaces.
 
 ### The decision
 
 - Feature extensions stay in this repository and are compiled into the app. Each has an `ExtensionID` and an entry in `Extensions.all`. An extension that is off builds nothing and runs nothing.
-- Themes stay in this repository and are compiled in. Night and Daylight live in `Theme/Packs/`; every other pack lives in `Extensions/Themes/`. All are in `ThemePack.allPacks`.
+- Six themes are compiled in. Night and Daylight live in `Theme/Packs/`, the other four in `Extensions/Themes/`. All six are in `ThemePack.builtIn`.
 - Other themes and plugins live in the [store](https://github.com/harshaanNihal/lazynotch-store), a repository of its own.
 - There are no separate minimal and full builds. Setup offers two presets, **Minimal** (every extension off) and **Everything** (every extension). Users fine-tune afterwards in **Settings › Extensions**. Opt-ins that send data, such as Show lyrics, live quota and Devin Cloud, keep their own switches.
 - Outside programs extend lazyNotch over its local surfaces rather than by loading code into the app: signals from a script, the Agent tools MCP server, and Local services URLs. All three are documented under [Extensions](/lazynotch/docs/extensions/index.html).

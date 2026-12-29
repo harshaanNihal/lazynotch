@@ -55,16 +55,13 @@ struct PluginLibrary {
         return entries.filter { entry in mine.contains { $0.id == entry.id && $0.receipt.source == Receipt.store && entry.plugin.isNewer(than: $0.file) } }
     }
 
-    /// True when `entry` may do no more than was agreed to for the one here.
-    func isAgreed(_ entry: PluginIndex.Entry) -> Bool {
-        installed().first { $0.id == entry.id }?.receipt.agreed.covers(entry.plugin.needs) == true
-    }
-
-    /// Call it only after someone agreed to the plugin's needs. It is on from here, unless it was here and off.
+    /// Call it only after someone agreed to the plugin's needs. It is on from here.
+    /// An update names the one it replaces, and stops if that was changed, switched or removed during the download. Off stays off.
     @discardableResult
-    func add(_ files: [String: Data], source: String? = nil, isUpdate: Bool = false) throws -> PluginFile {
+    func add(_ files: [String: Data], source: String? = nil, replacing: Installed? = nil) throws -> PluginFile {
         let (file, _) = try PluginFile.read(files)
         let old = installed().first { $0.id == file.id }
+        if let replacing, old != replacing { throw ThemeProblem("\(file.name) changed in the meantime, so it was left as it is.") }
         let manager = FileManager.default
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)
         let staging = folder.appendingPathComponent(".adding-\(UUID().uuidString)", isDirectory: true)
@@ -72,7 +69,7 @@ struct PluginLibrary {
         defer { try? manager.removeItem(at: staging) }
         let kept = files.filter { [PluginFile.fileName, PluginFile.codeName].contains($0.key) }
         for (name, data) in kept { try data.write(to: staging.appendingPathComponent(name)) }
-        try write(Receipt(agreed: file.needs, fingerprints: kept.mapValues(ThemeCheck.sha256), isOn: !isUpdate || old?.isOn == true, source: source), in: staging)
+        try write(Receipt(agreed: file.needs, fingerprints: kept.mapValues(ThemeCheck.sha256), isOn: replacing?.isOn ?? true, source: source), in: staging)
         let place = folder.appendingPathComponent(file.id, isDirectory: true)
         if manager.fileExists(atPath: place.path) { _ = try manager.replaceItemAt(place, withItemAt: staging) } else { try manager.moveItem(at: staging, to: place) }
         // Another maker's plugin of the same name doesn't get to read what the last one kept.
