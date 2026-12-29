@@ -133,6 +133,7 @@ var unseen: UnseenFinish? { lifecycle.unseen }
     var claudeConfigDirectory: URL? { lifecycle.runtime.claudeConfigDirectory }
     var codexOrigin: CodexOrigin? { lifecycle.runtime.codexOrigin }
     /// The Herdr pane the agent runs in; kept once known, since only some events carry it.
+    var isBackground: Bool { lifecycle.runtime.isBackground }
     var herdrPaneId: String? { lifecycle.runtime.herdrPaneId }
     var t3ThreadId: String? { lifecycle.runtime.t3ThreadId }
     /// Set for a session on Devin's servers, which has no local process or folder.

@@ -199,6 +199,7 @@ enum SessionReducer {
         next.runtime.codexOrigin = record.codexOrigin
         next.runtime.herdrPaneId = record.herdrPaneId
         next.runtime.terminal = record.terminal
+        next.runtime.isBackground = record.background == true
         next.runtime.t3ThreadId = record.t3ThreadId
         next.runtime.transcriptPath = record.transcriptPath
         if capabilities.accounts {

@@ -99,7 +99,11 @@ struct AskView: View {
             }
             focusInstruction()
         }
-        .onDisappear { store.isPageVisible = false }
+        .onDisappear {
+            store.isPageVisible = false
+            dispatch.isLineVisible = false
+        }
+        .onChange(of: isAgentLine, initial: true) { dispatch.isLineVisible = isAgentLine }
         .coordinateSpace(name: Self.pageSpace)
         .overlay(alignment: .topLeading) { flightGhost }
         .onChange(of: store.focusRequest, focusInstruction)

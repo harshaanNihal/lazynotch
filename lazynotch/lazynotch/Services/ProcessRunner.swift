@@ -1,20 +1,24 @@
 import Foundation
 
 /// Runs a command and returns its termination status and stdout, or nil when it can't start or outlives `commandTimeout`.
+/// `includesErrors` adds what it wrote to stderr.
 nonisolated func runProcessWithStatus(
     executablePath: String,
     arguments: [String],
     environment: [String: String]? = nil,
+    currentDirectory: URL? = nil,
+    includesErrors: Bool = false,
     commandTimeout: TimeInterval = 3
 ) -> (status: Int32, stdout: Data)? {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: executablePath)
     process.arguments = arguments
     process.environment = environment
+    if let currentDirectory { process.currentDirectoryURL = currentDirectory }
 
     let stdoutPipe = Pipe()
     process.standardOutput = stdoutPipe
-    process.standardError = FileHandle.nullDevice
+    process.standardError = includesErrors ? stdoutPipe : FileHandle.nullDevice
 
     let exited = DispatchSemaphore(value: 0)
     process.terminationHandler = { _ in

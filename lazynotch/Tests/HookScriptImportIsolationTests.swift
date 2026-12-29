@@ -167,6 +167,23 @@ final class HookScriptImportIsolationTests: XCTestCase {
         XCTAssertEqual(envelope.provider, .claude)
     }
 
+    /// A background session carries the pane of whatever started it, and must not be mistaken for that pane.
+    func testABackgroundSessionReportsNoTerminal() async throws {
+        try skipUnlessStdlibPythonRuns()
+
+        let pane = ["HERDR_PANE_ID": "w1:p1", "TERM_PROGRAM": "iTerm.app"]
+        let inTerminal = try await deliverClaudeStop(sessionId: "in-terminal", extraEnvironment: pane)
+        XCTAssertEqual(inTerminal.herdrPaneId, "w1:p1")
+        XCTAssertNil(inTerminal.background)
+
+        let inBackground = try await deliverClaudeStop(
+            sessionId: "in-background", extraEnvironment: pane.merging(["CLAUDE_CODE_SESSION_KIND": "bg"]) { $1 }
+        )
+        XCTAssertEqual(inBackground.background, true)
+        XCTAssertNil(inBackground.herdrPaneId)
+        XCTAssertNil(inBackground.terminal)
+    }
+
     func testCursorHookOnlyRepliesWhenItCannotDeliver() async throws {
         let workspace = try makeShadowedWorkspace()
         let socketPath = uniqueSocketPath()

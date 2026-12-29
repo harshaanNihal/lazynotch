@@ -21,6 +21,7 @@ struct TerminalJumpService {
     private let activateProcess: @MainActor (pid_t) -> Bool
     private let activateApplication: @MainActor (String) -> Bool
     private let focusBackend: @MainActor (TerminalTarget) -> Void
+    private let openBackground: @MainActor (SessionData) -> Bool
 
     init(
         openURL: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
@@ -28,7 +29,8 @@ struct TerminalJumpService {
         bundleIdentifierForProcess: @escaping @MainActor (pid_t) -> String? = Self.defaultBundleIdentifier,
         activateProcess: @escaping @MainActor (pid_t) -> Bool = Self.defaultActivateProcess,
         activateApplication: @escaping @MainActor (String) -> Bool = Self.defaultActivateApplication,
-        focusBackend: @escaping @MainActor (TerminalTarget) -> Void = TerminalBackends.focus
+        focusBackend: @escaping @MainActor (TerminalTarget) -> Void = TerminalBackends.focus,
+        openBackground: @escaping @MainActor (SessionData) -> Bool = BackgroundAgents.openInTerminal
     ) {
         self.openURL = openURL
         self.processSnapshot = processSnapshot
@@ -36,11 +38,13 @@ struct TerminalJumpService {
         self.activateProcess = activateProcess
         self.activateApplication = activateApplication
         self.focusBackend = focusBackend
+        self.openBackground = openBackground
     }
 
     @discardableResult
     func jump(to session: SessionData) -> Bool {
         SessionStore.shared.markSeen(session.sessionKey)
+        if session.isBackground { return openBackground(session) }
         let jumped = jumpToHost(of: session)
         let target = TerminalBackends.target(herdrPaneId: session.herdrPaneId, terminal: session.terminal)
         if target != .appOnly {

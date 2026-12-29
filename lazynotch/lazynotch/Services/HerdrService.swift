@@ -166,11 +166,17 @@ extension HerdrService {
         return pane["pane_id"] as? String
     }
 
+    nonisolated static func startArguments(name: String, paneId: String, options: AgentStartOptions) -> [String] {
+        let flags = options.claudeArguments
+        return ["agent", "start", name, "--kind", "claude", "--pane", paneId, "--timeout", "60000"] + (flags.isEmpty ? [] : ["--"] + flags)
+    }
+
     /// Opens a Herdr tab in `directory`, starts Claude there under `account`, and hands it `task`.
     nonisolated static func dispatch(
         task: String,
         directory: URL,
         account: ClaudeAccount,
+        options: AgentStartOptions = AgentStartOptions(),
         defaults: UserDefaults = .standard,
         onStep: @Sendable (DispatchStep) -> Void = { _ in }
     ) async throws {
@@ -186,10 +192,10 @@ extension HerdrService {
         }
         onStep(.claude)
         let name = "notchdeck-\(Int(Date().timeIntervalSince1970))"
-        guard run(["agent", "start", name, "--kind", "claude", "--pane", paneId, "--timeout", "60000"], timeout: 65) != nil else {
+        guard run(startArguments(name: name, paneId: paneId, options: options), timeout: 65) != nil else {
             throw DispatchError.agentDidNotStart
         }
         onStep(.task)
-        guard run(["agent", "prompt", paneId, task], timeout: 10) != nil else { throw DispatchError.taskNotSent }
+        guard run(["agent", "prompt", paneId, options.prompt(for: task)], timeout: 10) != nil else { throw DispatchError.taskNotSent }
     }
 }

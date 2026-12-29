@@ -13,6 +13,8 @@ struct SessionRuntime: Equatable {
     var codexOrigin: CodexOrigin?
     var herdrPaneId: String?
     var terminal: [String: String]?
+    /// A Claude Code background session: no terminal of its own, opened with `claude attach`.
+    var isBackground = false
     /// The T3 Code thread the session runs in; a delegate's starts with `T3ThreadLineageReader.delegatedThreadPrefix`.
     var t3ThreadId: String?
     /// Set for a session on Devin's servers; its title and pull request come from Devin's API.
@@ -491,6 +493,12 @@ struct SessionLifecycle {
         if let thread = context.t3ThreadId, !thread.isEmpty { runtime.t3ThreadId = thread }
         if let cloud = context.devinCloud { runtime.devinCloud = cloud }
         if capabilities.accounts {
+            // Every Claude hook restates it: the same session can move between a terminal and the background.
+            runtime.isBackground = context.isBackground
+            if context.isBackground {
+                runtime.herdrPaneId = nil
+                runtime.terminal = nil
+            }
             runtime.claudeConfigDir = context.claudeConfigDir
             runtime.claudeConfigDirectory = SessionData.claudeConfigDirectory(
                 transcriptPath: context.reportedTranscriptPath,

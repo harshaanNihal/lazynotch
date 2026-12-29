@@ -98,6 +98,8 @@ struct ObservedContext {
     var claudeConfigDir: String?
     var herdrPaneId: String?
     var terminal: [String: String]?
+    /// Runs without a terminal, as Claude Code's background sessions do.
+    var isBackground = false
     var permissionMode: String?
     /// The T3 Code thread the session runs in; nil outside T3 Code.
     var t3ThreadId: String?

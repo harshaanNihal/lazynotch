@@ -16,44 +16,63 @@ nonisolated enum DispatchStep: Int, Sendable, CaseIterable {
     }
 }
 
-/// Where a dispatch opens its agent: a Herdr tab, or a tmux window when Herdr isn't running.
-nonisolated enum DispatchBackend: Sendable {
-    case herdr, tmux
+/// Where a dispatch starts its agent: a Herdr tab, a tmux window, or in the background with no terminal at all.
+nonisolated enum DispatchBackend: String, Sendable, CaseIterable {
+    case herdr, tmux, background
 
-    /// Herdr or tmux is installed, running or not: enough to offer Dispatch. Starts nothing.
-    nonisolated static var isInstalled: Bool {
-        HerdrService.executablePath != nil || TerminalBackends.resolveExecutable(named: "tmux") != nil
+    var name: String {
+        switch self {
+        case .herdr: "Herdr"
+        case .tmux: "tmux"
+        case .background: String(localized: "No terminal")
+        }
     }
 
-    /// Which backend Dispatch uses when both are installed. Herdr unless the user picked tmux.
+    /// The ones this Mac can use, running or not. Looked up once: tabs read this while they draw.
+    /// A new install shows after a relaunch, as Herdr's does.
+    nonisolated static let installed: [DispatchBackend] = allCases.filter {
+        switch $0 {
+        case .herdr: HerdrService.executablePath != nil
+        case .tmux: TerminalBackends.resolveExecutable(named: "tmux") != nil
+        case .background: BackgroundAgents.executablePath != nil
+        }
+    }
+
+    /// Enough to offer Dispatch. Starts nothing.
+    nonisolated static var isInstalled: Bool { !installed.isEmpty }
+
+    /// The user's pick; without one, Herdr, then tmux, then no terminal.
     nonisolated static let choiceKey = "dispatchBackend"
 
-    /// Looked up once: tabs read this while they draw. A new install shows after a relaunch, as Herdr's does.
-    nonisolated static let bothInstalled =
-        HerdrService.executablePath != nil && TerminalBackends.resolveExecutable(named: "tmux") != nil
-
-    /// tmux is used when Herdr isn't installed, or when both are and the user chose tmux.
-    nonisolated static func usesTmux(herdrInstalled: Bool, tmuxInstalled: Bool, choice: String?) -> Bool {
-        !herdrInstalled || (tmuxInstalled && choice == "tmux")
+    /// What Dispatch would use, before asking whether tmux has a session running.
+    nonisolated static func preferred(installed: [DispatchBackend], choice: String?) -> DispatchBackend? {
+        choice.flatMap(DispatchBackend.init(rawValue:)).flatMap { installed.contains($0) ? $0 : nil }
+            ?? [.herdr, .tmux, .background].first(where: installed.contains)
     }
 
-    @MainActor static func usesTmux(in defaults: UserDefaults = .standard) -> Bool {
-        usesTmux(herdrInstalled: HerdrService.isAvailable, tmuxInstalled: bothInstalled, choice: defaults.string(forKey: choiceKey))
+    /// tmux with no session running can't open a window, so Dispatch stays usable with the next one.
+    nonisolated static func usable(installed: [DispatchBackend], choice: String?, tmuxIsRunning: () -> Bool) -> DispatchBackend? {
+        guard preferred(installed: installed, choice: choice) == .tmux else { return preferred(installed: installed, choice: choice) }
+        return tmuxIsRunning() ? .tmux : preferred(installed: installed.filter { $0 != .tmux }, choice: nil)
     }
 
-    /// The tmux service is only built while Dispatch is on, so it never polls for a feature that is off.
+    @MainActor private static func usesTmux(in defaults: UserDefaults) -> Bool {
+        preferred(installed: installed, choice: defaults.string(forKey: choiceKey)) == .tmux
+    }
+
     @MainActor static var current: DispatchBackend? { backend() }
 
+    /// The tmux service is only built while Dispatch is on, so it never polls for a feature that is off.
     @MainActor static func backend(in defaults: UserDefaults = .standard) -> DispatchBackend? {
-        if usesTmux(in: defaults), ExtensionID.dispatch.isOn(in: defaults), TmuxService.shared.isAvailable { return .tmux }
-        // Also when tmux was chosen but has no session running: Dispatch stays usable, and `opensNote` names Herdr.
-        return HerdrService.isAvailable ? .herdr : nil
+        usable(installed: installed, choice: defaults.string(forKey: choiceKey)) {
+            ExtensionID.dispatch.isOn(in: defaults) && TmuxService.shared.isAvailable
+        }
     }
 
     /// Saves the choice and polls tmux only when it is the backend in use. tmux polling only feeds
     /// Dispatch's availability; Fleet and jump-to-terminal run their own tmux commands.
     @MainActor static func choose(_ backend: DispatchBackend, in defaults: UserDefaults = .standard) {
-        defaults.set(backend == .tmux ? "tmux" : "herdr", forKey: choiceKey)
+        defaults.set(backend.rawValue, forKey: choiceKey)
         syncPolling(in: defaults)
     }
 
@@ -69,6 +88,7 @@ nonisolated enum DispatchBackend: Sendable {
         switch self {
         case .herdr: String(localized: "Opens a Herdr tab in the folder and starts Claude with your task.")
         case .tmux: String(localized: "Opens a tmux window in the folder and starts Claude with your task.")
+        case .background: String(localized: "Starts Claude in the folder without a terminal. You can open it in one later.")
         }
     }
 
@@ -76,6 +96,7 @@ nonisolated enum DispatchBackend: Sendable {
         switch self {
         case .herdr: String(localized: "Started in a new Herdr tab. It joins the flock on its first event.")
         case .tmux: String(localized: "Started in a new tmux window. It joins the flock on its first event.")
+        case .background: String(localized: "Started without a terminal. It joins the flock on its first event.")
         }
     }
 
@@ -83,13 +104,17 @@ nonisolated enum DispatchBackend: Sendable {
         switch self {
         case .herdr: guard HerdrService.executablePath != nil else { throw DispatchError.herdrMissing }
         case .tmux: guard TmuxService.checkAvailability() else { throw TmuxDispatchError.noRunningServer }
+        case .background: guard BackgroundAgents.executablePath != nil else { throw BackgroundAgentError.claudeMissing }
         }
     }
 
-    func launch(task: String, directory: URL, account: ClaudeAccount, onStep: @escaping @Sendable (DispatchStep) -> Void) async throws {
+    func launch(
+        task: String, directory: URL, account: ClaudeAccount, options: AgentStartOptions, onStep: @escaping @Sendable (DispatchStep) -> Void
+    ) async throws {
         switch self {
-        case .herdr: try await HerdrService.dispatch(task: task, directory: directory, account: account, onStep: onStep)
-        case .tmux: try TmuxService.dispatch(task: task, directory: directory, account: account)
+        case .herdr: try await HerdrService.dispatch(task: task, directory: directory, account: account, options: options, onStep: onStep)
+        case .tmux: try TmuxService.dispatch(task: task, directory: directory, account: account, options: options)
+        case .background: try BackgroundAgents.start(task: task, directory: directory, account: account, options: options)
         }
     }
 }
@@ -103,8 +128,8 @@ nonisolated struct LaunchProgress: Equatable, Sendable {
     private(set) var failure: String?
     private(set) var isFinished = false
 
-    init(usesWorktree: Bool) {
-        steps = DispatchStep.allCases.filter { usesWorktree || $0 != .worktree }
+    init(usesWorktree: Bool, opensTab: Bool = true) {
+        steps = DispatchStep.allCases.filter { (usesWorktree || $0 != .worktree) && (opensTab || $0 != .tab) }
         current = steps.first
     }
 
@@ -148,6 +173,15 @@ final class DispatchStore {
     }
     var accountKey: String?
     var useNewWorktree = false
+    var model: AgentStartOptions.Model?
+    var effort: AgentStartOptions.Effort?
+    /// Files the agent is told to look at: pasted pictures and picked files.
+    private(set) var files: [URL] = []
+    static let maxFiles = 5
+    /// The prompt line is an agent's task and on screen, so a pasted picture belongs to it.
+    var isLineVisible = false
+    var pictures = DispatchPictures()
+    private var draft = UUID()
     private(set) var isInGitRepository = false
     private(set) var status: String?
     private(set) var statusIsError = false
@@ -235,7 +269,7 @@ final class DispatchStore {
     static func lineBlockReason(
         showDispatch: Bool, backendAvailable: Bool, accountKey: String?, excludedKeys: Set<String>, hasDirectory: Bool, isSending: Bool
     ) -> String? {
-        if !showDispatch || !backendAvailable { return String(localized: "Sending a line to an agent needs Dispatch on, with Herdr or tmux running.") }
+        if !showDispatch || !backendAvailable { return String(localized: "Sending a line to an agent needs Dispatch on, and Claude Code installed.") }
         if let accountKey, excludedKeys.contains(accountKey) { return noProfileNote }
         if accountKey == nil { return noProfileNote }
         if !hasDirectory { return String(localized: "Start an agent from Dispatch once to choose a folder.") }
@@ -253,24 +287,51 @@ final class DispatchStore {
             accountKey: accountKey, excludedKeys: ClaudeAccountStore.excludedKeys(),
             hasDirectory: directory != nil, isSending: isSending
         ) { return reason }
-        launch(line, clearsDraft: false)
+        launch(line, files: [], clearsDraft: false)
         return nil
     }
 
     func send() {
         guard canSend else { return }
-        launch(trimmedTask, clearsDraft: true)
+        launch(trimmedTask, files: files, clearsDraft: true)
     }
 
-    private func launch(_ text: String, clearsDraft: Bool) {
+    // MARK: Pictures and files
+
+    func attach(_ urls: [URL]) {
+        for url in urls where files.count < Self.maxFiles && !files.contains(url) { files.append(url) }
+    }
+
+    func detach(_ url: URL) {
+        files.removeAll { $0 == url }
+        pictures.remove(url)
+    }
+
+    /// Takes copied files, or a copied picture. Copied text is left for the text field.
+    func pasteAttachments(from pasteboard: NSPasteboard = .general) -> Bool {
+        guard isLineVisible, files.count < Self.maxFiles else { return false }
+        let copied = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        if !copied.isEmpty {
+            attach(copied.filter { !$0.hasDirectoryPath })
+            return true
+        }
+        guard pasteboard.string(forType: .string) == nil, let image = NSImage(pasteboard: pasteboard),
+              let png = image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]),
+              let file = try? pictures.save(png, draft: draft) else { return false }
+        attach([file])
+        return true
+    }
+
+    private func launch(_ text: String, files: [URL], clearsDraft: Bool) {
         guard !isSending, let directory, let account = accounts.first(where: { $0.key == accountKey }) else { return }
         let shouldCreateWorktree = useNewWorktree && isInGitRepository
-        let backend = DispatchBackend.current ?? .tmux
+        let backend = DispatchBackend.current ?? .background
         isSending = true
         status = nil
         statusIsError = false
         hatch = nil
-        progress = LaunchProgress(usesWorktree: shouldCreateWorktree)
+        progress = LaunchProgress(usesWorktree: shouldCreateWorktree, opensTab: backend != .background)
+        let options = AgentStartOptions(model: model, effort: effort, files: files)
         let startedAt = Date()
         Task {
             // Set once the worktree exists, so a launch that fails after it can name the folder left behind.
@@ -287,9 +348,9 @@ final class DispatchStore {
                     return directory
                 }.value
                 if shouldCreateWorktree { createdWorktree = targetDirectory }
-                progress?.advance(to: .tab)
+                progress?.advance(to: backend == .background ? .claude : .tab)
                 try await Task.detached { [weak self] in
-                    try await backend.launch(task: text, directory: targetDirectory, account: account) { step in
+                    try await backend.launch(task: text, directory: targetDirectory, account: account, options: options) { step in
                         Task { @MainActor in self?.progress?.advance(to: step) }
                     }
                 }.value
@@ -297,7 +358,12 @@ final class DispatchStore {
                 progress?.finish()
                 hatch = (targetDirectory.path, startedAt)
                 // Keep anything typed while the dispatch was running.
-                if clearsDraft, trimmedTask == text { task = "" }
+                if clearsDraft {
+                    if trimmedTask == text { task = "" }
+                    // The agent still has to read them, so the pictures stay until their week is up.
+                    self.files.removeAll(where: files.contains)
+                    draft = UUID()
+                }
                 finish(backend.startedNote, isError: false)
             } catch {
                 let message = Self.failureMessage(error.localizedDescription, leftWorktree: createdWorktree)

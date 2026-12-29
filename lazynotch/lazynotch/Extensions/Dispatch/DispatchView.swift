@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// What the prompt line's agent mode adds under it: folder and profile chips, Start, the worktree option and progress.
-/// Opens a Herdr tab (or a tmux window) in the folder, starts Claude under the profile and hands it the task.
+/// Starts Claude in the folder, under the profile, in a Herdr tab, a tmux window or no terminal, and hands it the task.
 struct DispatchControls: View {
     /// On cards the page splits: the status and Start under the task, the choices on the side.
     enum Part { case all, action, choices }
@@ -38,6 +39,13 @@ struct DispatchControls: View {
                 .help(store.canSend ? String(localized: "Return starts it") : store.startDisabledReason)
             }
 
+            HStack(spacing: 6 * panelScale) {
+                ModelChip(store: store)
+                BackendChip()
+                Spacer(minLength: 0)
+            }
+            AttachmentRow(store: store)
+
             Toggle(String(localized: "Use a new git worktree"), isOn: $store.useNewWorktree)
                 .toggleStyle(RingCheckboxStyle())
                 .panelFont(size: 12)
@@ -58,6 +66,13 @@ struct DispatchControls: View {
     }
 
     private var cardAction: some View {
+        VStack(alignment: .leading, spacing: 8 * panelScale) {
+            AttachmentRow(store: store)
+            startRow
+        }
+    }
+
+    private var startRow: some View {
         // Beside Start where the line fits, else above it.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10 * panelScale) {
@@ -95,6 +110,8 @@ struct DispatchControls: View {
             if !store.accounts.isEmpty {
                 ProfileChip(store: store)
             }
+            ModelChip(store: store)
+            BackendChip()
             worktreeRow
             if let note = worktreeNote {
                 Text(note)
@@ -174,7 +191,7 @@ struct DispatchControls: View {
     }
 
     private var opensNote: some View {
-        Text((DispatchBackend.current ?? .tmux).opensNote)
+        Text((DispatchBackend.current ?? .background).opensNote)
             .panelFont(size: 10)
             .foregroundColor(TerminalColors.dimmedText)
     }
@@ -219,6 +236,138 @@ private struct ProfileChip: View {
             .padding(6 * panelScale)
             .frame(minWidth: 160 * panelScale)
         }
+    }
+}
+
+/// The model and how hard it thinks, in one list: both are Claude's own default until picked.
+private struct ModelChip: View {
+    let store: DispatchStore
+    @State private var isOpen = false
+    @State private var isHovered = false
+    @Environment(\.panelScale) private var panelScale
+
+    private var value: String {
+        let parts = [store.model?.name, store.effort?.name].compactMap { $0 }
+        return parts.isEmpty ? String(localized: "Default") : parts.joined(separator: " · ")
+    }
+
+    var body: some View {
+        Button { isOpen.toggle() } label: {
+            DispatchChipLabel(caption: String(localized: "Model"), icon: "cpu", value: value, isHovered: isHovered, maxValueWidth: 130 * panelScale)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(Text(verbatim: "\(String(localized: "Model")), \(value)"))
+        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+            HStack(alignment: .top, spacing: 6 * panelScale) {
+                column(String(localized: "Model"), AgentStartOptions.Model.allCases, selected: store.model, name: \.name) { store.model = $0 }
+                column(String(localized: "Effort"), AgentStartOptions.Effort.allCases, selected: store.effort, name: \.name) { store.effort = $0 }
+            }
+            .padding(6 * panelScale)
+        }
+    }
+
+    private func column<Option: Hashable>(
+        _ title: String, _ options: [Option], selected: Option?, name: KeyPath<Option, String>, pick: @escaping (Option?) -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
+            Text(title)
+                .panelFont(size: 11, weight: .semibold)
+                .foregroundColor(TerminalColors.secondaryText)
+                .padding(.horizontal, 6 * panelScale)
+                .padding(.vertical, 4 * panelScale)
+                .accessibilityAddTraits(.isHeader)
+            FolderRow(path: String(localized: "Default"), isPath: false, mood: nil, isSelected: selected == nil) { pick(nil) }
+            ForEach(options, id: \.self) { option in
+                FolderRow(path: option[keyPath: name], isPath: false, mood: nil, isSelected: selected == option) { pick(option) }
+            }
+        }
+        .frame(minWidth: 120 * panelScale)
+    }
+}
+
+/// Where the agent starts; hidden while this Mac has only one way.
+private struct BackendChip: View {
+    /// Read so that a new pick redraws the chip.
+    @AppStorage(DispatchBackend.choiceKey) private var choice = ""
+    @State private var isOpen = false
+    @State private var isHovered = false
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        if DispatchBackend.installed.count > 1 {
+            let current = DispatchBackend.current ?? .background
+            Button { isOpen.toggle() } label: {
+                DispatchChipLabel(caption: String(localized: "Starts in"), icon: "terminal", value: current.name, isHovered: isHovered, maxValueWidth: 110 * panelScale)
+            }
+            .id(choice)
+            .buttonStyle(PressableButtonStyle())
+            .onHover { isHovered = $0 }
+            .accessibilityLabel(Text(verbatim: "\(String(localized: "Starts in")), \(current.name)"))
+            .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 2 * panelScale) {
+                    ForEach(DispatchBackend.installed, id: \.self) { backend in
+                        FolderRow(path: backend.name, isPath: false, mood: nil, isSelected: backend == current) {
+                            isOpen = false
+                            DispatchBackend.choose(backend)
+                        }
+                    }
+                }
+                .padding(6 * panelScale)
+                .frame(minWidth: 160 * panelScale)
+            }
+        }
+    }
+}
+
+/// The attached pictures and files, each with a way to take it off again, and the button that adds more.
+private struct AttachmentRow: View {
+    let store: DispatchStore
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
+            ForEach(store.files, id: \.self) { file in
+                HStack(spacing: 6 * panelScale) {
+                    Image(systemName: UTType(filenameExtension: file.pathExtension)?.conforms(to: .image) == true ? "photo" : "doc")
+                        .panelIcon(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .frame(width: 14 * panelScale)
+                    Text(file.lastPathComponent)
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.primaryText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(SetupState.abbreviatingHome(file))
+                    Button { store.detach(file) } label: {
+                        Image(systemName: "xmark")
+                            .panelIcon(size: 8, weight: .bold)
+                            .foregroundColor(TerminalColors.secondaryText)
+                            .frame(width: 24 * panelScale, height: 24 * panelScale)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                    .accessibilityLabel(String(localized: "Take \(file.lastPathComponent) off"))
+                }
+                .frame(height: 24 * panelScale)
+            }
+            if store.files.count < DispatchStore.maxFiles {
+                PanelTextAction(title: "Attach files…", role: .quiet, action: chooseFiles)
+                    .fixedSize()
+                    .help(String(localized: "Up to five. You can also paste a picture into the task."))
+            }
+        }
+    }
+
+    private func chooseFiles() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = true
+        // The notch panel floats above modal panels, so raise this one over it.
+        panel.level = .mainMenu + 4
+        NSApp.activate()
+        if panel.runModal() == .OK { store.attach(panel.urls) }
     }
 }
 
@@ -394,6 +543,8 @@ private struct FolderRow: View {
     var isPath = true
     /// The live agent's mood; nil for a folder with no agent in it.
     let mood: PetMood?
+    /// Ticked in a list where one row is the current pick.
+    var isSelected = false
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.panelScale) private var panelScale
@@ -406,6 +557,11 @@ private struct FolderRow: View {
                     GlowPet(mood: mood, size: 12 * panelScale)
                         .environment(\.isAnimationPaused, true)
                         .accessibilityHidden(true)
+                } else if isSelected {
+                    Image(systemName: "checkmark")
+                        .panelIcon(size: 9, weight: .bold)
+                        .foregroundColor(TerminalColors.primaryText)
+                        .frame(width: 12 * panelScale, height: 12 * panelScale)
                 } else {
                     Color.clear.frame(width: 12 * panelScale, height: 12 * panelScale)
                 }
@@ -424,6 +580,7 @@ private struct FolderRow: View {
         .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityLabel(Text(verbatim: mood.map { "\(path), \($0.label)" } ?? path))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

@@ -106,6 +106,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
     let claudeConfigDir: String?
     let herdrPaneId: String?
     let terminal: [String: String]?
+    /// A Claude Code background session, which runs without a terminal.
+    let background: Bool?
     let codexProcessId: Int?
     let codexOrigin: CodexOrigin?
     let devinProcessId: Int?
@@ -137,6 +139,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         case claudeConfigDir = "claude_config_dir"
         case herdrPaneId = "herdr_pane_id"
         case terminal
+        case background
         case codexProcessId = "codex_process_id"
         case codexOrigin = "codex_origin"
         case devinProcessId = "devin_process_id"
@@ -167,6 +170,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         claudeConfigDir: String? = nil,
         herdrPaneId: String? = nil,
         terminal: [String: String]? = nil,
+        background: Bool? = nil,
         codexProcessId: Int? = nil,
         codexOrigin: CodexOrigin? = nil,
         devinProcessId: Int? = nil,
@@ -195,6 +199,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         self.claudeConfigDir = claudeConfigDir
         self.herdrPaneId = herdrPaneId
         self.terminal = terminal
+        self.background = background
         self.codexProcessId = codexProcessId
         self.codexOrigin = codexOrigin
         self.devinProcessId = devinProcessId
@@ -227,6 +232,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         claudeConfigDir = (try? container.decodeIfPresent(String.self, forKey: .claudeConfigDir)) ?? nil
         herdrPaneId = (try? container.decodeIfPresent(String.self, forKey: .herdrPaneId)) ?? nil
         terminal = (try? container.decodeIfPresent([String: String].self, forKey: .terminal)) ?? nil
+        background = (try? container.decodeIfPresent(Bool.self, forKey: .background)) ?? nil
         codexProcessId = (try? container.decodeIfPresent(Int.self, forKey: .codexProcessId)) ?? nil
         codexOrigin = (try? container.decodeIfPresent(CodexOrigin.self, forKey: .codexOrigin)) ?? nil
         devinProcessId = (try? container.decodeIfPresent(Int.self, forKey: .devinProcessId)) ?? nil

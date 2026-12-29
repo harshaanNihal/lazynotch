@@ -180,17 +180,9 @@ final class ExtensionsTests: XCTestCase {
         let before = TmuxService.isCreated
         defaults.set(false, forKey: ExtensionID.dispatch.key)
         let backend = DispatchBackend.backend(in: defaults)
-        // Herdr may be installed here; either way the tmux service must not be built for an off Dispatch.
-        if !HerdrService.isAvailable { XCTAssertNil(backend) }
+        // Whatever is installed here, the tmux service must not be built for an off Dispatch.
+        XCTAssertNotEqual(backend, .tmux)
         XCTAssertEqual(TmuxService.isCreated, before)
-    }
-
-    func testTmuxIsUsedOnlyWhenHerdrIsMissingOrTmuxWasChosen() {
-        XCTAssertFalse(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: true, choice: nil))
-        XCTAssertFalse(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: true, choice: "herdr"))
-        XCTAssertTrue(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: true, choice: "tmux"))
-        XCTAssertFalse(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: false, choice: "tmux"), "a stale choice falls back to Herdr")
-        XCTAssertTrue(DispatchBackend.usesTmux(herdrInstalled: false, tmuxInstalled: true, choice: nil))
     }
 
     func testAgentToolsSettingsStayReachableWhenOff() {

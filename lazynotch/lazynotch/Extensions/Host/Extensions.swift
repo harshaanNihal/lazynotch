@@ -77,12 +77,15 @@ enum Extensions {
         ),
         FeatureExtension(
             id: .dispatch, name: String(localized: "Dispatch"),
-            summary: String(localized: "Start an agent in Herdr or tmux from the panel."),
+            summary: String(localized: "Start an agent from the panel, with or without a terminal."),
             symbol: "paperplane", page: .ask,
             isAvailable: { DispatchBackend.isInstalled },
-            requirement: String(localized: "Needs Herdr or tmux"),
+            requirement: String(localized: "Needs Claude Code"),
             settings: .extension(.dispatch),
-            activate: { DispatchBackend.syncPolling() },
+            activate: {
+                DispatchBackend.syncPolling()
+                Task.detached(priority: .background) { DispatchPictures().removeOld() }
+            },
             deactivate: { TmuxService.stopIfCreated() }
         ),
         FeatureExtension(
@@ -147,6 +150,8 @@ enum Extensions {
     /// `lazynotch notify` and `lazynotch ask`, and the questions they leave on Fleet.
     static let scriptHelp = ScriptCommand.help
     nonisolated static func runScript(_ command: String, _ words: [String]) -> Int32 { ScriptCommand.run(command, words) }
+    /// ⌘V on an agent's task: takes a copied picture or file, and leaves copied text to the field.
+    static func pasteIntoTask() -> Bool { ExtensionID.dispatch.isOn() && DispatchStore.shared.pasteAttachments() }
     static func costNotes(_ report: DailyCostReport, lastScan: Date?) -> some View { CostNotes(report: report, lastScan: lastScan) }
     @ViewBuilder static var scriptQuestions: some View {
         let questions = ScriptQuestionStore.shared.questions

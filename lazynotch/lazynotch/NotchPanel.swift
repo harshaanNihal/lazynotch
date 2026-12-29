@@ -209,6 +209,12 @@ final class NotchPanel: NSPanel {
             return true
         }
 
+        if isKeyWindow, !CallQuiet.shared.isHidden, event.type == .keyDown,
+           event.modifierFlags.intersection([.command, .control, .option, .shift]) == [.command],
+           event.keyCode == UInt16(kVK_ANSI_V), Extensions.pasteIntoTask() {
+            return true
+        }
+
         // Same condition as the pill: two or more read-only requests are waiting.
         if event.type == .keyDown,
            Self.isApproveAllShortcut(keyCode: event.keyCode, modifiers: event.modifierFlags, isRepeat: event.isARepeat),

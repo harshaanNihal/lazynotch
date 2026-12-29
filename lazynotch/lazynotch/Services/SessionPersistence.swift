@@ -19,6 +19,7 @@ nonisolated struct PersistedSession: Codable, Equatable, Sendable {
     var hostBundleId: String?
     var herdrPaneId: String?
     var terminal: [String: String]?
+    var background: Bool?
     var t3ThreadId: String?
     var claudeConfigDir: String?
     var permissionMode: String?
@@ -53,6 +54,7 @@ extension PersistedSession {
             hostBundleId: session.hostBundleIdentifier,
             herdrPaneId: runtime.herdrPaneId,
             terminal: runtime.terminal,
+            background: runtime.isBackground ? true : nil,
             t3ThreadId: runtime.t3ThreadId,
             claudeConfigDir: runtime.claudeConfigDir,
             permissionMode: session.permissionMode,

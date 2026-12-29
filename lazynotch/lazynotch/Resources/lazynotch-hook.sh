@@ -45,9 +45,14 @@ claude_config_dir = os.environ.get('CLAUDE_CONFIG_DIR')
 if claude_config_dir:
     output['claude_config_dir'] = claude_config_dir
 
+# A background session has no terminal of its own: the pane and terminal it carries belong to whatever started it.
+is_background = os.environ.get('CLAUDE_CODE_SESSION_KIND') == 'bg'
+if is_background:
+    output['background'] = True
+
 # The Herdr pane this agent runs in, so a click in the notch can focus that exact pane.
 herdr_pane_id = os.environ.get('HERDR_PANE_ID')
-if herdr_pane_id:
+if herdr_pane_id and not is_background:
     output['herdr_pane_id'] = herdr_pane_id
 
 terminal = {
@@ -78,7 +83,7 @@ if terminal.get('TERM_PROGRAM') == 'Apple_Terminal':
             terminal['NOTCHDECK_TTY'] = '/dev/' + tty_name
     except Exception:
         pass
-if terminal:
+if terminal and not is_background:
     output['terminal'] = terminal
 
 # Only these events read the process table; every other event skips ps and the subprocess import.

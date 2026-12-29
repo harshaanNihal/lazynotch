@@ -6809,6 +6809,40 @@
         }
       }
     },
+    "Agents start without a terminal. Install Herdr or tmux to start them there.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントはターミナルなしで起動します。Herdrかtmuxをインストールすると、そこで起動できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트는 터미널 없이 시작합니다. Herdr나 tmux를 설치하면 그곳에서 시작할 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tác tử khởi động không cần terminal. Cài Herdr hoặc tmux để khởi động ở đó."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理在不用终端的情况下启动。安装 Herdr 或 tmux 即可在其中启动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理在不用終端機的情況下啟動。安裝 Herdr 或 tmux 即可在其中啟動。"
+          }
+        }
+      }
+    },
     "Agents that need you: %lld": {
       "localizations": {
         "ja": {
@@ -9418,6 +9452,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "休眠中"
+          }
+        }
+      }
+    },
+    "Attach files…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを添付…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 첨부…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đính kèm tệp…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附加文件…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附加檔案…"
           }
         }
       }
@@ -12413,6 +12481,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude 未在新分頁中啟動。"
+          }
+        }
+      }
+    },
+    "Claude didn't start.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claudeが起動しませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude가 시작되지 않았습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude không khởi động được."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 未能启动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 未能啟動。"
+          }
+        }
+      }
+    },
+    "Claude didn't start: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claudeが起動しませんでした: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude가 시작되지 않았습니다: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude không khởi động được: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 未能启动：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 未能啟動：%@"
+          }
+        }
+      }
+    },
+    "Claude doesn't trust %@ yet. Run claude there once, accept its question, then start again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claudeはまだ%@を信頼していません。そこで一度claudeを実行して確認に同意し、もう一度開始してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude가 아직 %@을(를) 신뢰하지 않습니다. 그 폴더에서 claude를 한 번 실행해 질문에 동의한 뒤 다시 시작하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude chưa tin cậy %@. Hãy chạy claude ở đó một lần, đồng ý với câu hỏi rồi bắt đầu lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 尚未信任 %@。请在那里运行一次 claude 并同意提示，然后重新开始。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 尚未信任 %@。請在那裡執行一次 claude 並同意提示，然後重新開始。"
           }
         }
       }
@@ -18588,40 +18758,6 @@
         }
       }
     },
-    "Dispatch uses the one tool that is installed.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dispatch はインストールされている方のツールを使います。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dispatch는 설치된 도구 하나를 사용합니다."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dispatch dùng công cụ duy nhất đã được cài đặt."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dispatch 使用已安装的那一个工具。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dispatch 使用已安裝的那一個工具。"
-          }
-        }
-      }
-    },
     "Dispatch · start agents": {
       "localizations": {
         "ja": {
@@ -19616,6 +19752,40 @@
         }
       }
     },
+    "Effort": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "思考の深さ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사고 강도"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức suy nghĩ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "思考强度"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "思考強度"
+          }
+        }
+      }
+    },
     "Emerald": {
       "localizations": {
         "en": {
@@ -20369,6 +20539,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "額外用量"
+          }
+        }
+      }
+    },
+    "Extra high": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "さらに高"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매우 높음"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rất cao"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "极高"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "極高"
           }
         }
       }
@@ -23467,6 +23671,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "隱藏它能做什麼"
+          }
+        }
+      }
+    },
+    "High": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "높음"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cao"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
           }
         }
       }
@@ -27155,6 +27393,40 @@
         }
       }
     },
+    "Low": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "낮음"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thấp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低"
+          }
+        }
+      }
+    },
     "Low contrast: text should reach 4.5:1 on the background.": {
       "localizations": {
         "ja": {
@@ -27596,6 +27868,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "跟隨系統外觀"
+          }
+        }
+      }
+    },
+    "Max": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최대"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tối đa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大"
           }
         }
       }
@@ -29442,36 +29748,36 @@
         }
       }
     },
-    "Needs Herdr or tmux": {
+    "Needs Claude Code": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herdr または tmux が必要です"
+            "value": "Claude Codeが必要です"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herdr 또는 tmux가 필요합니다"
+            "value": "Claude Code가 필요합니다"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cần Herdr hoặc tmux"
+            "value": "Cần Claude Code"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要 Herdr 或 tmux"
+            "value": "需要 Claude Code"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要 Herdr 或 tmux"
+            "value": "需要 Claude Code"
           }
         }
       }
@@ -31366,6 +31672,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未偵測到支援的代理 CLI。你可以稍後在設定中連接。"
+          }
+        }
+      }
+    },
+    "No terminal": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルなし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널 없이"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用终端"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用終端機"
           }
         }
       }
@@ -42717,36 +43057,36 @@
         }
       }
     },
-    "Sending a line to an agent needs Dispatch on, with Herdr or tmux running.": {
+    "Sending a line to an agent needs Dispatch on, and Claude Code installed.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dispatch をオンにし、Herdr または tmux を実行すると、行をエージェントに送れます。"
+            "value": "行をエージェントに送るには、Dispatchをオンにし、Claude Codeをインストールしてください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "행을 에이전트에 보내려면 Dispatch를 켜고 Herdr 또는 tmux를 실행해야 합니다."
+            "value": "줄을 에이전트에게 보내려면 Dispatch를 켜고 Claude Code를 설치해야 합니다."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gửi một dòng cho tác tử cần bật Dispatch và chạy Herdr hoặc tmux."
+            "value": "Để gửi một dòng cho tác tử, cần bật Dispatch và cài Claude Code."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "向代理发送一行需要开启 Dispatch，并运行 Herdr 或 tmux。"
+            "value": "要把一行发送给代理，需要打开 Dispatch 并安装 Claude Code。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "向代理傳送一行需要開啟 Dispatch，並執行 Herdr 或 tmux。"
+            "value": "要把一行傳送給代理，需要開啟 Dispatch 並安裝 Claude Code。"
           }
         }
       }
@@ -46214,36 +46554,36 @@
         }
       }
     },
-    "Start an agent in Herdr or tmux from the panel.": {
+    "Start an agent from the panel, with or without a terminal.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "パネルから Herdr または tmux でエージェントを開始します。"
+            "value": "パネルからエージェントを起動します。ターミナルはあってもなくても使えます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "패널에서 Herdr 또는 tmux로 에이전트를 시작합니다."
+            "value": "패널에서 에이전트를 시작합니다. 터미널이 있어도 없어도 됩니다."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khởi chạy tác tử trong Herdr hoặc tmux ngay từ bảng."
+            "value": "Khởi động tác tử từ bảng, có hoặc không có terminal."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从面板在 Herdr 或 tmux 中启动智能体。"
+            "value": "从面板启动代理，用不用终端都可以。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "從面板在 Herdr 或 tmux 中啟動代理。"
+            "value": "從面板啟動代理，用不用終端機都可以。"
           }
         }
       }
@@ -46493,6 +46833,40 @@
         }
       }
     },
+    "Started without a terminal. It joins the flock on its first event.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルなしで起動しました。最初のイベントで群れに加わります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널 없이 시작했습니다. 첫 이벤트가 오면 무리에 합류합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khởi động không cần terminal. Nó sẽ vào đàn ở sự kiện đầu tiên."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在不用终端的情况下启动。首个事件后即加入群体。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在不用終端機的情況下啟動。首個事件後即加入群體。"
+          }
+        }
+      }
+    },
     "Starting…": {
       "localizations": {
         "ja": {
@@ -46523,6 +46897,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在啟動…"
+          }
+        }
+      }
+    },
+    "Starts Claude in the folder without a terminal. You can open it in one later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルなしでフォルダ内にClaudeを起動します。あとからターミナルで開けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널 없이 폴더에서 Claude를 시작합니다. 나중에 터미널에서 열 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi động Claude trong thư mục mà không cần terminal. Bạn có thể mở nó trong terminal sau."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在文件夹中启动 Claude，不用终端。之后可以在终端中打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在檔案夾中啟動 Claude，不用終端機。之後可以在終端機中打開。"
+          }
+        }
+      }
+    },
+    "Starts in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動先"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 위치"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi động trong"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动位置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動位置"
           }
         }
       }
@@ -47517,6 +47959,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "分頁"
+          }
+        }
+      }
+    },
+    "Take %@ off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を外す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 빼기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去掉 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拿掉 %@"
           }
         }
       }
@@ -51632,6 +52108,40 @@
         }
       }
     },
+    "Up to five. You can also paste a picture into the task.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5つまで。画像はタスクに貼り付けることもできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최대 5개. 작업에 그림을 붙여넣을 수도 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tối đa năm tệp. Bạn cũng có thể dán ảnh vào tác vụ."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多五个。也可以把图片粘贴到任务中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多五個。也可以把圖片貼到任務中。"
+          }
+        }
+      }
+    },
     "Upcoming events: %lld. Open tasks due today or overdue: %lld.": {
       "localizations": {
         "ja": {
@@ -52283,40 +52793,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在瀏海中使用"
-          }
-        }
-      }
-    },
-    "Uses Herdr while tmux has no session running.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tmux のセッションがない間は Herdr を使います。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "실행 중인 tmux 세션이 없으면 Herdr를 사용합니다."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dùng Herdr khi tmux không có phiên nào đang chạy."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tmux 没有运行中的会话时使用 Herdr。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tmux 沒有執行中的工作階段時使用 Herdr。"
           }
         }
       }
@@ -53407,6 +53883,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "視窗"
+          }
+        }
+      }
+    },
+    "With tmux and no session running, it uses the next one.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmuxを選んでいてもセッションが動いていないときは、次の方法を使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmux를 골랐지만 실행 중인 세션이 없으면 다음 방법을 사용합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi chọn tmux mà không có phiên nào đang chạy, nó dùng cách kế tiếp."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 tmux 但没有运行中的会话时，会使用下一种方式。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇 tmux 但沒有執行中的工作階段時，會使用下一種方式。"
           }
         }
       }

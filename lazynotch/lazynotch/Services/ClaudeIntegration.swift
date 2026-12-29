@@ -70,6 +70,7 @@ struct ClaudeIntegration: ProviderIntegration {
                 claudeConfigDir: envelope.claudeConfigDir,
                 herdrPaneId: envelope.herdrPaneId,
                 terminal: envelope.terminal,
+                isBackground: envelope.background == true,
                 permissionMode: envelope.permissionMode,
                 t3ThreadId: envelope.t3ThreadId
             ),

@@ -238,13 +238,16 @@ nonisolated enum TerminalBackends {
         configDir: String?,
         label: String,
         claudePath: String,
+        options: [String] = [],
         task: String
     ) -> [String] {
         var args = ["new-window", "-d", "-c", directory.path]
         if let configDir {
             args += ["-e", "CLAUDE_CONFIG_DIR=\(configDir)"]
         }
-        args += ["-n", tmuxSafeArgument(label), claudePath, task]
+        args += ["-n", tmuxSafeArgument(label), claudePath]
+        if !options.isEmpty { args += options.map(tmuxSafeArgument) + ["--"] }
+        args.append(task)
         return args
     }
 
@@ -643,6 +646,7 @@ final class TmuxService {
         task: String,
         directory: URL,
         account: ClaudeAccount,
+        options: AgentStartOptions = AgentStartOptions(),
         excludedKeys: Set<String>,
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
         tmuxPath: String?,
@@ -672,18 +676,21 @@ final class TmuxService {
 
         let configDir = HerdrService.configDirEnvironment(for: account.directory, home: home)
         let label = TerminalBackends.tmuxWindowLabel(for: trimmedTask)
-        let safeTask = TerminalBackends.tmuxDispatchTask(trimmedTask)
+        let safeTask = TerminalBackends.tmuxDispatchTask(options.prompt(for: trimmedTask))
         let args = TerminalBackends.tmuxDispatchArguments(
             directory: directory,
             configDir: configDir,
             label: label,
             claudePath: claudePath,
+            options: options.claudeArguments,
             task: safeTask
         )
         return .success(TmuxDispatchPlan(executablePath: tmuxPath, arguments: args))
     }
 
-    nonisolated static func dispatch(task: String, directory: URL, account: ClaudeAccount) throws {
+    nonisolated static func dispatch(
+        task: String, directory: URL, account: ClaudeAccount, options: AgentStartOptions = AgentStartOptions()
+    ) throws {
         let excludedKeys = ClaudeAccountStore.excludedKeys()
         guard !excludedKeys.contains(account.key) else {
             throw TmuxDispatchError.excludedAccount
@@ -715,6 +722,7 @@ final class TmuxService {
             task: task,
             directory: directory,
             account: account,
+            options: options,
             excludedKeys: excludedKeys,
             tmuxPath: tmuxPath,
             tmuxVersionOutput: versionOutput,

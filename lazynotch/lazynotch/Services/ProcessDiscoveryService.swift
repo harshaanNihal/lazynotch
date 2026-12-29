@@ -182,6 +182,12 @@ final class ProcessDiscoveryService {
 
     // MARK: - Pure Helpers (nonisolated)
 
+    /// Claude Code keeps warm processes for background sessions (`claude bg-spare`). An idle one is not an agent, and
+    /// one that runs a session reports itself through hooks. Its title can arrive as one argument or two.
+    nonisolated static func isClaudeBackgroundHelper(args: [String]) -> Bool {
+        args.prefix(2).joined(separator: " ").contains("claude bg-")
+    }
+
     nonisolated static func isAgentExecutable(_ comm: String, args: [String]) -> String? {
         let base = (comm as NSString).lastPathComponent
         if knownAgentNames.contains(base) {
@@ -432,7 +438,8 @@ final class ProcessDiscoveryService {
                 procArgs = ([], .unset)
             }
 
-            guard let agentName = isAgentExecutable(entry.comm, args: procArgs.args) else {
+            guard !isClaudeBackgroundHelper(args: procArgs.args),
+                  let agentName = isAgentExecutable(entry.comm, args: procArgs.args) else {
                 continue
             }
 
