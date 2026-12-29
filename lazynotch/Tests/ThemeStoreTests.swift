@@ -121,6 +121,18 @@ final class ThemeStoreTests: XCTestCase {
         XCTAssertNil(ThemeCheck.limit(for: ".receipt.json"))
     }
 
+    func testTheStoresListRefusesUnusedFilesAndChangesWithoutANewVersion() async throws {
+        try makeStore([theme()])
+        let store = root.appendingPathComponent("store"), dir = store.appendingPathComponent("themes/my-own")
+        try await command("index", store.path)
+        try theme { $0.colours["alive"] = "#8fd18f" }.encoded.write(to: dir.appendingPathComponent("theme.json"))
+        await assertRefused("index", store.path, saying: "version above 1.0.0")
+        try theme(version: "1.0.1") { $0.colours["alive"] = "#8fd18f" }.encoded.write(to: dir.appendingPathComponent("theme.json"))
+        try await command("index", store.path)
+        try Data("hi".utf8).write(to: dir.appendingPathComponent("run.sh"))
+        await assertRefused("index", store.path, saying: "run.sh")
+    }
+
     func testFontsFromOutsideTheStoreAreLeftOut() throws {
         let file = theme { $0.fonts = ["Face.ttf"] }
         let files = [ThemeFile.fileName: file.encoded, "Face.ttf": Data([1, 2, 3])]

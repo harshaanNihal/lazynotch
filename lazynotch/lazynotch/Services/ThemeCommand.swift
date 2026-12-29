@@ -115,9 +115,19 @@ enum ThemeCommand {
             // For the store's own repository: checks every theme in `themes/` and writes the list.
             let root = URL(fileURLWithPath: try one("folder"), isDirectory: true)
             let index = try index(of: root.appendingPathComponent("themes", isDirectory: true))
+            let list = root.appendingPathComponent("index.json")
+            if let old = (try? Data(contentsOf: list)).flatMap({ try? JSONDecoder().decode(StoreIndex.self, from: $0) }) {
+                for entry in index.themes {
+                    guard let before = old.themes.first(where: { $0.id == entry.id }), before.files != entry.files else { continue }
+                    // Without a new number nobody who has the theme would be offered the change.
+                    guard entry.theme.version.compare(before.theme.version, options: .numeric) == .orderedDescending else {
+                        throw ThemeProblem("\(entry.id) changed: give it a version above \(before.theme.version).")
+                    }
+                }
+            }
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-            try (encoder.encode(index) + Data("\n".utf8)).write(to: root.appendingPathComponent("index.json"))
+            try (encoder.encode(index) + Data("\n".utf8)).write(to: list)
             output("\(index.themes.count) themes.")
         case "help", "--help", "-h":
             output(help)
@@ -130,7 +140,11 @@ enum ThemeCommand {
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { !$0.hasPrefix(".") }.sorted()
         var claimed: [String: String] = [:]
         let entries = try names.map { name in
-            let files = try ThemeLibrary.files(in: folder.appendingPathComponent(name, isDirectory: true))
+            let dir = folder.appendingPathComponent(name, isDirectory: true)
+            let files = try ThemeLibrary.files(in: dir)
+            for extra in try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted() where files[extra] == nil && extra != "README.md" {
+                throw ThemeProblem("\(name): theme.json doesn't use \(extra). Take it out.")
+            }
             let problems: [String]
             do { problems = try ThemeCheck.problems(files) } catch { throw ThemeProblem("\(name): \(error.localizedDescription)") }
             guard problems.isEmpty else { throw ThemeProblem("\(name):\n" + problems.map { "  - \($0)" }.joined(separator: "\n")) }

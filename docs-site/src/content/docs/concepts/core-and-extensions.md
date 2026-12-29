@@ -11,7 +11,7 @@ The core is always on:
 
 - **Fleet**, the notch and the panel
 - hooks, permission cards and questions
-- all 20 themes, and the mascots
+- six themes, the theme store, and the mascots
 
 This is enough to see every session and answer Claude Code from the notch.
 

@@ -10,7 +10,7 @@ Themes, extensions, fixes, docs and translations are all welcome. You don't need
 | Add an extension or make a larger change | [Open an issue](https://github.com/harshaanNihal/lazynotch/issues/new/choose) first, so you don't build something that won't be merged |
 | Report a security problem | Follow [SECURITY.md](SECURITY.md). No public issue |
 
-Themes and extensions are compiled into the app. There is no plugin loading, so each one arrives as a pull request. A program outside the app can use [signals, the Agent tools MCP server or Local services URLs](https://harshaannihal.github.io/lazynotch/docs/develop/index.html) instead.
+A theme is a JSON file in the [store](https://github.com/harshaanNihal/lazynotch-store). Extensions are compiled into the app, so each one arrives as a pull request here. A program outside the app can use [signals, the Agent tools MCP server or Local services URLs](https://harshaannihal.github.io/lazynotch/docs/develop/index.html) instead.
 
 ## Build it
 
@@ -21,7 +21,7 @@ Fork the repo on GitHub, then:
 ```sh
 git clone https://github.com/YOUR-USERNAME/lazynotch.git
 cd lazynotch
-git switch -c my-theme planner
+git switch -c my-change planner
 scripts/build-local.sh --install
 ```
 
@@ -29,32 +29,16 @@ This builds the app, replaces `/Applications/lazyNotch.app` and launches it. A Z
 
 ## Your first theme
 
-1. Scaffold it. The id is lowercase kebab-case, and the last argument is `dark` or `light`.
+A theme needs no build. With lazyNotch installed and its command switched on in **Settings › General**:
 
-   ```sh
-   scripts/new-theme.sh ember "Ember" dark
-   ```
+```sh
+lazynotch theme new ember
+lazynotch theme add ./ember
+lazynotch theme use ember
+lazynotch theme check ember
+```
 
-2. Edit `lazynotch/lazynotch/Extensions/Themes/ThemePack+Ember.swift`. Replace the placeholder colours. Leave amber alone: it means an agent needs you.
-3. Add the new text (at least the `momentsLabel`) to `lazynotch/lazynotch/Localizable.xcstrings`. See [Translations](#translations).
-4. Run `scripts/build-local.sh --install`. In Settings, switch your theme on under **Extensions**, then pick it under **Appearance**.
-5. Test it.
-
-   ```sh
-   CI=1 scripts/test.sh all
-   ```
-
-   No signing certificate is needed.
-
-6. Render previews with sample data, and attach your theme's images to the pull request.
-
-   ```sh
-   scripts/theme-previews.sh ember /tmp/ember
-   ```
-
-7. Commit, push to your fork and open a pull request against `planner`.
-
-[Build a theme](https://harshaannihal.github.io/lazynotch/docs/develop/theme.html) covers contrast rules, light and dark pairs, custom drawing, fonts and the design notes to update.
+Then open a pull request in the [store](https://github.com/harshaanNihal/lazynotch-store). [Build a theme](https://harshaannihal.github.io/lazynotch/docs/develop/theme.html) lists every field.
 
 ## Your first extension
 

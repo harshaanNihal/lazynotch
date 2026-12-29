@@ -18,7 +18,7 @@ Choose the route that fits what you want to change or connect.
 
 | What you want to add | What it touches | Where to start |
 | --- | --- | --- |
-| A theme | One Swift file in `lazynotch/lazynotch/Extensions/Themes/`, plus registry and string entries. | Start with `scripts/new-theme.sh` and follow [Build a theme](/lazynotch/docs/develop/theme.html). |
+| A theme | One `theme.json` in the [store](https://github.com/harshaanNihal/lazynotch-store), not in this repo. | Start with `lazynotch theme new` and follow [Build a theme](/lazynotch/docs/develop/theme.html). |
 | An extension | A folder in `lazynotch/lazynotch/Extensions/` and a few registrations in `Extensions/Host/`. | Open an issue first. Then start with `scripts/new-extension.sh` and follow [Build an extension](/lazynotch/docs/develop/extension.html). |
 | A connection from your own tool | Nothing in the app. Your own script, MCP client or local server. | Use signals or the Agent tools MCP server ([Agent tools](/lazynotch/docs/extensions/agent-tools.html)), or watch URLs in [Local services](/lazynotch/docs/extensions/local-services.html). |
 | A fix, translation or docs page | The relevant app source, `lazynotch/lazynotch/Localizable.xcstrings` or files under `docs-site/src/content/docs/`. | Make the change on a branch from `planner`, test it and open a pull request. |
@@ -37,7 +37,7 @@ Pass `--install` to replace `/Applications/lazyNotch.app` and launch it. See [Bu
 
 ## Your first theme, step by step {#theme-in-steps}
 
-Adding a theme is a short path: scaffold it with `scripts/new-theme.sh`, fill in the pack, add its strings, run the tests and open a pull request against `planner`. Each step, with a checklist, is in [Build a theme](/lazynotch/docs/develop/theme.html#path).
+Adding a theme takes one file: make it with `lazynotch theme new`, check it with `lazynotch theme check`, and open a pull request in the store. The steps are in [Build a theme](/lazynotch/docs/develop/theme.html#path).
 
 ## Rules every change follows {#rules}
 

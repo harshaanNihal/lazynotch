@@ -3,6 +3,8 @@ import SwiftUI
 /// Settings › Theme › Browse: the store's themes, drawn live from their files.
 struct ThemeBrowseView: View {
     private let browser = ThemeBrowser.shared
+    /// As in the gallery: the cards of a row share the taller one's height, so their buttons line up.
+    @State private var bodyHeights: [String: CGFloat] = [:]
     @Environment(\.panelScale) private var panelScale
     private let columns = [GridItem(.flexible(), spacing: 8, alignment: .top), GridItem(.flexible(), spacing: 8, alignment: .top)]
 
@@ -11,7 +13,14 @@ struct ThemeBrowseView: View {
             VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
                 note
                 LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(browser.items) { ThemeStoreCard(item: $0) }
+                    let ids = browser.items.map(\.id)
+                    ForEach(Array(browser.items.enumerated()), id: \.element.id) { index, item in
+                        ThemeStoreCard(
+                            item: item,
+                            minBodyHeight: ThemesSettingsView.rowBodyHeight(index: index, ids: ids, heights: bodyHeights),
+                            onBodyHeight: { bodyHeights[item.id] = $0 }
+                        )
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -52,6 +61,8 @@ struct ThemeBrowseView: View {
 
 private struct ThemeStoreCard: View {
     let item: ThemeBrowser.Item
+    let minBodyHeight: CGFloat
+    let onBodyHeight: (CGFloat) -> Void
     private let browser = ThemeBrowser.shared
     @Environment(\.panelScale) private var panelScale
 
@@ -64,7 +75,9 @@ private struct ThemeStoreCard: View {
                 name: name,
                 moments: String(localized: "By \(item.entry.theme.author)", comment: "Who made a theme."),
                 theme: .resolve(pack: item.pack, overrides: ThemeOverrides()),
-                isSelected: false
+                isSelected: false,
+                minBodyHeight: minBodyHeight,
+                onBodyHeight: onBodyHeight
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(name)

@@ -21,7 +21,7 @@ lazyNotch is a macOS 15 or later app written in Swift and SwiftUI. Everything be
 | `lazynotch/lazynotch/` | The app source. Folders: `Core/`, `Models/`, `Services/`, `Views/`, `UI/`, `Theme/`, `Extensions/`, `Intents/`, `Resources/` and the string catalog `Localizable.xcstrings`. |
 | `lazynotch/Tests/` | The XCTest suites, plus `ExtensionBoundaryAllowlist.txt`. |
 | `lazynotch/lazynotch.xcodeproj` | The Xcode project. App folders are synchronised groups, so a new Swift file there needs no project edit. |
-| `scripts/` | `build-local.sh`, `test.sh`, `new-theme.sh`, `new-extension.sh`, `check-site.py`, `shots.sh`, `theme-previews.sh`, `fire_state.sh`. |
+| `scripts/` | `build-local.sh`, `test.sh`, `new-extension.sh`, `check-site.py`, `shots.sh`, `theme-previews.sh`, `fire_state.sh`. |
 | `site/` | The website. |
 | `docs-site/` | These docs, an Astro Starlight site. |
 | `docs/`, `design/` | Plans and research, and captured screenshots. |

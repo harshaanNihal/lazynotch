@@ -1,255 +1,128 @@
 ---
 title: "Build a theme"
-description: "Add a theme pack to lazyNotch: scaffold it, fill in its look and prove it with tests and stills."
+description: "Make a theme from one JSON file, check it, and send it to the store."
 ---
 
-Add a theme pack to lazyNotch: scaffold it, fill in its look and prove it with tests and stills.
+Make a theme from one JSON file, check it, and send it to the store.
 
 <dl class="glance">
-<div><dt>What you touch</dt><dd>One new pack file, string keys. The scaffolder adds the pack to <code>ThemePack.allPacks</code>.</dd></div>
-<div><dt>Rebuild</dt><dd>Required. Themes are compiled in; there is no runtime loading.</dd></div>
-<div><dt>Default</dt><dd>In the gallery for everyone. Night stays the theme people start with.</dd></div>
-<div><dt>Easy to miss</dt><dd>The new tagline (<code>momentsLabel</code>) needs five translations, and <code>DESIGN.md</code> and <code>PRODUCT.md</code> list every pack.</dd></div>
+<div><dt>What you write</dt><dd>One <code>theme.json</code>. Three colours are enough to start.</dd></div>
+<div><dt>Rebuild</dt><dd>Not needed. A theme is data, and it can’t hold code.</dd></div>
+<div><dt>What you need</dt><dd>lazyNotch, and its command from <strong>Settings › General</strong>.</dd></div>
+<div><dt>Easy to miss</dt><dd>Amber always means an agent needs you, so a theme can’t use it for anything else.</dd></div>
 </dl>
 
 ## The path {#path}
 
-Paths are relative to `lazynotch/lazynotch/` unless they start with `scripts/`. You need a working build; see [Build, test and capture](/lazynotch/docs/develop/index.html#build-test).
-
-[DESIGN.md](https://github.com/harshaanNihal/lazynotch/blob/planner/DESIGN.md) holds the theme rules.
-
-1. [Scaffold the pack](#scaffold) with `scripts/new-theme.sh`.
-2. [Fill in](#fields) palette, type, avatar, corners, motion and glow, and add [code-backed parts](#code-backed) if you want them.
-3. [Check it against the shared backgrounds](#register).
-4. <span class="tag">Optional</span> Make a light and dark pair: [twins](#twins).
-5. Check [contrast](#contrast), add [strings](#strings-fonts) (and a font if you need one).
-6. Run the [tests](#tests), then [capture stills](#stills).
-
-## Scaffold the pack {#scaffold}
-
 ```sh title="Terminal"
-scripts/new-theme.sh [--dry-run] <id> "<Display Name>" <dark|light>
-scripts/new-theme.sh --dry-run ember "Ember" dark
+lazynotch theme new ember
+lazynotch theme add ./ember
+lazynotch theme use ember
+lazynotch theme check ember
 ```
 
-The `id` must be lowercase kebab-case (`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`). The script refuses an id, alias, name, registry entry or file name (case-insensitive) that already exists. `--dry-run` shows what it would do.
+1. `new` writes `ember/theme.json` in the folder you are in.
+2. `add` puts a copy in lazyNotch, and `use` switches to it.
+3. Change the file, then run `add` again to see the change. lazyNotch redraws at once.
+4. `check` runs the same checks as the store and names what to fix.
 
-It writes `Extensions/Themes/ThemePack+<PascalName>.swift` from a dark or light seed template and inserts `.<camelName>,` into `ThemePack.allPacks` in `Theme/ThemePacks.swift`. No Xcode project edit is needed.
+## The file {#fields}
 
-The file must be named `ThemePack+<static name>.swift` and hold exactly one `static let <name>: ThemePack` with one `ThemePack(id:)`. Every pack file must be in `allPacks` and the other way round; `ThemePackRegistryTests` checks both.
+<span id="scaffold"></span><span id="code-backed"></span><span id="strings-fonts"></span>This is a whole theme. The table lists every other field.
 
-:::note[Note]
-The scaffolder’s printed checklist lists what is left to do.
-:::
-
-<details class="more">
-<summary>Details: the seed templates</summary>
-
-The dark seed has Square corners and `colorScheme: nil`. The light seed has Round corners and `colorScheme: .light` with `band: ThemePack.night.palette`. Both start with Mono type, the Dot avatar, Calm motion, Soft glow, the `.glowReveal` moment, and commented-out `twinId`, `backdrop` and `creature` stubs.
-
-</details>
-
-## Fill in the pack {#fields}
-
-A pack is a `ThemePack`. Fields, in constructor order: `id`, `aliases`, `displayName`, `accentLabel`, `momentsLabel`, `palette`, `typography`, `avatar`, `corners`, `motion`, `glow`, `colorScheme`, then the optional `twinId`, `moments`, `backdrop`, `creature` and `framing`.
-
-| Field | What it takes |
-| --- | --- |
-| `palette` | A seed function call with hex values. Ground, well, the ink levels (primary, secondary, dim and dim text), `slateDeep`, the alive colour and the fault colour. |
-| `typography` | `ThemeTypography(design:customFamily:)`: a system design (`.rounded`, `.default`, `.serif`, `.monospaced`) or a bundled family name. `dataFamily` gives tabular figures; `headlineFollowsPack` sets page headlines in the pack’s face. |
-| `avatar` | `.glow`, `.orb`, `.monogram`, `.dot` or `.sunDisc`. |
-| `corners` | `.round`, `.soft` or `.square`. |
-| `motion` | `.lively`, `.calm` or `.still`. |
-| `glow` | `.off`, `.soft` or `.bright`. |
-| `colorScheme` | `.light` for a light pack, otherwise `nil`. |
-| `accentLabel`, `momentsLabel` | Localized strings. The accent label is shown as **Default (*label*)**; the moments label is the card’s tagline. |
-| `id`, `aliases`, `displayName` | Plain strings. Aliases are lowercase and serve old stored ids and `NOTCHDECK_THEME` shorthands. `displayName` is not translated. |
-
-Start from this template, from `Theme/Packs/README.md`. The name and hex values are placeholders, not a reviewed palette. `ThemePalette.dark(...)` and `ThemePalette.light(..., band:)` come from `Theme/ThemePalette+Seeds.swift`. Amber (Needs you), the black notch band and the provider tones are not parameters.
-
-```swift title="Extensions/Themes/ThemePack+Example.swift"
-extension ThemePack {
-    /// Example: one sentence naming the world.
-    static let example: ThemePack = {
-        func hex(_ r: Double, _ g: Double, _ b: Double) -> Color {
-            Color(red: r / 255.0, green: g / 255.0, blue: b / 255.0)
-        }
-        let palette = ThemePalette.dark(
-            ground: hex(3, 11, 7),            // #030B07
-            well: hex(10, 25, 18),            // #0A1912
-            inkPrimary: hex(201, 247, 220),   // #C9F7DC
-            inkSecondary: hex(134, 196, 162), // #86C4A2
-            inkDim: hex(94, 156, 121),        // shapes, 3:1 on ground
-            inkDimText: hex(110, 172, 137),   // small text, 4.5:1
-            slateDeep: hex(31, 58, 44),       // #1F3A2C
-            alive: hex(61, 245, 160),         // #3DF5A0
-            fault: hex(255, 107, 107)         // within 25 deg of red
-        )
-        return ThemePack(
-            id: "example",
-            displayName: "Example",
-            accentLabel: String(localized: "Green"),
-            momentsLabel: String(localized: "Scan lines · slow reveal"),
-            palette: palette,
-            typography: ThemeTypography(
-                design: .monospaced, customFamily: nil,
-                headlineFollowsPack: true),
-            avatar: .monogram,
-            corners: .square,
-            motion: .calm,
-            glow: .bright,
-            colorScheme: nil,
-            moments: [.glowReveal]
-        )
-    }()
+```json title="ember/theme.json"
+{
+  "format": 1,
+  "id": "ember",
+  "name": "Ember",
+  "version": "1.0.0",
+  "author": "Your name",
+  "licence": "MIT",
+  "about": "A low fire",
+  "scheme": "dark",
+  "colours": {
+    "ground": "#101418",
+    "ink": "#e8edf2",
+    "alive": "#7cc7e8"
+  },
+  "font": { "design": "system" },
+  "corners": "round",
+  "motion": "calm",
+  "glow": "soft",
+  "background": "plain",
+  "cards": "soft"
 }
 ```
 
-## Plain values and code-backed parts {#code-backed}
-
-Most fields are plain values. These parts of a pack are chosen from the built-in set or need drawing code.
-
-| Part | Kind | Notes |
+| Field | Needed | What it takes |
 | --- | --- | --- |
-| `framing` | Plain values | `ThemeFraming(strokeWidth:strokeOpacity:usesPrimaryStroke:shadowOffset:)`. The default `.none` keeps borderless chrome. |
-| `moments` | Built-in options | `.glowReveal` is shareable. `.needsYouLeak`, `.rakedArcs`, `.liftShadow` and `.feedRail` belong to Night, Fern, Daylight and Neo Mirai, and a test holds that. A new moment needs core code in the shared views. |
-| `backdrop` | Code | A `ThemeEffect(id:) { ctx in ... }` drawing closure, hosted by `PanelGround`. |
-| `creature` | Code | A `ThemeCreature(id:label:) { ctx in ... }` drawing closure, hosted by `GlowPet`. |
-| `mascot` | Built-in options | A `MascotKind` from the Mascots list as the pack’s own creature, in place of `creature`. It shows until the user picks an Avatar or a mascot. |
-| `material` | Built-in options | A `CardMaterial`: what the pack’s cards are made of. `.soft` is the default. Small-text inks are lifted until they hold 4.5:1 on it. |
-| `layout` | Built-in options | `.focusCard` (the default), `.moment` (Clawdius) or `.standard`, which is Classic, without cards: the panel’s first page. A new layout needs core code in `Views/CardLayouts/`. `look` sets the Clawdius spacing: `.soft`, `.compact` or `.dense`. |
+| `format` | Yes | `1` |
+| `id` | Yes | Small letters, digits and dashes. It can’t be the id of a theme that comes with lazyNotch. |
+| `name` | Yes | 1 to 30 characters |
+| `version` | Yes | Three numbers, such as `1.0.0` |
+| `author`, `licence` | Yes | Text. The store needs both filled in. |
+| `scheme` | Yes | `dark` or `light` |
+| `colours` | Yes | See [Colours](#colours) |
+| `about` | No | One line about the theme |
+| `twin` | No | The id of its dark or light counterpart |
+| `font` | No | `design`: `rounded`, `system`, `serif` or `mono`. `family`: a font by name. `data`: a font for times and costs. `titles`: `true` puts page titles in the same font. |
+| `avatar` | No | `glow`, `orb`, `monogram`, `dot` or `sunDisc` |
+| `creature` | No | `triangle`, `sprite`, `diamond`, `flower`, `cross` or `block`, instead of a face |
+| `corners` | No | `round`, `soft` or `square` |
+| `motion` | No | `lively`, `calm` or `still` |
+| `glow` | No | `off`, `soft` or `bright` |
+| `background` | No | `plain`, `paper`, `stars`, `grid`, `blocks`, `dots`, `glass`, `horizon` or `scan` |
+| `image` | No | A picture beside `theme.json`, instead of `background`. JPEG, PNG or HEIC, 2 MB at most. |
+| `backgroundStrength` | No | How strongly the background shows, from `0.05` to `1` |
+| `cards` | No | `soft`, `outline`, `line`, `rule`, `block`, `screen`, `glass`, `stitched`, `cut`, `sticker` or `split` |
+| `frame` | No | A border round cards: `stroke`, `opacity`, `usesInk` and `shadow` |
+| `fonts` | No | Font files beside `theme.json`, 1 MB each at most. Only used in a theme from the store. |
+| `link` | No | An https page about the theme |
 
-### Backdrop rules
+The themes in the [store](https://github.com/harshaanNihal/lazynotch-store/tree/main/themes) are good examples to start from.
 
-- It draws only below the notch band and under content. Text keeps 4.5:1 over every pixel, and a test checks it.
-- It is dropped when macOS **Increase contrast** is on.
-- Read colours from `ctx.theme.palette`.
-- An animated backdrop wraps its drawing in a paused `TimelineView` and uses `ctx.animates` to pick its phase (see Details).
+## Colours {#colours}
 
-```swift title="Extensions/Themes/ThemePack+Example.swift"
-private extension ThemeEffect {
-    /// Faint scan lines of the alive colour.
-    /// Static, so ctx.animates is not read.
-    static let exampleScan = ThemeEffect(id: "example-scan") { ctx in
-        let line = ctx.theme.palette.aliveFill.opacity(0.05)
-        Canvas { context, size in
-            for y in stride(from: 0, to: size.height, by: 3) {
-                let row = CGRect(x: 0, y: y, width: size.width, height: 1)
-                context.fill(Path(row), with: .color(line))
-            }
-        }
-    }
-}
-```
+`ground`, `ink` and `alive` are needed. lazyNotch works out the rest, and keeps small text readable as it does. Set any of these to choose it yourself:
 
-Then pass `backdrop: .exampleScan` to the pack.
+| Colour | Where it shows |
+| --- | --- |
+| `ground` | Behind everything below the black band |
+| `well` | Cards and selections |
+| `ink`, `inkSecondary`, `inkDimText` | Text, from strongest to faintest |
+| `inkDim`, `slate` | Shapes: resting and sleeping agents |
+| `alive`, `aliveInk` | A working agent, and the same colour as text |
+| `needsYouInk` | The text form of amber, for light themes. Dark themes ignore it. |
+| `fault` | Something failed |
+| `avatarRing` | A thin ring round faces |
 
-### Creature rules
+The black band under the notch and the providers’ own colours can’t be changed.
 
-- Name `avatar: .dot` with it. A test requires it, because every other style brings its own beat or eyes.
-- Draw inside `ctx.size` by `ctx.size`. The host clips to that frame and adds the needs-you badge, the bob and the glow.
-- Colours arrive resolved: `ctx.color` for the mood, `ctx.ink` for marks on the body, `ctx.outline` for the avatar ring. Never pick amber, fault or a band role yourself.
-- Working, idle and asleep must differ by shape in one colour; a test checks it.
-- The user’s Avatar pick or a mascot replaces the creature. Its `label` appears as **Default (*label*)**.
+## Contrast {#contrast}
 
-<details class="more">
-<summary>Details: animation phase, sizes and lane rules</summary>
+<span id="register"></span><span id="tests"></span>
+Text needs 4.5:1 against the ground and the well, and against every pixel of the background. If `check` says a background makes text hard to read, lower `backgroundStrength`.
 
-An animated backdrop wraps its drawing in `TimelineView(.animation(minimumInterval: 1.0 / 12, paused: !ctx.animates))` and uses `ctx.animates ? context.date.timeIntervalSinceReferenceDate : 0` as its phase.
+When someone picks another background for your theme, lazyNotch fades it to keep the text readable.
 
-A creature frame is 6 to 34 pt times the panel scale. `ctx.phase` is seconds, and 0 whenever the host holds still (Reduce Motion, Still, a paused view, asleep, or Glow off unless it needs you).
+## Light and dark pairs {#twins}
 
-Pack files have lane rules, enforced by `ThemePackRegistryTests`: no `ThemeStore.`, `NightPalette.`, `TerminalColors.`, `repeatForever`, `Timer`, `.blur(` or `.shadow(`, and any `TimelineView(` line must contain `paused:`.
+Make two themes, one `dark` and one `light`, and put each one’s id in the other’s `twin`. **Match system appearance** then switches between them. Adding one from the store adds both.
 
-</details>
+## Send it to the store {#store}
 
-## Check the shared backgrounds {#register}
+<span id="checklist"></span><span id="stills"></span><span id="existing"></span>A pull request puts it in front of everyone.
 
-People can put any background on any theme under **Mix your own**. `ThemeBackdropTests` draws all of them in your pack and fails where a text ink drops below 4.5:1. For each one it names, add a strength to `ThemeBackdrop.strength` in `Theme/ThemeBackdrop.swift`, in steps of 0.05, until it passes:
+1. Fork [lazynotch-store](https://github.com/harshaanNihal/lazynotch-store).
+2. Copy your folder into `themes/`. The folder’s name must be the theme’s id.
+3. Open a pull request. The checks run by themselves, and a person reviews it.
 
-```swift title="Theme/ThemeBackdrop.swift"
-"ember": [.stars: 0.6, .scan: 0.8],
-```
+A font needs its licence text beside it, as a `.txt` file. When you change a theme later, raise its `version`, so that people who have it are offered the update.
 
-## Twins <span class="tag">Optional</span> {#twins}
-
-For a light and dark pair, set `twinId` on both halves, each naming the other, one light and one dark. A light pack must declare `colorScheme: .light` and its ground must really be light; tests check both ways. The second half can reuse the first half’s backdrop, creature and framing, as Volt Paper, Swiss Carbon and Quartz do.
-
-## Contrast rules {#contrast}
-
-- Keep the hue of the alive colour clear of amber, the provider tones and fault. The alive fill, ink and band colour sit 25 degrees or more from amber, every provider tone and the pack’s fault. Fault stays within 25 degrees of pure red.
-- Text inks reach 4.5:1 on the ground and the well. `inkDimText` is the small-text ink; `inkDim` is for shapes at 3:1.
-- Give `slateDeep` and `bandSlateDeep` 3:1 on the ground and on black, because the host draws no asleep ring for a pack creature.
-- A backdrop must keep text at 4.5:1 over every pixel.
-
-`ThemeContractTests` loops over `allPacks` and checks these, so a pack that breaks a rule fails without a per-pack test.
-
-## Strings and fonts {#strings-fonts}
-
-Add these keys to `Localizable.xcstrings`, in `ja`, `ko`, `vi`, `zh-Hans` and `zh-Hant`. `ThemePackRegistryTests` and `LocalizationCoverageTests` stay red until they exist.
-
-- the `momentsLabel` key;
-- the `accentLabel` key, if the colour name is new;
-- the creature’s `label` key, if there is one.
-
-<span class="tag">Optional</span> For a custom font, drop the `.ttf` into `Resources/Fonts/` with its licence file (the existing ones are `OFL-ChakraPetch.txt` and `OFL-AzeretMono.txt`). Every `.ttf` is registered at launch, so no code is needed. Name the family in `ThemeTypography(customFamily:)`.
-
-## Tests {#tests}
-
-Optionally add `Tests/ThemePack<Name>Tests.swift` with exact hexes and style, like `ThemePackVelvetTests`. Then run the registry, contract, extension and localization suites, and the full suite. The default `scripts/test.sh` leaves out `ThemeContractTests`, so finish with `all`.
+You can also share a theme without the store. Anyone can add it from a link to its folder:
 
 ```sh title="Terminal"
-xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch \
-  -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-  -only-testing:Tests/ThemePackRegistryTests \
-  -only-testing:Tests/ThemeContractTests \
-  -only-testing:Tests/ThemeBackdropTests \
-  -only-testing:Tests/LocalizationCoverageTests
-CI=1 scripts/test.sh all
+lazynotch theme add https://github.com/you/your-repo/tree/main/ember
 ```
 
-Then render the previews twice and compare them. An effect that reads the clock while `animates` is false shows up as a difference.
-
-```sh title="Terminal"
-scripts/theme-previews.sh ember-a /tmp/ember-a
-scripts/theme-previews.sh ember-b /tmp/ember-b
-```
-
-<details class="more">
-<summary>Details: what the previews render</summary>
-
-The previews render each pack’s gallery card, ink sheet and closed-notch preview. Compare the two folders with the `pxdiff.swift` tool in `docs/research/2026-12-18-themes-2/`.
-
-</details>
-
-## Capture stills {#stills}
-
-A new pack needs no edit in `shots.sh`; it reads pack ids from the registry. Build the Debug app first (`-derivedDataPath build`, `ENABLE_DEBUG_DYLIB=NO`), then capture only your theme.
-
-```sh title="Terminal"
-scripts/shots.sh --only ember/panel-fleet
-scripts/shots.sh --only ember
-```
-
-Every pack gets a shared subset: the closed notch idle, working and waiting, and the Fleet, Usage, Day, Music and Themes panels. `--only` matches a substring of `<theme>/<shot>` and can repeat. Output goes to `design/shots` in the main checkout as PNGs plus `manifest.json` and an `index.html`.
-
-The script takes over the screen and restores your preferences and the installed app when it exits; see [Build, test and capture](/lazynotch/docs/develop/index.html#build-test). To preview a pack by hand in a Debug build, set `NOTCHDECK_THEME=ember`, and optionally `NOTCHDECK_THEME_OVERRIDES='{"glow":"bright"}'`.
-
-## Existing installs {#existing}
-
-A new pack appears in everyone’s gallery after they update. It never changes the theme they use.
-
-## Checklist {#checklist}
-
-- Scaffolded with `scripts/new-theme.sh`; file named `ThemePack+<Name>.swift`; entry in `ThemePack.allPacks`.
-- `ThemeBackdropTests` passes, with an entry in `ThemeBackdrop.strength` where it asked for one.
-- Palette, typography, avatar, corners, motion and glow filled in; placeholder hexes replaced.
-- `twinId` on both halves for a pair; light pack has `colorScheme: .light`.
-- Backdrop and creature follow their rules; a creature pack names `avatar: .dot`.
-- Contrast: inks at 4.5:1, hue clear of amber, providers and fault.
-- Catalog strings in five languages; fonts and licences added if needed.
-- `scripts/test.sh all` passes; previews rendered twice and identical.
-- Stills captured with `scripts/shots.sh --only <id>`.
-- Preview images of your theme attached to the pull request.
-- `DESIGN.md` (pack subsection, Signature Moments line, hue in the Provider Hue Rule) and `PRODUCT.md` (Theming pack list) updated; in `README.md`, the theme count and the picture `assets/theme-gallery.png`.
+A theme from a link or a folder can’t bring fonts, because a broken font file can harm the app that opens it.

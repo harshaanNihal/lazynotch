@@ -6,15 +6,17 @@ description: "Choose a look for the panel and the notch, follow the system light
 Choose a look for the panel and the notch, follow the system light and dark setting, and fine-tune any theme.
 
 <dl class="glance">
-<div><dt>What it is</dt><dd>A whole look for the panel and the notch. lazyNotch ships 20.</dd></div>
-<div><dt>Where it lives</dt><dd>Settings › Appearance › Theme, under <strong>Presets</strong> and <strong>Mix your own</strong></dd></div>
-<div><dt>Defaults</dt><dd>Night. All 20 are ready to pick; none needs a switch.</dd></div>
-<div><dt>Needs</dt><dd>No permissions or network.</dd></div>
+<div><dt>What it is</dt><dd>A whole look for the panel and the notch. Six come with lazyNotch, and the store has more.</dd></div>
+<div><dt>Where it lives</dt><dd>Settings › Appearance › Theme, under <strong>Presets</strong>, <strong>Browse</strong> and <strong>Mix your own</strong></dd></div>
+<div><dt>Defaults</dt><dd>Night.</dd></div>
+<div><dt>Needs</dt><dd>No permissions. The network only to browse, add or update a theme.</dd></div>
 </dl>
 
 ## The themes {#list}
 
 Each theme is a preset: cards, a background, a mascot, a font, colours and a feel that go together. You can swap any of them under [Mix your own](#mix).
+
+Night, Daylight, Minimal Mono, Omarchy, Clawdius and Clawdius Light come with lazyNotch. The others are in [the store](#store).
 
 | Theme | Look | Twin | Its own accent | Cards | Details |
 | --- | --- | --- | --- | --- | --- |
@@ -39,7 +41,7 @@ Each theme is a preset: cards, a background, a mascot, a font, colours and a fee
 | Clawdius | Dark | Clawdius Light | Tide green | Outlined | Moments · limits · three looks |
 | Clawdius Light | Light | Clawdius | Tide green | Outlined | Moments · limits · three looks |
 
-Neo Mirai uses two bundled fonts, Chakra Petch and Azeret Mono. Phosphor, Constellation, Sticker, Volt Brutal, Swiss Signal and Prism also bring a character of their own: Sprite, Triangle, Flower, Signal block, Swiss mark and Facet. Volt Paper, Swiss Carbon and Quartz reuse their twin’s character. Omarchy brings the Orb face, and Clawdius and Clawdius Light a pixel crab.
+Neo Mirai uses two fonts that come with lazyNotch, Chakra Petch and Azeret Mono. Phosphor, Constellation, Sticker, Volt Brutal, Swiss Signal and Prism also bring a character of their own: Sprite, Triangle, Flower, Signal block, Swiss mark and Facet. Volt Paper, Swiss Carbon and Quartz reuse their twin’s character. Omarchy brings the Orb face, and Clawdius and Clawdius Light a pixel crab.
 
 ## Cards, sizes and windows {#layouts}
 
@@ -64,6 +66,34 @@ A theme also chooses the window, which decides the first page. An agent that nee
 Omarchy and both Clawdius also turn on [alert cards](/lazynotch/docs/alerts.html#cards), unless you switched those off yourself. In Omarchy, the right side of the closed notch shows up to four other agents, unless you chose something else there.
 
 Omarchy is inspired by [omarchy-agent-notch](https://github.com/GNSB/omarchy-agent-notch) and Clawdius by [omarchy-clawdius](https://github.com/cybercivizen/omarchy-clawdius). lazyNotch is not affiliated with either.
+
+## The store {#store}
+
+**Browse**, beside **Presets**, shows the themes in the [store on GitHub](https://github.com/harshaanNihal/lazynotch-store). lazyNotch looks there only when you open that page, or add or update a theme.
+
+- **Add** puts a theme on your Mac, with its dark or light twin. It then shows under **Presets** too.
+- **Use** switches to it.
+- **Update** appears when the store has a newer version.
+- **Remove** takes it off your Mac. If you were using it, lazyNotch goes back to Night. A theme you mixed from it comes back when you add it again.
+
+If the store can’t be reached, Browse shows the themes that lazyNotch already knows, and you can add those offline.
+
+lazyNotch checks every file against the fingerprint in the store’s list and refuses one that doesn’t match. A theme holds colours and settings, never code.
+
+If you used one of the themes that moved to the store, or mixed your own from one, the update keeps it for you.
+
+### From a terminal {#command}
+
+Install the `lazynotch` command under **Settings › General**. Then:
+
+| Command | What it does |
+| --- | --- |
+| `lazynotch theme list` | Themes on this Mac |
+| `lazynotch theme search dark` | Themes in the store |
+| `lazynotch theme add fern` | Adds one. A folder or an https link works too. |
+| `lazynotch theme use fern` | Switches to it |
+| `lazynotch theme update` | Updates the store’s themes |
+| `lazynotch theme remove fern` | Takes it off this Mac |
 
 ## What a theme is {#what-a-theme-is}
 

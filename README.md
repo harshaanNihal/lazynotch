@@ -47,7 +47,7 @@ To update, run the same command again. [Install options](https://harshaannihal.g
 
 ## Extensions and themes
 
-A new install starts with the Fleet tab, which shows your agents, and 20 themes to pick from or mix in **Settings › Appearance › Theme**. Switch on anything else in **Settings › Extensions**. An extension that is off does no work.
+A new install starts with the Fleet tab, which shows your agents, and six themes to pick from or mix in **Settings › Appearance › Theme**. **Browse** there has more. Switch on anything else in **Settings › Extensions**. An extension that is off does no work.
 
 | Extension | What it adds |
 |---|---|
@@ -63,7 +63,7 @@ A new install starts with the Fleet tab, which shows your agents, and 20 themes 
 | [Local services](https://harshaannihal.github.io/lazynotch/docs/extensions/local-services.html) | Status lights for your dev servers |
 | [Agent tools](https://harshaannihal.github.io/lazynotch/docs/extensions/agent-tools.html) | Lets scripts and agents show a status in Fleet or add a reminder |
 
-There are 20 [themes](https://harshaannihal.github.io/lazynotch/docs/themes.html), dark and light:
+There are 20 [themes](https://harshaannihal.github.io/lazynotch/docs/themes.html), dark and light. Six come with lazyNotch, and the rest are in [the store](https://github.com/harshaanNihal/lazynotch-store):
 
 <p align="center"><img src="assets/theme-gallery.png" width="830" alt="Cards for 17 of the themes, each with its own creatures, colours and type."></p>
 
@@ -73,11 +73,11 @@ Most of what lazyNotch shows is read on your Mac and stays there. It has no acco
 
 ## Build your own
 
-Extensions and themes live in this repo, and pull requests are welcome. A script writes the starting files:
+An extension lives in this repo, and a script writes its starting files. A theme is one JSON file for the [store](https://github.com/harshaanNihal/lazynotch-store). Pull requests are welcome in both:
 
 ```sh
 scripts/new-extension.sh <id> "<Name>" "<Summary>" <sf-symbol>
-scripts/new-theme.sh <id> "<Display Name>" <dark|light>
+lazynotch theme new <id>
 ```
 
 Then follow [Build an extension](https://harshaannihal.github.io/lazynotch/docs/develop/extension.html) or [Build a theme](https://harshaannihal.github.io/lazynotch/docs/develop/theme.html). [CONTRIBUTING.md](CONTRIBUTING.md) covers tests and pull requests, and [How lazyNotch is put together](https://harshaannihal.github.io/lazynotch/docs/develop/index.html) explains the code. Bugs and ideas go in [the issue tracker](https://github.com/harshaanNihal/lazynotch/issues).
