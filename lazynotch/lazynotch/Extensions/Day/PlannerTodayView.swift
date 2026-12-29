@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PlannerTodayView: View {
     let store: PlannerStore
+    @AppStorage("dayShowsMonth") private var showsMonth = false
     @State private var newTaskTitle = ""
     @State private var parsedDueHint: String?
     @State private var addedConfirmation: String?
@@ -34,11 +35,16 @@ struct PlannerTodayView: View {
             VStack(alignment: .leading, spacing: 12 * panelScale) {
                 VStack(alignment: .leading, spacing: 4 * panelScale) {
                     DayCardHead(title: headline(now: now))
-                    Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
+                    HStack(spacing: 8 * panelScale) {
+                        Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
+                            .panelFont(size: 11)
+                            .foregroundColor(TerminalColors.secondaryText)
+                        Spacer(minLength: 0)
+                        monthButton
+                    }
                     calendarPermission
                 }
+                monthCalendar(now: now)
                 dayOverview(timeline: timeline, now: now)
                 eventList(timeline: timeline, now: now)
             }
@@ -163,12 +169,28 @@ struct PlannerTodayView: View {
                 PanelHeadline(headline(now: now))
                     .lineLimit(2)
             } trailing: {
-                if store.remindersAccess == .granted {
-                    openRemindersButton
+                HStack(spacing: 10 * panelScale) {
+                    monthButton
+                    if store.remindersAccess == .granted {
+                        openRemindersButton
+                    }
                 }
             }
             calendarPermission
+            monthCalendar(now: now)
         }
+    }
+
+    @ViewBuilder
+    private var monthButton: some View {
+        if store.calendarAccess == .granted {
+            PanelTextAction(title: showsMonth ? "Hide month" : "Month", icon: "calendar", role: .quiet, size: .small) { showsMonth.toggle() }
+        }
+    }
+
+    @ViewBuilder
+    private func monthCalendar(now: Date) -> some View {
+        if showsMonth, store.calendarAccess == .granted { MonthCalendarView(store: store, now: now) }
     }
 
     private func headline(now: Date) -> String {

@@ -760,7 +760,7 @@ struct NotchContentView: View {
 
     private func openFromReadout(_ sessionId: String) {
         earReadouts.cancel()
-        guard !Extensions.isPluginReadout(sessionId) else {
+        guard !Extensions.isToolReadout(sessionId) else {
             nav.openAux(.tools)
             return panelManager.expand()
         }
@@ -818,7 +818,7 @@ struct NotchContentView: View {
         case "session":
             // With NOTCHDECK_DEMO_SELECT: the selected session's feed, where its request card lives.
             nav.showSession()
-        case "clips": showAskPage(); nav.openAux(.clips)
+        case "clips": showAskPage(); nav.openAux(ShelfSection.opening(.clips) ?? .clips)
         case "shelf": showAskPage(); nav.openAux(.shelf)
         case "tools": showAskPage(); nav.openAux(.tools)
         case "day-today", "day-focus", "day-notes":

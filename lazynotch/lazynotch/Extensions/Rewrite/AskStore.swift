@@ -192,7 +192,7 @@ final class AskStore {
 
     /// Cmd+1…9: loads that clipboard history entry, but only while the Rewrite page is on screen.
     func loadHistoryEntry(at index: Int) -> Bool {
-        let entries = ClipboardHistory.shared.entries
+        let entries = ClipboardHistory.shared.recent
         // Loading a source empties the chat, so a thread in progress is left alone.
         guard isPageVisible, turns.isEmpty, entries.indices.contains(index) else { return false }
         setSource(entries[index])

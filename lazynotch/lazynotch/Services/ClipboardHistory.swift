@@ -1,13 +1,17 @@
 import AppKit
 import Observation
 
-/// The last few plain-text clipboard entries. Kept in memory only, never written to disk.
+/// What was copied lately, as plain text: nine for Rewrite, more while the Clipboard tool is on. Kept in memory only,
+/// never written to disk.
 @MainActor
 @Observable
 final class ClipboardHistory {
     static let shared = ClipboardHistory()
 
     nonisolated static let limit = 9
+    nonisolated static let toolLimit = 100
+    /// Longer copies are left out: an entry is never cut, because copying it again must give all of it.
+    nonisolated static let maxEntryBytes = 1_000_000
     /// Password managers mark copied secrets with these (nspasteboard.org).
     nonisolated static let skippedTypes: Set<String> = [
         "org.nspasteboard.ConcealedType",
@@ -19,6 +23,23 @@ final class ClipboardHistory {
     nonisolated deinit {}
 
     private(set) var entries: [String] = []
+    /// Rewrite's share, the nine that ⌘1 to ⌘9 reach.
+    var recent: [String] { Array(entries.prefix(Self.limit)) }
+    /// How many to keep.
+    @ObservationIgnored var capacity = limit {
+        didSet { if entries.count > capacity { entries.removeLast(entries.count - capacity) } }
+    }
+
+    /// Runs while Rewrite or the Clipboard tool is on, and forgets everything once neither is.
+    static func sync(in defaults: UserDefaults = .standard) {
+        let isTool = ExtensionID.clipboard.isOn(in: defaults)
+        guard isTool || ExtensionID.rewrite.isOn(in: defaults) else { return shared.stop() }
+        shared.capacity = isTool ? toolLimit : limit
+        shared.start()
+    }
+
+    func forget(_ entry: String) { entries.removeAll { $0 == entry } }
+    func clear() { entries = [] }
 
     @ObservationIgnored private var lastChangeCount: Int?
     @ObservationIgnored private var timer: Timer?
@@ -55,12 +76,11 @@ final class ClipboardHistory {
 
     func record(_ text: String?, types: [String]) {
         guard !Self.isConcealed(types: types),
-              let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+              let text, text.utf8.count <= Self.maxEntryBytes, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return }
-        let entry = String(text.prefix(AskStore.maxSourceLength))
-        entries.removeAll { $0 == entry }
-        entries.insert(entry, at: 0)
-        if entries.count > Self.limit { entries.removeLast(entries.count - Self.limit) }
+        entries.removeAll { $0 == text }
+        entries.insert(text, at: 0)
+        if entries.count > capacity { entries.removeLast(entries.count - capacity) }
     }
 
     private func poll() {

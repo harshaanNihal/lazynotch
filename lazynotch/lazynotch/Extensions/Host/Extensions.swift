@@ -60,11 +60,11 @@ enum Extensions {
             summary: String(localized: "Rewrite what you copied, with a shortcut."),
             symbol: "text.redaction", page: .ask, settings: .extension(.rewrite),
             activate: {
-                ClipboardHistory.shared.start()
+                ClipboardHistory.sync()
                 GlobalShortcutService.shared.reloadShortcut()
             },
             deactivate: {
-                ClipboardHistory.shared.stop()
+                ClipboardHistory.sync()
                 GlobalShortcutService.shared.reloadShortcut()
             }
         ),
@@ -74,6 +74,46 @@ enum Extensions {
             symbol: "tray", page: .shelf,
             activate: { ShelfDropController.shared.start() },
             deactivate: { ShelfDropController.stopIfCreated() }
+        ),
+        FeatureExtension(
+            id: .search, name: String(localized: "Search"),
+            summary: String(localized: "Find an app or a file and open it."),
+            symbol: "magnifyingglass", page: .tools,
+            deactivate: { ToolSearch.stopIfCreated() }
+        ),
+        FeatureExtension(
+            id: .controls, name: String(localized: "Controls"),
+            summary: String(localized: "Volume, sound output, brightness, microphone and keep awake."),
+            symbol: "slider.horizontal.3", page: .tools,
+            deactivate: { StayAwake.stopIfCreated() }
+        ),
+        FeatureExtension(
+            id: .timers, name: String(localized: "Timers"),
+            summary: String(localized: "Timers and alarms that ring at the notch."),
+            symbol: "timer", page: .tools,
+            offWarning: {
+                guard TimerStore.isCreated, TimerStore.shared.timers.contains(where: { !$0.hasRung }) else { return nil }
+                return String(localized: "A timer is set. Turning Timers off removes it.")
+            },
+            activate: { TimerStore.shared.start() },
+            deactivate: { TimerStore.stopIfCreated() }
+        ),
+        FeatureExtension(
+            id: .clipboard, name: String(localized: "Clipboard"),
+            summary: String(localized: "What you copied, to search and copy again."),
+            symbol: "doc.on.clipboard", page: .tools,
+            activate: { ClipboardHistory.sync() },
+            deactivate: { ClipboardHistory.sync() }
+        ),
+        FeatureExtension(
+            id: .system, name: String(localized: "System"),
+            summary: String(localized: "Processor, memory, disk, battery and network while you look."),
+            symbol: "gauge.with.dots.needle.50percent", page: .tools
+        ),
+        FeatureExtension(
+            id: .quickTools, name: String(localized: "Quick tools"),
+            summary: String(localized: "Pick a colour, copy text from the screen, change the wallpaper."),
+            symbol: "eyedropper", page: .tools
         ),
         FeatureExtension(
             id: .dispatch, name: String(localized: "Dispatch"),
@@ -143,10 +183,21 @@ enum Extensions {
     }
 
     /// The Shelf tab, so core views need not name the extension's types.
-    static var shelfPage: some View { ShelfView() }
+    static var shelfPage: some View { ShelfPage() }
+    static var screensPage: some View { ClipsView() }
+    static var hasNewScreens: Bool { ClipStore.shared.hasUnseen }
 
-    /// Added plugins: their tab, whether there is one, and their rows on the Extensions screen.
-    static var toolsPage: some View { PluginsPage() }
+    /// The Tools tab: a card for each tool that is on, then one for each plugin.
+    static var toolsPage: some View { ToolsPage() }
+    static func pluginCards() -> [ToolCard] { PluginStore.shared.active.map { ToolCard(id: "plugin:" + $0.id, view: AnyView(PluginCard(plugin: $0, store: .shared))) } }
+    static func pluginsOpened() { PluginStore.shared.opened() }
+    /// The most vivid colour in a picture, never amber: that one means an agent needs you.
+    static func vividColour(in picture: Data) -> (red: Double, green: Double, blue: Double)? {
+        guard let pixels = ArtworkTint.pixels(from: picture, side: ArtworkTint.sampleSide) else { return nil }
+        let tint = ArtworkTint.tintRGB(from: pixels)
+        return (tint.r, tint.g, tint.b)
+    }
+    static var timerCount: Int { TimerStore.isCreated ? TimerStore.shared.timers.count : 0 }
     /// The sites that plugins that are on may read, for the Privacy page.
     static var pluginSites: [(plugin: String, site: String)] { PluginStore.shared.active.flatMap { plugin in plugin.receipt.agreed.sites.sorted().map { (plugin.file.name, $0) } } }
     static var pluginRows: some View { PluginRows() }
@@ -170,7 +221,8 @@ enum Extensions {
         }
     }
     static func isScriptReadout(_ sessionId: String) -> Bool { sessionId.hasPrefix(ScriptQuestionStore.readoutPrefix) }
-    static func isPluginReadout(_ sessionId: String) -> Bool { sessionId.hasPrefix(PluginStore.readoutPrefix) }
+    /// Words beside the notch that come from the Tools page, a plugin's or a timer's.
+    static func isToolReadout(_ sessionId: String) -> Bool { sessionId.hasPrefix(PluginStore.readoutPrefix) || sessionId.hasPrefix(ToolReadout.prefix) }
 
     /// Mascots are a part of the theme, not a switch of their own; the Theme page reaches them here.
     static var mascots: MascotSettings { .shared }

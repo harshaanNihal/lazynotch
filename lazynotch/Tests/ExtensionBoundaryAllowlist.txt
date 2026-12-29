@@ -56,7 +56,6 @@ Services/SocketServer.swift: MCPRequest
 Services/SocketServer.swift: MCPRequestHandler
 Services/SocketServer.swift: Signal
 Services/SocketServer.swift: SignalStore
-Services/Uninstaller.swift: ClipboardHistory
 Services/Uninstaller.swift: CostHistoryStore
 Theme/EdgeGlowPalette.swift: EdgeGlowPreset
 Theme/ThemePacks.swift: MascotKind
@@ -111,7 +110,6 @@ Views/PanelSettingsView.swift: LocalServicesSettingsView
 Views/PanelSettingsView.swift: MascotSlot
 Views/PanelUsageFooter.swift: CostHistoryStore
 Views/PrivacySettingsView.swift: ClipStore
-Views/PrivacySettingsView.swift: ClipboardHistory
 Views/PrivacySettingsView.swift: LocalServiceMonitor
 Views/PrivacySettingsView.swift: MusicView
 Views/PrivacySettingsView.swift: PlannerStore

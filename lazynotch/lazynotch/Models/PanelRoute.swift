@@ -158,7 +158,7 @@ struct PanelNavigation: Equatable {
         return true
     }
 
-    /// A keyboard jump to a tab (Control-1...5): unlike a click it also leaves Settings and Usage.
+    /// A keyboard jump to a tab (Control-1...7): unlike a click it also leaves Settings and Usage.
     /// Fleet from Settings or Usage returns to the Fleet layer they sit over. True when the page changed.
     @discardableResult
     mutating func jumpToPage(_ page: AuxPage?) -> Bool {

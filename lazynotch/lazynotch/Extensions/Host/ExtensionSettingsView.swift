@@ -15,7 +15,7 @@ struct ExtensionSettingsView: View {
         case .agentTools: AgentToolsSettingsView()
         case .localServices: LocalServicesSettingsView()
         case .dispatch: DispatchSettingsView()
-        case .screens, .spend, .shelf: EmptyView() // no settings
+        case .screens, .spend, .shelf, .search, .controls, .timers, .clipboard, .system, .quickTools: EmptyView() // no settings
         case .voice: VoiceSettingsView()
         }
     }

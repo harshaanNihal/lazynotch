@@ -1,40 +1,7 @@
 import SwiftUI
 
-/// The Tools tab: a card for each plugin that is on.
-struct PluginsPage: View {
-    var store: PluginStore = .shared
-    @Environment(\.panelScale) private var panelScale
-    @Environment(\.cardPage) private var cardPage
-
-    var body: some View {
-        let theme = ThemeStore.shared.resolved
-        let gap = theme.material.gap * panelScale
-        let plugins = store.active
-        let isWide = theme.size != .normal && plugins.count > 1
-        Group {
-            if cardPage == nil {
-                ScrollView(showsIndicators: false) { columns(plugins, count: 1, gap: gap) }
-            } else {
-                columns(plugins, count: isWide ? 2 : 1, gap: gap)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .onAppear { store.opened() }
-    }
-
-    private func columns(_ plugins: [PluginLibrary.Installed], count: Int, gap: CGFloat) -> some View {
-        HStack(alignment: .top, spacing: gap) {
-            ForEach(0..<count, id: \.self) { column in
-                VStack(spacing: gap) {
-                    ForEach(plugins.enumerated().filter { $0.offset % count == column }.map(\.element)) { PluginCard(plugin: $0, store: store) }
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-    }
-}
-
-private struct PluginCard: View {
+/// A plugin's card on the Tools page.
+struct PluginCard: View {
     let plugin: PluginLibrary.Installed
     let store: PluginStore
     @State private var typed: [String: String] = [:]

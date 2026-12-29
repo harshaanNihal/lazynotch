@@ -503,11 +503,11 @@ private struct AskClipboardHistoryList: View {
     @Environment(\.cardPage) private var cardPage
 
     var body: some View {
-        if !history.entries.isEmpty {
+        if !history.recent.isEmpty {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
-                let shortcuts = "⌘1–\(min(history.entries.count, 9))"
+                let shortcuts = "⌘1–\(min(history.recent.count, 9))"
                 if cardPage == nil {
-                    PanelKickerLine(head: String(localized: "Recent clipboard"), detail: history.entries.count == 1 ? nil : " · " + shortcuts)
+                    PanelKickerLine(head: String(localized: "Recent clipboard"), detail: history.recent.count == 1 ? nil : " · " + shortcuts)
                 } else {
                     Text("Recent clipboard")
                         .panelFont(size: 13, weight: .semibold)
@@ -529,7 +529,7 @@ private struct AskClipboardHistoryList: View {
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 2 * panelScale) {
-            ForEach(Array(history.entries.enumerated()), id: \.offset) { index, entry in
+            ForEach(Array(history.recent.enumerated()), id: \.offset) { index, entry in
                 AskHistoryRow(number: index + 1, text: entry) { store.setSource(entry) }
             }
         }

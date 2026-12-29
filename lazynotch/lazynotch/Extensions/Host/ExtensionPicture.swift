@@ -2,11 +2,12 @@ import SwiftUI
 
 /// Where an extension shows, which is how the Extensions page groups them.
 nonisolated enum ExtensionGroup: CaseIterable, Sendable {
-    case panel, agents, notch
+    case panel, tools, agents, notch
 
     var title: String {
         switch self {
         case .panel: String(localized: "In the panel")
+        case .tools: String(localized: "On the Tools page")
         case .agents: String(localized: "For your agents")
         case .notch: String(localized: "Around the notch")
         }
@@ -17,6 +18,7 @@ nonisolated extension ExtensionID {
     var group: ExtensionGroup {
         switch self {
         case .day, .music, .screens, .rewrite, .shelf: .panel
+        case .search, .controls, .timers, .clipboard, .system, .quickTools: .tools
         case .dispatch, .spend, .agentTools, .localServices: .agents
         case .edgeGlow, .voice, .mascots: .notch
         }
@@ -32,7 +34,7 @@ nonisolated extension ExtensionID {
         case .dispatch: "ext-dispatch"
         case .spend: "ext-usage"
         case .edgeGlow: "ext-edge-glow"
-        case .shelf, .agentTools, .localServices, .voice, .mascots: nil
+        case .shelf, .agentTools, .localServices, .voice, .mascots, .search, .controls, .timers, .clipboard, .system, .quickTools: nil
         }
     }
 }
@@ -110,8 +112,74 @@ struct ExtensionPicture: View {
                 }
                 .frame(maxWidth: .infinity)
             }
+        case .search:
+            notch(width: 260) {
+                VStack(alignment: .leading, spacing: 7) {
+                    row("magnifyingglass", Text(verbatim: "cal"))
+                    row("app", Text(verbatim: "Calendar"))
+                    row("doc", Text(verbatim: "Calendar 2027.pdf"), dim: true)
+                }
+            }
+        case .controls:
+            notch(width: 250) {
+                VStack(spacing: 9) {
+                    ForEach([("speaker.wave.2.fill", 0.6), ("sun.max.fill", 0.8)], id: \.0) { symbol, share in
+                        HStack(spacing: 9) {
+                            Image(systemName: symbol).frame(width: 18 * panelScale)
+                            bar(share)
+                        }
+                    }
+                }
+            }
+        case .timers:
+            notch(width: 230) {
+                HStack {
+                    row("timer", Text("Tea"))
+                    Spacer()
+                    Text(verbatim: "4:32").monospacedDigit().foregroundColor(Self.palette.aliveInk)
+                }
+            }
+        case .clipboard:
+            notch(width: 270) {
+                VStack(alignment: .leading, spacing: 7) {
+                    row("doc.on.clipboard", Text(verbatim: "https://example.com/notes"))
+                    row("doc.on.clipboard", Text(verbatim: "npm run build"), dim: true)
+                }
+            }
+        case .system:
+            notch(width: 250) {
+                VStack(spacing: 9) {
+                    ForEach([("cpu", 0.24), ("memorychip", 0.61)], id: \.0) { symbol, share in
+                        HStack(spacing: 9) {
+                            Image(systemName: symbol).frame(width: 18 * panelScale)
+                            bar(share)
+                        }
+                    }
+                }
+            }
+        case .quickTools:
+            notch(width: 220) {
+                HStack(spacing: 24) {
+                    ForEach(["eyedropper", "text.viewfinder", "photo.on.rectangle"], id: \.self) { Image(systemName: $0).font(.system(size: 22 * panelScale)) }
+                }
+                .frame(maxWidth: .infinity)
+            }
         default: EmptyView()
         }
+    }
+
+    private func row(_ symbol: String, _ text: Text, dim: Bool = false) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol).frame(width: 18 * panelScale)
+            text
+        }
+        .foregroundColor(dim ? Self.palette.inkSecondary : Self.palette.inkPrimary)
+    }
+
+    private func bar(_ share: Double) -> some View {
+        Capsule().fill(Self.palette.slateDeep).frame(height: 5 * panelScale)
+            .overlay { Capsule().fill(Self.palette.aliveInk).scaleEffect(x: share, anchor: .leading) }
+            .clipShape(Capsule())
     }
 
     private func line(_ text: LocalizedStringKey, dim: Bool = false) -> Text {

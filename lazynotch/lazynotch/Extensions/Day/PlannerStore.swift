@@ -466,18 +466,37 @@ final class PlannerStore {
 
     /// Today and tomorrow, so a just-after-midnight call shows the evening before.
     private nonisolated static func fetchEvents(now: Date) -> [PlannerEvent] {
-        let eventStore = EKEventStore()
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: now)
         guard let tomorrowStart = calendar.date(byAdding: .day, value: 1, to: start),
               let end = calendar.date(byAdding: .day, value: 1, to: tomorrowStart) else { return [] }
+        return fetchEvents(from: start, to: end) { $0 >= tomorrowStart ? (tomorrowStart, end) : (start, tomorrowStart) }
+    }
+
+    /// Everything on the page of `date`'s month, the days of its neighbours included.
+    func events(inMonthOf date: Date) async -> [PlannerEvent] {
+        #if DEBUG
+        if Self.isDebugSampleEnabled { return Self.debugSampleEvents(now: Date()) }
+        #endif
+        guard calendarAccess == .granted else { return [] }
+        return await Task.detached {
+            let calendar = Calendar.current, days = MonthGrid.days(of: date)
+            guard let first = days.first, let last = days.last, let end = calendar.date(byAdding: .day, value: 1, to: last) else { return [] }
+            return Self.fetchEvents(from: first, to: end) { start in
+                let day = calendar.startOfDay(for: start)
+                return (day, calendar.date(byAdding: .day, value: 1, to: day) ?? end)
+            }
+        }.value
+    }
+
+    /// `day` gives the day an event that starts then is shown on, which decides whether it fills it.
+    private nonisolated static func fetchEvents(from start: Date, to end: Date, day: (Date) -> (start: Date, end: Date)) -> [PlannerEvent] {
+        let eventStore = EKEventStore()
         let predicate = eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)
         let events = eventStore.events(matching: predicate)
             .map { event in
                 let identifier = event.calendarItemIdentifier
-                let isTomorrow = event.startDate >= tomorrowStart
-                let dayStart = isTomorrow ? tomorrowStart : start
-                let dayEnd = isTomorrow ? end : tomorrowStart
+                let (dayStart, dayEnd) = day(event.startDate)
                 let effectivelyAllDay = event.isAllDay || PlannerEvent.isImplicitAllDay(
                     start: event.startDate,
                     end: event.endDate,

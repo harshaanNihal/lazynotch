@@ -53,8 +53,8 @@ struct PanelPageTabs: View {
         return showDispatch && canDispatch ? String(localized: "Dispatch") : nil
     }
 
-    /// Control-1...5 jump to these pages in this fixed order, whichever tabs are showing, so a number keeps its meaning.
-    static let shortcutPages: [AuxPage?] = [nil, .planner, .media, .clips, .ask]
+    /// Control-1...7 jump to these pages in this fixed order, whichever tabs are showing, so a number keeps its meaning.
+    static let shortcutPages: [AuxPage?] = [nil, .planner, .media, .clips, .ask, .shelf, .tools]
 
     /// The page behind Control-`number` (1-based), or nil when the number has no page or its tab is hidden.
     /// The inner optional is the page itself: `.some(nil)` is Fleet.
@@ -65,7 +65,7 @@ struct PanelPageTabs: View {
     }
 
     /// Something new on a page not opened since.
-    static func showsDot(_ page: AuxPage?) -> Bool { page == .clips && ClipStore.shared.hasUnseen }
+    static func showsDot(_ page: AuxPage?) -> Bool { (page == .clips || page == .shelf && ShelfSection.isShared()) && ClipStore.shared.hasUnseen }
 
     /// The tab's Control-number hint, or nil for a page with no shortcut.
     static func shortcutNumber(for page: AuxPage?) -> Int? {
@@ -87,7 +87,7 @@ struct PanelPageTabs: View {
         var tabs: [(page: AuxPage?, title: String)] = [(nil, String(localized: "Fleet"))]
         if showDay { tabs.append((.planner, String(localized: "Day"))) }
         if showMusic { tabs.append((.media, String(localized: "Music"))) }
-        if showClips { tabs.append((.clips, String(localized: "Screens"))) }
+        if showClips, !showShelf { tabs.append((.clips, String(localized: "Screens"))) }
         if let title = promptTabTitle(showRewrite: showRewrite, showDispatch: showDispatch, canDispatch: canDispatch) {
             tabs.append((.ask, title))
         }
@@ -106,7 +106,7 @@ struct PanelPageTabs: View {
             showDay: defaults.bool(forKey: AppSettings.showDaySectionKey), showMusic: defaults.bool(forKey: AppSettings.showMusicSectionKey),
             showClips: defaults.bool(forKey: AppSettings.showClipsSectionKey), showRewrite: defaults.bool(forKey: AppSettings.showRewriteSectionKey),
             showDispatch: defaults.bool(forKey: AppSettings.showDispatchSectionKey), canDispatch: DispatchBackend.current != nil,
-            showShelf: defaults.bool(forKey: ExtensionID.shelf.key), showTools: defaults.string(forKey: Extensions.pluginsOnKey)?.isEmpty == false
+            showShelf: defaults.bool(forKey: ExtensionID.shelf.key), showTools: ToolsShown.current(in: defaults)
         )
     }
 
@@ -116,7 +116,7 @@ struct PanelPageTabs: View {
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
     @AppStorage(ExtensionID.shelf.key) private var showShelf = false
-    @AppStorage(Extensions.pluginsOnKey) private var pluginsOn = ""
+    @ToolsShown private var showTools
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var tabRowFocused: Bool
@@ -124,7 +124,7 @@ struct PanelPageTabs: View {
     private var tabs: [(page: AuxPage?, title: String)] {
         Self.visibleTabs(
             showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
-            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf, showTools: !pluginsOn.isEmpty
+            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf, showTools: showTools
         )
     }
 
@@ -204,7 +204,7 @@ struct PanelPageTabs: View {
     }
 }
 
-/// The Control-1...5 page shortcuts. Mounted once in the panel, outside the tab row, so they also work
+/// The Control-1...7 page shortcuts. Mounted once in the panel, outside the tab row, so they also work
 /// on Usage (which has no tab row) and in Settings. Command-1...9 stay with Rewrite and Day.
 struct PanelPageShortcuts: View {
     let onJump: (AuxPage?) -> Void
@@ -215,13 +215,13 @@ struct PanelPageShortcuts: View {
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
     @AppStorage(ExtensionID.shelf.key) private var showShelf = false
-    @AppStorage(Extensions.pluginsOnKey) private var pluginsOn = ""
+    @ToolsShown private var showTools
 
     private var visiblePages: [AuxPage?] {
         PanelPageTabs.visibleTabs(
             showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
-            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf, showTools: !pluginsOn.isEmpty
-        ).map(\.page)
+            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf, showTools: showTools
+        ).map(\.page) + (showClips && showShelf ? [.clips] : [])
     }
 
     var body: some View {

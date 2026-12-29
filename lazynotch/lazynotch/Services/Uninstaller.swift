@@ -100,7 +100,7 @@ struct Uninstaller {
                     DevinUsageService.shared.stopPolling()
                     DevinCloudService.shared.stopPolling()
                     // Off extensions never built their singletons; don't build them just to stop them.
-                    if ExtensionID.rewrite.isOn() { ClipboardHistory.shared.stop() }
+                    if ExtensionID.rewrite.isOn() || ExtensionID.clipboard.isOn() { ClipboardHistory.shared.stop() }
                     if ExtensionID.spend.isOn() {
                         CostHistoryStore.shared.stop()
                         CostHistoryStore.sharedCodex.stop()

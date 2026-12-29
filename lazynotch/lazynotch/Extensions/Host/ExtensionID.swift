@@ -7,6 +7,7 @@ nonisolated enum ExtensionID: String, CaseIterable, Sendable {
     case day, music, screens, rewrite, dispatch, spend, mascots, edgeGlow, agentTools, localServices
     case voice
     case shelf
+    case search, controls, timers, clipboard, system, quickTools
 
     var key: String {
         switch self {
@@ -22,6 +23,7 @@ nonisolated enum ExtensionID: String, CaseIterable, Sendable {
         case .localServices: "extension.localServices"
         case .voice: "extension.voice"
         case .shelf: "extension.shelf"
+        case .search, .controls, .timers, .clipboard, .system, .quickTools: "extension.\(rawValue)"
         }
     }
 

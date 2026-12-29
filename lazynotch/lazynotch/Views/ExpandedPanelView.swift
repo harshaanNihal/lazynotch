@@ -407,7 +407,7 @@ struct ExpandedPanelView: View {
         .animation(layoutEase, value: showsFeed)
         .animation(layoutEase, value: selectedHooklessTarget?.memberId)
         .animation(layoutEase, value: nav.route.showsPageTabs)
-        // Control-1...5 work on every page, Usage and Settings included, so they live outside the tab row.
+        // Control-1...7 work on every page, Usage and Settings included, so they live outside the tab row.
         .background { PanelPageShortcuts(onJump: jumpToPage) }
         // On the body, not on activityContent: that view is the opposite branch to the session list this answers.
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
@@ -717,10 +717,12 @@ struct ExpandedPanelView: View {
     }
 
     private func jumpToPage(_ page: AuxPage?) {
+        let page = ShelfSection.opening(page)
         if nav.jumpToPage(page) { pageChosen(page) }
     }
 
     private func selectPage(_ page: AuxPage?) {
+        let page = ShelfSection.opening(page)
         if nav.selectTab(page) { pageChosen(page) }
     }
 
