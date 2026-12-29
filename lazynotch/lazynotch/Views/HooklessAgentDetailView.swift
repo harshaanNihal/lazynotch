@@ -81,7 +81,7 @@ struct HooklessAgentDetailView: View {
     }
 
     private var cardTitle: some View {
-        let agentName = MascotSlot(agentName: target.agentKind)?.displayName ?? target.agentKind
+        let agentName = MascotSlot.displayName(forAgent: target.agentKind)
         return AgentCardTitle(
             creature: { GlowPet(mood: target.mood, size: $0, mascotSlot: MascotSlot(agentName: target.agentKind)) },
             name: ExpandedPanelView.folderName(target.cwd, fallback: target.agentKind), openTerminal: jump
@@ -98,7 +98,7 @@ struct HooklessAgentDetailView: View {
 
     private var classicHeader: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
-            let agentName = MascotSlot(agentName: target.agentKind)?.displayName ?? target.agentKind
+            let agentName = MascotSlot.displayName(forAgent: target.agentKind)
             if let startedAt = target.activity.startedAt {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
                     PanelKickerLine(head: agentName, detail: " · " + Self.formattedUptime(from: startedAt, now: context.date))

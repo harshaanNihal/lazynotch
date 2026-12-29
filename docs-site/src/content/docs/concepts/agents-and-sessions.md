@@ -26,7 +26,7 @@ A **hooked** session comes from Claude Code, Codex, Devin or Cursor with lazyNot
 | Codex | States, transcripts, permission mode, compaction (shortening the conversation to free up context), and the jump to Codex Desktop. Some permission requests show as **needs you**. Answer them in Codex. |
 | Devin | States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in **Settings › Providers**. No permission cards. Cloud polling talks to `api.devin.ai` and the key is kept in your Keychain. |
 | Cursor | Off until you switch it on. Prompts and tool calls from the Cursor app. No permission cards, and it cannot show Cursor waiting. See [Cursor](/lazynotch/docs/guides/cursor.html). |
-| Hookless agents | Agents without hooks that lazyNotch finds running on this Mac: `claude`, `codex`, `gemini`, `opencode`, `aider`, `cursor-agent`, `amp`, `goose` and `qwen`. |
+| Hookless agents | Agents without hooks that lazyNotch finds running on this Mac: `claude`, `codex`, `gemini`, `opencode`, `copilot`, `aider`, `cursor-agent`, `amp`, `goose` and `qwen`. |
 | Antigravity | No hooks. Its quota comes from its status line, and its token counts from its transcripts. |
 | Herdr panes | lazyNotch runs `herdr agent list`, only when Herdr is installed, and shows an agent in a pane as working, needs you or idle. A Claude Code, Codex or Devin pane with no hooked session does not show as a pane. The exception is a Claude pane whose activity **Agent activity** can read. |
 

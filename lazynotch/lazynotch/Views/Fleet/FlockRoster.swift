@@ -138,7 +138,7 @@ extension ExpandedPanelView {
     static func herdrFlockMember(agent: HerdrAgent, activity: HooklessActivity?) -> FlockMember {
         let mood = activity?.mood ?? agent.mood
         // The creature already shows the mood, so the caption names the model or agent: it fits a 75pt column.
-        let caption = activity?.shortModelName ?? MascotSlot(agentName: agent.kind)?.displayName ?? agent.kind
+        let caption = activity?.shortModelName ?? MascotSlot.displayName(forAgent: agent.kind)
         return FlockMember(
             id: AgentID.herdrPane(agent.paneId).raw,
             title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.kind),
@@ -153,7 +153,7 @@ extension ExpandedPanelView {
 
     static func discoveredFlockMember(agent: DiscoveredAgent, activity: HooklessActivity?) -> FlockMember {
         let mood = activity?.mood ?? agent.mood
-        let caption = activity?.shortModelName ?? MascotSlot(agentName: agent.name)?.displayName ?? agent.name
+        let caption = activity?.shortModelName ?? MascotSlot.displayName(forAgent: agent.name)
         return FlockMember(
             id: AgentID.process(agent.pid).raw,
             title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.name),

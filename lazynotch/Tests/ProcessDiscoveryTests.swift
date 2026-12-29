@@ -29,6 +29,9 @@ final class ProcessDiscoveryTests: XCTestCase {
             ]),
             "gemini"
         )
+        XCTAssertEqual(ProcessDiscoveryService.isAgentExecutable("/opt/homebrew/bin/copilot", args: []), "copilot")
+        XCTAssertEqual(["gemini", "opencode", "copilot", "agy", "claude", "aider"].map(MascotSlot.displayName(forAgent:)),
+                       ["Gemini CLI", "OpenCode", "Copilot CLI", "Antigravity", "Claude", "aider"])
         // Non-agent node script with an agent name later in positional args must not match
         XCTAssertNil(
             ProcessDiscoveryService.isAgentExecutable("node", args: [

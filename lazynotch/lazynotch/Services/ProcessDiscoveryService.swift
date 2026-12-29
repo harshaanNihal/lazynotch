@@ -49,6 +49,7 @@ final class ProcessDiscoveryService {
         "codex",
         "gemini",
         "opencode",
+        "copilot",
         "aider",
         "cursor-agent",
         "amp",

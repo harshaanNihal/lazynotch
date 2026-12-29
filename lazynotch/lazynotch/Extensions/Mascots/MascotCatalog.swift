@@ -76,6 +76,16 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// What to call a Herdr kind or a scanned process. Agents that share a creature or have none keep their own name.
+    static func displayName(forAgent name: String) -> String {
+        switch name.lowercased() {
+        case "gemini": "Gemini CLI"
+        case "opencode": "OpenCode"
+        case "copilot": "Copilot CLI"
+        default: Self(agentName: name)?.displayName ?? name
+        }
+    }
+
     var displayName: String {
         switch self {
         case .claude: "Claude"
