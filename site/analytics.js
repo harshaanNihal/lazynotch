@@ -64,19 +64,24 @@
     };
 
     const done = new Set();
-    const once = (event) => {
-      if (done.has(event)) return;
-      done.add(event);
-      send(event);
+    const once = (event, more) => {
+      const key = event + (more?.project ?? '');
+      if (done.has(key)) return;
+      done.add(key);
+      send(event, more);
     };
+    // A listener that fails says nothing: counting never puts an error on the page.
+    const on = (type, listener) => document.addEventListener(type, (event) => {
+      try { listener(event); } catch {}
+    }, true);
 
     const onLink = (event) => {
       const link = event.target.closest?.('a[href]');
       if (!link || (event.type === 'auxclick' && event.button !== 1)) return;
       const url = new URL(link.href);
-      // A link out of a project's own card opens that project.
+      // A link out of a project's own card opens that project. Counted once a page, with its details opening.
       const card = link.closest('article[id^="case-"]');
-      if (card) send('project_opened', { project: card.id.slice('case-'.length) });
+      if (card) once('project_opened', { project: card.id.slice('case-'.length) });
       const profile = (host, path) => url.host.replace(/^www\./, '') === host && path.test(url.pathname);
       const kind = url.protocol === 'mailto:' ? 'email'
         : profile('linkedin.com', /^\/in\//) ? 'linkedin'
@@ -88,36 +93,36 @@
       else if (/^https?:$/.test(url.protocol) && url.host !== location.host) send('outbound_clicked', { host: url.host });
       else if (IS_DOCS(url.pathname) && !IS_DOCS(location.pathname)) send('docs_opened');
     };
-    document.addEventListener('click', onLink, true);
-    document.addEventListener('auxclick', onLink, true);
+    on('click', onLink);
+    on('auxclick', onLink);
     // Copying an email address is getting in touch too. Which address is never read.
-    document.addEventListener('click', (event) => {
+    on('click', (event) => {
       if (event.target.closest?.('button[data-copy*="@"]')) send('contact_clicked', { kind: 'email' });
-    }, true);
+    });
 
     if (INSTALL) {
       // The copy button, or the command selected and copied by hand.
-      document.addEventListener('click', (event) => {
+      on('click', (event) => {
         const button = event.target.closest?.('button');
         if (button && INSTALL.test(button.dataset.code || COPIES(button))) once('install_copied');
-      }, true);
-      document.addEventListener('copy', () => {
+      });
+      on('copy', () => {
         const node = getSelection().anchorNode;
         const block = (node?.nodeType === 1 ? node : node?.parentElement)?.closest('pre, code');
         if (block && INSTALL.test(block.textContent)) once('install_copied');
-      }, true);
+      });
     }
 
     // Starlight's search box. Only the fact that it was typed in, never what.
-    document.addEventListener('input', (event) => {
+    on('input', (event) => {
       if (event.target.closest?.('site-search')) once('search_used');
-    }, true);
+    });
 
     // A case study opened. `toggle` doesn't bubble, so it is caught on the way down.
-    document.addEventListener('toggle', (event) => {
+    on('toggle', (event) => {
       const project = event.target.open && event.target.dataset?.case;
-      if (project) send('project_opened', { project });
-    }, true);
+      if (project) once('project_opened', { project });
+    });
 
     send('$pageview');
   } catch {
