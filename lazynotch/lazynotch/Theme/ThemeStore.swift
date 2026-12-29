@@ -144,13 +144,19 @@ final class ThemeStore {
         self.defaults = defaults
         self.increaseContrast = increaseContrast
         self.systemIsDark = systemIsDark
-        let storedPackId = defaults.decoded(String.self, forKey: AppSettings.themePackIdKey)
+        var storedPackId = defaults.decoded(String.self, forKey: AppSettings.themePackIdKey)
             ?? defaults.string(forKey: AppSettings.themePackIdKey)
             ?? ThemePack.night.id
         var storedOverrides = defaults.decoded(ThemeOverrides.self, forKey: AppSettings.themeOverridesKey)
             ?? ThemeOverrides()
         // A pack's own window can change in an update, and what equals it now is no longer an edit.
-        if let pack = ThemePack.pack(id: storedPackId) { storedOverrides = storedOverrides.normalized(for: pack) }
+        if let pack = ThemePack.pack(id: storedPackId) {
+            storedOverrides = storedOverrides.normalized(for: pack)
+        } else {
+            // Its files are gone: plain Night, without the edits made on the other theme.
+            storedPackId = ThemePack.night.id
+            storedOverrides = ThemeOverrides()
+        }
 
         let effectivePackId: String
         let effectiveOverrides: ThemeOverrides

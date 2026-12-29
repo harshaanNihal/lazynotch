@@ -19,7 +19,9 @@ struct ThemeStoreClient {
     func index() async throws -> StoreIndex {
         let data = try await Self.fetch(base.appendingPathComponent("index.json"), limit: Self.maxIndexBytes)
         guard let index = try? JSONDecoder().decode(StoreIndex.self, from: data) else { throw ThemeProblem("The store's list can't be read. It may need a newer lazyNotch.") }
-        return index
+        // The id becomes part of an address and of a row's identity.
+        var seen = Set<String>()
+        return StoreIndex(format: index.format, themes: index.themes.filter { ThemeCheck.isUsableId($0.id) && seen.insert($0.id).inserted })
     }
 
     func files(of entry: StoreIndex.Entry) async throws -> [String: Data] {
@@ -62,7 +64,7 @@ struct ThemeStoreClient {
         return link.lastPathComponent == ThemeFile.fileName ? link.deletingLastPathComponent() : link.appendingPathComponent("", isDirectory: true)
     }
 
-    private static let session: URLSession = {
+    private nonisolated static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 60
@@ -71,9 +73,11 @@ struct ThemeStoreClient {
         return URLSession(configuration: configuration)
     }()
 
-    private static func fetch(_ url: URL, limit: Int) async throws -> Data {
+    /// Off the main actor: it can be megabytes.
+    @concurrent
+    private nonisolated static func fetch(_ url: URL, limit: Int) async throws -> Data {
         if url.isFileURL {
-            guard let data = try? Data(contentsOf: url) else { throw ThemeProblem("\(url.lastPathComponent) isn't there.") }
+            guard let handle = try? FileHandle(forReadingFrom: url), let data = try handle.read(upToCount: limit + 1) else { throw ThemeProblem("\(url.lastPathComponent) isn't there.") }
             guard data.count <= limit else { throw ThemeProblem("\(url.lastPathComponent) is too large.") }
             return data
         }

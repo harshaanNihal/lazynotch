@@ -92,11 +92,15 @@ enum ThemeCommand {
             }
             if updates.isEmpty { output("Everything is up to date.") } else { tellApp() }
         case "remove":
-            let id = try one("theme")
+            var id = try one("theme").lowercased()
+            if let pack = (ThemePack.builtIn + library.packs).first(where: { $0.id == id || $0.aliases.contains(id) }) { id = pack.id }
             if ThemePack.builtIn.contains(where: { $0.id == id }) { throw ThemeProblem("\"\(id)\" comes with lazyNotch and can't be removed.") }
-            try library.remove(id)
+            guard library.installed.contains(where: { $0.id == id }) else { throw ThemeProblem("\"\(id)\" isn't added.") }
+            // Night first, so nothing is ever left using a theme that is gone.
             let wasUsed = current(defaults) == id
-            if wasUsed { try await use(.night, defaults) } else { tellApp() }
+            if wasUsed { try await use(.night, defaults) }
+            try library.remove(id)
+            tellApp()
             output(wasUsed ? "Removed. Using Night now." : "Removed.")
         case "new":
             let id = try one("id")
@@ -176,7 +180,8 @@ enum ThemeCommand {
     // MARK: Talking to the app
 
     private static func current(_ defaults: UserDefaults) -> String {
-        defaults.decoded(String.self, forKey: AppSettings.themePackIdKey) ?? defaults.string(forKey: AppSettings.themePackIdKey) ?? ThemePack.night.id
+        if defaults === UserDefaults.standard { CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication) }
+        return defaults.decoded(String.self, forKey: AppSettings.themePackIdKey) ?? defaults.string(forKey: AppSettings.themePackIdKey) ?? ThemePack.night.id
     }
 
     private static func tellApp(use id: String = "") {
@@ -186,7 +191,7 @@ enum ThemeCommand {
     /// The running app switches itself, since it holds the choice; without one, the next start reads it.
     private static func use(_ pack: ThemePack, _ defaults: UserDefaults) async throws {
         guard let bundle = Bundle.main.bundleIdentifier, defaults === UserDefaults.standard,
-              NSRunningApplication.runningApplications(withBundleIdentifier: bundle).contains(where: { $0.processIdentifier != getpid() }) else {
+              NSRunningApplication.runningApplications(withBundleIdentifier: bundle).contains(where: { $0.processIdentifier != getpid() && $0.activationPolicy != .prohibited }) else {
             defaults.setEncoded(pack.id, forKey: AppSettings.themePackIdKey)
             defaults.setEncoded(ThemeOverrides?.none, forKey: AppSettings.themeOverridesKey)
             defaults.setEncoded(ThemeOverrides?.none, forKey: AppSettings.themeTwinOverridesKey)
@@ -222,7 +227,9 @@ enum ThemeCommand {
     }
 
     private static func isCurrent(_ entry: StoreIndex.Entry, in library: ThemeLibrary) -> Bool {
-        library.installed.contains { $0.id == entry.id && $0.receipt.source == ThemeLibrary.Receipt.store && $0.file.version == entry.theme.version }
+        library.installed.contains { $0.id == entry.id && $0.receipt.source == ThemeLibrary.Receipt.store 
+                && entry.theme.version.compare($0.file.version, options: .numeric) != .orderedDescending
+        }
     }
 
     private static func note(_ catalogue: ThemeCatalogue, _ output: (String) -> Void) {

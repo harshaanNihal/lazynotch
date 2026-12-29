@@ -16,7 +16,8 @@ enum NotchDeckMain {
         if CommandLine.arguments.count > 1, ["theme", "help", "--help"].contains(CommandLine.arguments[1]) {
             let words = CommandLine.arguments[1] == "theme" ? Array(CommandLine.arguments.dropFirst(2)) : ["help"]
             Task { exit(await ThemeCommand.run(words)) }
-            RunLoop.main.run()
+            // Never returns, so the app itself can't start beside the command.
+            dispatchMain()
         }
         lazyNotchApp.main()
     }

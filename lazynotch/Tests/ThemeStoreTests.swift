@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 import XCTest
 @testable import lazynotch
@@ -135,7 +136,7 @@ final class ThemeStoreTests: XCTestCase {
 
     func testFontsFromOutsideTheStoreAreLeftOut() throws {
         let file = theme { $0.fonts = ["Face.ttf"] }
-        let files = [ThemeFile.fileName: file.encoded, "Face.ttf": Data([1, 2, 3])]
+        let files = [ThemeFile.fileName: file.encoded, "Face.ttf": try Data(contentsOf: XCTUnwrap(Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil)?.first))]
         try library.add(files, source: "folder")
         let font = library.folder.appendingPathComponent("my-own/Face.ttf")
         XCTAssertFalse(FileManager.default.fileExists(atPath: font.path))
@@ -143,12 +144,44 @@ final class ThemeStoreTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: font.path))
     }
 
+    func testAHugePictureAndAFakeFontAreRefused() throws {
+        // 20,000 × 20,000 px of nothing: a small file that would unpack to more than a gigabyte.
+        let data = NSMutableData()
+        let context = try XCTUnwrap(CGContext(data: nil, width: 20_000, height: 20_000, bitsPerComponent: 8, bytesPerRow: 20_000, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
+        let target = try XCTUnwrap(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(target, try XCTUnwrap(context.makeImage()), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(target))
+        XCTAssertLessThan(data.length, ThemeCheck.maxImageBytes)
+        XCTAssertNil(ThemeCheck.picture(data as Data))
+        XCTAssertThrowsError(try library.add([ThemeFile.fileName: theme { $0.fonts = ["Face.ttf"] }.encoded, "Face.ttf": Data([1, 2, 3])], source: ThemeLibrary.Receipt.store))
+    }
+
+    func testAStoreCantLeadOutsideItsFolder() async throws {
+        try makeStore([theme()])
+        let list = root.appendingPathComponent("store/index.json")
+        let text = try String(contentsOf: list, encoding: .utf8).replacingOccurrences(of: "\"my-own\"", with: "\"../../secret\"")
+        try text.write(to: list, atomically: true, encoding: .utf8)
+        let found = try await command("search")
+        XCTAssertEqual(found, "Nothing found.")
+    }
+
+    func testAddingOfflineNeverGoesBackAVersion() async throws {
+        try makeStore([theme("velvet", version: "1.2.0")])
+        try await command("add", "velvet")
+        defaults.set(root.appendingPathComponent("nowhere").absoluteString, forKey: AppSettings.themeStoreURLKey)
+        try await command("add", "velvet")
+        XCTAssertEqual(library.installed.first { $0.id == "velvet" }?.file.version, "1.2.0")
+    }
+
     func testTheCheckNamesWhatIsHardToRead() throws {
         XCTAssertEqual(try ThemeCheck.problems([ThemeFile.fileName: theme().encoded]), [])
         let dim = try ThemeCheck.problems([ThemeFile.fileName: theme { $0.colours["inkSecondary"] = "#30363c" }.encoded])
         XCTAssertTrue(dim.contains { $0.hasPrefix("inkSecondary is hard to read") }, "\(dim)")
-        let amber = try ThemeCheck.problems([ThemeFile.fileName: theme { $0.colours["alive"] = ThemePalette.needsYouAmber.hexString }.encoded])
-        XCTAssertTrue(amber.contains { $0.contains("amber") }, "\(amber)")
+        for role in ["alive", "aliveInk", "bandAlive"] {
+            XCTAssertThrowsError(try ThemeCheck.problems([ThemeFile.fileName: theme { $0.colours[role] = ThemePalette.needsYouAmber.hexString }.encoded]), role) {
+                XCTAssertTrue($0.localizedDescription.contains("amber"), role)
+            }
+        }
     }
 
     func testANewThemePassesItsOwnCheck() throws {

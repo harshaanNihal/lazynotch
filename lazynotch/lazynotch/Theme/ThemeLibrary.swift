@@ -109,25 +109,23 @@ final class ThemeLibrary {
         return Installed(file: file, pack: pack, receipt: receipt)
     }
 
-    /// The files a theme folder may hold; anything else in it (a preview, a readme) is left where it is.
+    /// The files of a theme folder: `theme.json`, what it names, and licence texts. Anything else in it is never read.
     static func files(in dir: URL) throws -> [String: Data] {
-        let names = try FileManager.default.contentsOfDirectory(atPath: dir.path)
-        var files: [String: Data] = [:]
-        for name in names where !name.hasPrefix(".") {
-            guard let limit = ThemeCheck.limit(for: name) else { continue }
+        func data(_ name: String) throws -> Data? {
+            guard let limit = ThemeCheck.limit(for: name) else { return nil }
             let url = dir.appendingPathComponent(name)
-            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-            guard values.isRegularFile == true else { continue }
+            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]), values.isRegularFile == true else { return nil }
             guard (values.fileSize ?? 0) <= limit else { throw ThemeProblem("\(name) is too large: \(limit / 1024) KB at most.") }
-            files[name] = try Data(contentsOf: url)
+            return try Data(contentsOf: url)
         }
-        return files.filter { name, _ in name == ThemeFile.fileName || Self.isUsed(name, by: files) }
-    }
-
-    /// Only what `theme.json` names, and licence texts, belong to the theme.
-    private static func isUsed(_ name: String, by files: [String: Data]) -> Bool {
-        guard let data = files[ThemeFile.fileName], let file = try? ThemeFile.decode(data) else { return false }
-        return name == file.image || file.fonts?.contains(name) == true || name.hasSuffix(".txt")
+        guard let json = try data(ThemeFile.fileName) else { throw ThemeProblem("There is no theme.json.") }
+        let file = try ThemeFile.decode(json)
+        let texts = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".txt") }
+        let names = Set([file.image].compactMap(\.self) + (file.fonts ?? []) + texts)
+        guard names.count < ThemeCheck.maxFiles else { throw ThemeProblem("A theme can have \(ThemeCheck.maxFiles) files at most.") }
+        var files = [ThemeFile.fileName: json]
+        for name in names { files[name] = try data(name) }
+        return files
     }
 
     // MARK: Adding and removing
@@ -141,7 +139,7 @@ final class ThemeLibrary {
             other.id != file.id && ([other.id] + other.pack.aliases).contains { ([file.id] + (file.aliases ?? [])).contains($0) }
         }) { throw ThemeProblem("\(clash.file.name) already uses that id.") }
         // A broken font file can harm the app that opens it, so only the store's reviewed ones are kept.
-        if source != Receipt.store { for name in files.keys where ["ttf", "otf"].contains((name as NSString).pathExtension.lowercased()) { files[name] = nil } }
+        if source != Receipt.store { for name in files.keys where ThemeCheck.isFont(name) { files[name] = nil } }
 
         let manager = FileManager.default
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)

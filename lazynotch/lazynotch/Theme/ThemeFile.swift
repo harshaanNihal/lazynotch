@@ -69,6 +69,7 @@ struct ThemeFile: Codable, Equatable, Sendable {
         do { file = try JSONDecoder().decode(ThemeFile.self, from: data) } catch let error as DecodingError {
             throw ThemeProblem("theme.json: \(Self.explain(error))")
         }
+        guard file.format >= 1 else { throw ThemeProblem("theme.json: \"format\" must be 1.") }
         guard file.format <= currentFormat else { throw ThemeProblem("\(file.name) needs a newer lazyNotch.") }
         return file
     }

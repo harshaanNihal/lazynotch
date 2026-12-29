@@ -1,4 +1,5 @@
 import CryptoKit
+import CoreText
 import ImageIO
 import SwiftUI
 
@@ -19,11 +20,18 @@ enum ThemeCheck {
         }
     }
 
+    static func isFont(_ name: String) -> Bool { ["ttf", "otf"].contains((name as NSString).pathExtension.lowercased()) }
+
     static func sha256(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 
-    /// Never more than 1600 px across, whatever the file says it is.
+    static func isUsableId(_ id: String) -> Bool { id.count <= 40 && id.wholeMatch(of: /[a-z][a-z0-9]*(-[a-z0-9]+)*/) != nil }
+
+    /// Never more than 1600 px across. A small file can unpack to gigabytes, so its size is read before it is.
     static func picture(_ data: Data) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = facts[kCGImagePropertyPixelWidth] as? Int, let height = facts[kCGImagePropertyPixelHeight] as? Int,
+              (1...8192).contains(width), (1...8192).contains(height) else { return nil }
         return CGImageSourceCreateThumbnailAtIndex(source, 0, [
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: 1600, kCGImageSourceShouldCacheImmediately: true,
@@ -39,7 +47,7 @@ enum ThemeCheck {
             guard data.count <= limit else { throw ThemeProblem("\(name) is too large: \(limit / 1024) KB at most.") }
         }
         let file = try ThemeFile.decode(data)
-        for id in [file.id] + (file.aliases ?? []) + [file.twin].compactMap(\.self) where id.wholeMatch(of: /[a-z][a-z0-9]*(-[a-z0-9]+)*/) == nil || id.count > 40 {
+        for id in [file.id] + (file.aliases ?? []) + [file.twin].compactMap(\.self) where !isUsableId(id) {
             throw ThemeProblem("\"\(id)\" isn't a usable id. Use small letters, digits and dashes.")
         }
         if ThemePack.builtIn.contains(where: { pack in ([file.id] + (file.aliases ?? [])).contains { pack.id == $0 || pack.aliases.contains($0) } }) {
@@ -49,10 +57,23 @@ enum ThemeCheck {
         guard file.version.wholeMatch(of: /\d{1,4}\.\d{1,4}\.\d{1,4}/) != nil else { throw ThemeProblem("version: write it like 1.0.0.") }
         var image: CGImage?
         if let name = file.image {
-            guard let data = files[name], let read = picture(data) else { throw ThemeProblem("image: \(name) is missing or isn't a picture.") }
+            guard let data = files[name], let read = picture(data) else { throw ThemeProblem("image: \(name) is missing, isn't a picture, or is over 8192 pixels wide or high.") }
             image = read
         }
-        return (file, try file.pack(picture: image))
+        for name in file.fonts ?? [] {
+            guard isFont(name) else { throw ThemeProblem("fonts: \(name) isn't a .ttf or .otf file.") }
+            // Outside the store the file isn't there: it was left out when the theme was added.
+            if let data = files[name], ((CTFontManagerCreateFontDescriptorsFromData(data as CFData) as? [CTFontDescriptor]) ?? []).isEmpty {
+                throw ThemeProblem("fonts: \(name) isn't a font.")
+            }
+        }
+        let pack = try file.pack(picture: image)
+        let p = pack.palette
+        for (name, colour) in [("alive", p.aliveFill), ("aliveInk", p.aliveInk), ("bandAlive", p.bandAlive)]
+        where ThemePalette.isReservedForNeedsYou(colour, needsYou: p.needsYouFill) {
+            throw ThemeProblem("\(name) is too close to amber, which always means an agent needs you.")
+        }
+        return (file, pack)
     }
 
     static func problems(_ files: [String: Data]) throws -> [String] {
@@ -66,9 +87,6 @@ enum ThemeCheck {
         for (name, ink) in inks(p) {
             let ratio = min(ThemePalette.contrastRatio(ink, p.ground), ThemePalette.contrastRatio(ink, p.well))
             if ratio < ThemePalette.minimumTextContrast { found.append("\(name) is hard to read: \(ratio.formatted(.number.precision(.fractionLength(1)))) to 1 on its background, and 4.5 is the least.") }
-        }
-        if ThemePalette.isReservedForNeedsYou(p.aliveFill, needsYou: p.needsYouFill) {
-            found.append("alive is too close to amber, which always means an agent needs you.")
         }
         if found.isEmpty, pack.backdrop != nil {
             let worst = worstContrast(.resolve(pack: pack, overrides: ThemeOverrides()))
