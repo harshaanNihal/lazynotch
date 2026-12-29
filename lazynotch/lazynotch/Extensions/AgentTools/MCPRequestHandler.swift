@@ -57,6 +57,7 @@ final class MCPRequestHandler {
     private let fleetEntries: () -> [AgentEntry]
     private let showHooklessAgents: () -> Bool
     private let excludedAccountKeys: () -> Set<String>
+    private let questions: ScriptQuestionStore
 
     private var rateLimitTimestamps: [String: [Date]] = [:]
 
@@ -76,7 +77,8 @@ final class MCPRequestHandler {
         },
         fleetEntries: @escaping () -> [AgentEntry] = { SessionStore.shared.agents },
         showHooklessAgents: @escaping () -> Bool = { AppSettings.showHooklessAgents() },
-        excludedAccountKeys: @escaping () -> Set<String> = { ClaudeAccountStore.excludedKeys() }
+        excludedAccountKeys: @escaping () -> Set<String> = { ClaudeAccountStore.excludedKeys() },
+        questions: ScriptQuestionStore = .shared
     ) {
         self.isEnabled = isEnabled
         self.isDayOn = isDayOn
@@ -89,6 +91,7 @@ final class MCPRequestHandler {
         self.fleetEntries = fleetEntries
         self.showHooklessAgents = showHooklessAgents
         self.excludedAccountKeys = excludedAccountKeys
+        self.questions = questions
     }
 
     func handle(_ request: MCPRequest) async -> Data {
@@ -101,7 +104,7 @@ final class MCPRequestHandler {
             return Self.errorData("Agent tools are disabled in lazyNotch Settings > Extensions")
         }
 
-        guard MCPTools.knownToolNames.contains(tool) else {
+        guard MCPTools.knownToolNames.contains(tool) || MCPTools.scriptToolNames.contains(tool) else {
             return Self.errorData("Unknown tool: \(tool)")
         }
 
@@ -124,6 +127,18 @@ final class MCPRequestHandler {
             return handleFocusStatus(now: currentNow)
         case "fleet_status":
             return handleFleetStatus(now: currentNow)
+        case "ask":
+            guard let question = ScriptQuestion.make(
+                text: arguments["question"] as? String, yes: arguments["yes"] as? String, no: arguments["no"] as? String, now: currentNow
+            ) else { return Self.errorData("The question is empty") }
+            guard let id = questions.ask(question, now: currentNow) else {
+                return Self.errorData("Too many questions (\(ScriptQuestionStore.maxOpen) open, \(ScriptQuestionStore.maxPerMinute) a minute)")
+            }
+            return Self.jsonData(["id": id])
+        case "ask_answer":
+            guard let id = arguments["id"] as? String else { return Self.errorData("Invalid ask_answer arguments: id is required") }
+            if arguments["close"] as? Bool == true { questions.answer(id, .closed, now: currentNow) }
+            return Self.jsonData(questions.collect(id, now: currentNow).map { ["answer": $0.rawValue] } ?? [:])
         default:
             return Self.errorData("Unknown tool: \(tool)")
         }

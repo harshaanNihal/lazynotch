@@ -15,6 +15,9 @@ nonisolated enum MCPTools {
         "fleet_status",
     ]
 
+    /// What `lazynotch ask` uses. Not offered to agents: they have their own way to ask.
+    static let scriptToolNames: Set<String> = ["ask", "ask_answer"]
+
     static let definitions: [[String: Any]] = [
         [
             "name": "notify",

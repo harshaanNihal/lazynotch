@@ -476,6 +476,8 @@ struct ExpandedPanelView: View {
                 .transition(.opacity)
         }
 
+        Extensions.scriptQuestions
+
         if agentToolsOn && !SignalStore.shared.signals.isEmpty {
             SignalPills(signals: SignalStore.shared.signals)
                 .panelContentInset()

@@ -144,6 +144,19 @@ enum Extensions {
     static var pluginRows: some View { PluginRows() }
     static let pluginsOnKey = PluginStore.onKey
     static func startPlugins() { PluginStore.startIfUsed() }
+    /// `lazynotch notify` and `lazynotch ask`, and the questions they leave on Fleet.
+    static let scriptHelp = ScriptCommand.help
+    nonisolated static func runScript(_ command: String, _ words: [String]) -> Int32 { ScriptCommand.run(command, words) }
+    @ViewBuilder static var scriptQuestions: some View {
+        let questions = ScriptQuestionStore.shared.questions
+        if ExtensionID.agentTools.isOn(), !questions.isEmpty {
+            ScriptQuestionRows(questions: questions)
+                .panelContentInset()
+                .padding(.bottom, 8)
+                .transition(.opacity)
+        }
+    }
+    static func isScriptReadout(_ sessionId: String) -> Bool { sessionId.hasPrefix(ScriptQuestionStore.readoutPrefix) }
     static func isPluginReadout(_ sessionId: String) -> Bool { sessionId.hasPrefix(PluginStore.readoutPrefix) }
 
     /// Mascots are a part of the theme, not a switch of their own; the Theme page reaches them here.

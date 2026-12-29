@@ -267,6 +267,6 @@ nonisolated enum MCPBridge {
     }
 
     private static func logDiagnostic(_ message: String) {
-        FileHandle.standardError.write(Data("[lazynotch --mcp] \(message)\n".utf8))
+        FileHandle.standardError.write(Data("[lazynotch] \(message)\n".utf8))
     }
 }

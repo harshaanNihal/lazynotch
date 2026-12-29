@@ -764,6 +764,11 @@ struct NotchContentView: View {
             nav.openAux(.tools)
             return panelManager.expand()
         }
+        // The question is on Fleet, which is where the panel goes back to.
+        guard !Extensions.isScriptReadout(sessionId) else {
+            _ = nav.jumpToPage(nil)
+            return panelManager.expand()
+        }
         openSession(sessionId)
     }
 
