@@ -31,6 +31,13 @@ struct MarkdownText: View {
             inlineMarkdownText(content)
                 .fixedSize(horizontal: false, vertical: true)
 
+        case .heading(let level, let content):
+            inlineMarkdownText(content, size: fontSize + (level == 1 ? 3 : level == 2 ? 1.5 : 0))
+                .bold()
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+                .accessibilityAddTraits(.isHeader)
+
         case .unorderedListItem(let content):
             HStack(alignment: .top, spacing: 6) {
                 SwiftUI.Text("\u{2022}")
@@ -73,8 +80,9 @@ struct MarkdownText: View {
         }
     }
 
-    private func inlineMarkdownText(_ content: String) -> SwiftUI.Text {
-        FileChipText.render(
+    private func inlineMarkdownText(_ content: String, size: CGFloat? = nil) -> SwiftUI.Text {
+        let fontSize = size ?? fontSize
+        return FileChipText.render(
             markdown: content,
             surface: .panel,
             baseColor: baseColor,
@@ -87,8 +95,9 @@ struct MarkdownText: View {
 
 // MARK: - Block Parsing
 
-private enum MarkdownBlock {
+enum MarkdownBlock: Equatable {
     case paragraph(String)
+    case heading(Int, String)
     case unorderedListItem(String)
     case orderedListItem(Int, String)
     case blockquote(String)
@@ -98,15 +107,17 @@ private enum MarkdownBlock {
 // Hoisted so each regex compiles once rather than on every line of every render.
 private let orderedListMarkerPattern = /^(\d+)\.\s+/
 private let orderedListItemPattern = /^(\d+)\.\s+(.+)$/
+private let headingPattern = /^(#{1,6})\s+(.+?)\s*#*\s*$/
 
 private func isBlockLevelLine(_ line: String) -> Bool {
     line.hasPrefix("```") || line.hasPrefix("> ") ||
     line.hasPrefix("- ") || line.hasPrefix("* ") || line.hasPrefix("+ ") ||
     line.firstMatch(of: orderedListMarkerPattern) != nil ||
+    line.firstMatch(of: headingPattern) != nil ||
     line.trimmingCharacters(in: .whitespaces).isEmpty
 }
 
-private func parseBlocks(_ text: String) -> [MarkdownBlock] {
+func parseBlocks(_ text: String) -> [MarkdownBlock] {
     let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     var blocks: [MarkdownBlock] = []
     var i = 0
@@ -123,6 +134,12 @@ private func parseBlocks(_ text: String) -> [MarkdownBlock] {
             }
             if i < lines.count { i += 1 }
             blocks.append(.codeBlock(codeLines.joined(separator: "\n")))
+            continue
+        }
+
+        if let match = line.firstMatch(of: headingPattern) {
+            blocks.append(.heading(match.1.count, String(match.2)))
+            i += 1
             continue
         }
 
