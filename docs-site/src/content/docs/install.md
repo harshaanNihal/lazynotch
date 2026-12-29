@@ -44,7 +44,7 @@ Setup opens by itself about two seconds after launch on a new install. It does n
 | Choice | What it does |
 | --- | --- |
 | Agent switches | Each agent that lazyNotch found has a switch, with the files that **Connect** will change below its name. The default Claude account, Codex and Devin start on. [Cursor](/lazynotch/docs/guides/cursor.html) is listed if it is on this Mac, and starts off. |
-| **Customize** <span class="tag">Optional</span> | Shows every Claude account, the [presets](#presets), and switches for **Day**, **Music**, **Screens**, **Shelf**, **Rewrite** and **Dispatch** (only with Herdr or tmux). They start off, and there are no theme switches. |
+| **Customize** <span class="tag">Optional</span> | Shows every Claude account, the [presets](#presets), and switches for **Day**, **Music**, **Screens**, **Shelf**, **Rewrite** and **Dispatch** (only with Claude Code). They start off, and there are no theme switches. |
 | **Show changes** | In **Customize**. Previews the edit to each file before anything is written. |
 | **Never touch** | A Claude account marked this way cannot be selected in **Customize**. lazyNotch stays out of it. |
 | **Connect** | Adds hooks for the agents you chose, and only then. If Setup finds no supported agent, the button reads **Continue**, and you connect later in **Settings › Providers**. |
@@ -59,7 +59,7 @@ Two presets set every [extension](/lazynotch/docs/concepts/core-and-extensions.h
 | Preset | What it does |
 | --- | --- |
 | Minimal | Turns every extension off. You keep Fleet, the themes and the mascots. |
-| Everything | Turns on every extension. **Dispatch** turns on only when Herdr or tmux is installed, and **Voice typing** only on macOS 26 or later. The hint says it may ask for Music and Desktop folder access: turning on **Music** and **Screens** can lead macOS to ask. See [What lazyNotch reads and sends](/lazynotch/docs/privacy.html). |
+| Everything | Turns on every extension. **Dispatch** turns on only when Claude Code is installed, and **Voice typing** only on macOS 26 or later. The hint says it may ask for Music and Desktop folder access: turning on **Music** and **Screens** can lead macOS to ask. See [What lazyNotch reads and sends](/lazynotch/docs/privacy.html). |
 
 A preset only flips extension switches. It never changes a setting inside an extension, or an opt-in, such as **Show lyrics** or **Claude live quota**.
 

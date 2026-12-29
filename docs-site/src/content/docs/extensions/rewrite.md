@@ -38,7 +38,7 @@ Switching it on starts in-memory clipboard polling every second and registers an
 
 ## What you see {#what-you-see}
 
-The headline reads **Rewrite the clipboard**, with a **Text** / **Agent** switch on the right when [Dispatch](/lazynotch/docs/extensions/dispatch.html) is on and Herdr or tmux is available.
+The headline reads **Rewrite the clipboard**, with a **Text** / **Agent** switch on the right when [Dispatch](/lazynotch/docs/extensions/dispatch.html) is on and Claude Code is installed.
 
 - **Composer.** Multi-line prompt box with a command hint underneath for `> task`, `> focus`, `> open`, and `> agent`.
 - **Source.** Shows loaded clipboard text with **Clear** and **Edit chips…**, or **Paste clipboard** when empty.
@@ -88,7 +88,7 @@ All Claude failure messages except the missing-account message include a **Try a
 | `> task <text>` | Adds a reminder in [Day](/lazynotch/docs/extensions/day.html) (“Added to Reminders: &lt;title&gt;” or “Couldn’t save the task. Check Reminders and try again.”). |
 | `> focus <minutes>` | Starts a Focus timer in Day for 1–600 whole minutes (“Focus started · &lt;duration&gt;”). Invalid values show the command hint. |
 | `> open <url>` | Opens an `http` or `https` URL in your default browser, adding `https://` if omitted (“Opening &lt;host&gt;” or “Couldn’t open &lt;host&gt;.”). |
-| `> agent [task]` | Switches to [Dispatch](/lazynotch/docs/extensions/dispatch.html) mode (when Dispatch is on and Herdr or tmux is available) with the task pre-filled. |
+| `> agent [task]` | Switches to [Dispatch](/lazynotch/docs/extensions/dispatch.html) mode (when Dispatch is on and Claude Code is installed) with the task pre-filled. |
 
 ### Keyboard shortcuts
 

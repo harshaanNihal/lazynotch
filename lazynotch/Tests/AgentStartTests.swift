@@ -86,6 +86,10 @@ final class AgentStartTests: XCTestCase {
 
     // MARK: Pictures
 
+    func testTestsNeverTouchTheInstalledAppsPictures() {
+        XCTAssertFalse(DispatchPictures().root.path.contains("Application Support"))
+    }
+
     func testOnlyOldDraftFoldersAreRemoved() throws {
         let pictures = DispatchPictures(root: try folder())
         let draft = UUID()

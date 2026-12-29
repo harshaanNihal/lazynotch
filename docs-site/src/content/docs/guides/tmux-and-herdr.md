@@ -31,7 +31,7 @@ When Herdr is installed, lazyNotch also runs `herdr agent list`. An agent in a p
 
 ## Start an agent {#dispatch}
 
-Switch on [Dispatch](/lazynotch/docs/extensions/dispatch.html). It opens a Herdr tab or a tmux window in the folder you pick and starts Claude Code with your task. With both installed, choose one in **Dispatch settings**.
+Switch on [Dispatch](/lazynotch/docs/extensions/dispatch.html). It opens a Herdr tab or a tmux window in the folder you pick and starts Claude Code with your task. Choose which one under **Starts in**. **No terminal** starts Claude in the background instead.
 
 ## Fewer sounds while you watch {#quiet}
 

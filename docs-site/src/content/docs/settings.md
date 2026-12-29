@@ -164,7 +164,7 @@ The list has three groups: **In the panel**, **For your agents** and **Around th
 | Music | Off | Now playing in the panel and the closed notch. See [Music](/lazynotch/docs/extensions/music.html). |
 | Screens | Off | Your latest screenshots, one tap away. See [Screens](/lazynotch/docs/extensions/screens.html). |
 | Rewrite | Off | Rewrite what you copied, with a shortcut. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
-| Dispatch | Off | Start an agent in Herdr or tmux from the panel. With both installed, Dispatch settings chooses which. The row is disabled and reads **Needs Herdr or tmux** when neither is installed. See [Dispatch](/lazynotch/docs/extensions/dispatch.html). |
+| Dispatch | Off | Start an agent from the panel, with or without a terminal. Dispatch settings chooses where. The row is disabled and reads **Needs Claude Code** when Claude Code, Herdr and tmux are all missing. See [Dispatch](/lazynotch/docs/extensions/dispatch.html). |
 | Spend | Off | What your agents cost, by day and by model. See [Spend](/lazynotch/docs/extensions/spend.html). |
 | Edge glow | Off | A soft glow at the screen edge when an agent needs you. See [Edge glow](/lazynotch/docs/extensions/edge-glow.html). |
 | Agent tools | Off | Let agents add reminders and show you a note. See [Agent tools](/lazynotch/docs/extensions/agent-tools.html). |

@@ -83,7 +83,7 @@ The session strip covers 09:00 to 18:00 and widens for sessions outside those ho
 
 ### Notes
 
-Notes is a text card headed **Notes**. Empty, it reads “Jot something down.” The footer shows the shortcuts that apply, joined by ·: **⌘↩ makes a task** when Reminders is allowed, and **⇧⌘↩ sends to an agent** when Dispatch is on and Herdr or tmux is installed.
+Notes is a text card headed **Notes**. Empty, it reads “Jot something down.” The footer shows the shortcuts that apply, joined by ·: **⌘↩ makes a task** when Reminders is allowed, and **⇧⌘↩ sends to an agent** when Dispatch is on and Claude Code is installed.
 
 ### In the closed notch
 
@@ -140,7 +140,7 @@ With **Hold finished-agent sounds during Focus** on, an interactive agent that f
 
 - Type in the card. Notes autosaves after each change, when you leave the page and when you quit.
 - Press <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> on a line to make it a Reminders task. Only the line’s text becomes the title, and the line gets a “→ ” marker at its start. The line shows a tick when that reminder is completed, and clicking the arrow opens the reminder in Reminders. A line that already starts with “→ ” or “⇢ ” is ignored if you capture it again.
-- Press <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span> to send the line as a new Claude task through Dispatch. The line is marked with “⇢ ”. This needs Dispatch on and Herdr or tmux installed.
+- Press <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span> to send the line as a new Claude task through Dispatch. The line is marked with “⇢ ”. This needs Dispatch on and Claude Code installed.
 - Without Reminders access, a task attempt says “Allow Reminders in Day › Today to make tasks.” If saving fails, it says “Couldn’t save the task. Check Reminders and try again.”
 - If the notes file exists but cannot be read, the editor becomes read-only and shows “Couldn’t open your notes file. Changes aren’t being saved.” Nothing is overwritten.
 

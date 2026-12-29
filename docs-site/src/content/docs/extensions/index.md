@@ -9,7 +9,7 @@ Extensions add features to Fleet. Each is off until you switch it on.
 <div><dt>What it is</dt><dd>Optional features for Fleet, each with one switch.</dd></div>
 <div><dt>Where it lives</dt><dd>Settings › Extensions</dd></div>
 <div><dt>Defaults</dt><dd>Everything beyond the core is off on a new install.</dd></div>
-<div><dt>Needs</dt><dd>Nothing until you use a feature. Dispatch needs Herdr or tmux. Voice typing needs macOS 26.</dd></div>
+<div><dt>Needs</dt><dd>Nothing until you use a feature. Dispatch needs Claude Code. Voice typing needs macOS 26.</dd></div>
 </dl>
 
 ## All feature extensions {#all-extensions}
@@ -22,7 +22,7 @@ Every feature starts off on a new install.
 | [Music](/lazynotch/docs/extensions/music.html) | Now playing in the panel and the closed notch. | Off |
 | [Screens](/lazynotch/docs/extensions/screens.html) | Your latest screenshots, one tap away. | Off |
 | [Rewrite](/lazynotch/docs/extensions/rewrite.html) | Rewrite what you copied, with a shortcut. | Off |
-| [Dispatch](/lazynotch/docs/extensions/dispatch.html) | Start an agent in Herdr or tmux from the panel. Needs Herdr or tmux. | Off |
+| [Dispatch](/lazynotch/docs/extensions/dispatch.html) | Start an agent from the panel, with or without a terminal. Needs Claude Code. | Off |
 | [Spend](/lazynotch/docs/extensions/spend.html) | What your agents cost, by day and by model. | Off |
 | [Edge glow](/lazynotch/docs/extensions/edge-glow.html) | A soft glow at the screen edge when an agent needs you. | Off |
 | [Agent tools](/lazynotch/docs/extensions/agent-tools.html) | Let agents add reminders and show you a note. | Off |
@@ -48,7 +48,7 @@ For what an upgrade keeps on, see [Minimal and Everything presets](/lazynotch/do
 
 While an extension is on and has its own settings, a gear on its row opens them. Day, Music, Rewrite, Dispatch, Edge glow, Agent tools, Local services and Voice typing have one. Agent tools keeps its gear while off, for its remove command. Screens, Spend and Shelf have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.
 
-**Dispatch** needs Herdr or tmux. If neither is installed, its switch is greyed out and the row reads **Needs Herdr or tmux**.
+**Dispatch** needs Claude Code. Without it, its switch is greyed out and the row reads **Needs Claude Code**.
 
 First-run Setup also offers a few feature switches under **Customize**: see [Setup, choice by choice](/lazynotch/docs/install.html#first-run).
 

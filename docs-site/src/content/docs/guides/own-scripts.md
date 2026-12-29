@@ -8,27 +8,22 @@ Your scripts can talk to lazyNotch: show a note in Fleet when a long job ends, o
 ## Show a note when a job ends {#signal}
 
 1. Open **Settings › Extensions** and switch on **Agent tools**.
-2. Save this as `notify.sh` in your project. It runs the command you give it, then posts a note:
-
-   ```sh title="notify.sh"
-   #!/bin/sh
-   "$@"
-   status=$?
-   if [ "$status" -eq 0 ]; then title="Job finished"; level="info"
-   else title="Job failed"; level="alert"
-   fi
-   printf '{"signal":{"title":"%s","level":"%s"}}' "$title" "$level" \
-     | nc -U "$HOME/Library/Application Support/lazyNotch/lazynotch.sock"
-   exit "$status"
-   ```
-
-3. Run it:
+2. Wrap the command you wait for like this:
 
    ```sh title="Terminal"
-   sh notify.sh npm test
+   if npm test; then lazynotch notify "Tests passed"
+   else lazynotch notify "Tests failed" --alert; fi
    ```
 
-4. When the command ends, a note with **Job finished** or **Job failed** appears at the top of Fleet. Close it with the cross.
+3. When the command ends, a note appears at the top of Fleet. Close it with the cross.
+
+## Ask before a script goes on {#ask}
+
+```sh title="Terminal"
+lazynotch ask "Ship it?" && ./deploy.sh
+```
+
+The question shows on Fleet, and the script waits. It goes on only after **Yes**. Add `--wait 60` to stop waiting after a minute.
 
 While Agent tools is on, any program that runs as you can send these. The fields and limits are in [Agent tools](/lazynotch/docs/extensions/agent-tools.html).
 

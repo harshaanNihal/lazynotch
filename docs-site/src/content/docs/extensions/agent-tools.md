@@ -57,6 +57,22 @@ printf '{"signal":{"title":"Build finished","url":"http://localhost:3000"}}' \
 - `url` (optional): `http` or `https` URL (other schemes are dropped).
 - `level` (optional): `"info"` (default, lime dot) or `"alert"` (fault red dot).
 
+### Ask or notify with the command {#command}
+
+The `lazynotch` command does the same without the JSON. It can also ask you a question and wait. **Agent tools** has to be on.
+
+```sh title="Terminal"
+lazynotch notify "Build finished" --url http://localhost:3000
+lazynotch ask "Ship it?" && ./deploy.sh
+```
+
+| Command | Options | What it does |
+| --- | --- | --- |
+| `lazynotch notify "<title>"` | `--detail`, `--url`, `--alert` | Shows a pill, as a signal does |
+| `lazynotch ask "<question>"` | `--yes`, `--no` (your own labels), `--wait <seconds>` | Asks on Fleet and prints `yes` or `no` |
+
+`ask` ends with 0 for yes, 1 for no and 2 when there was no answer. So `&&` runs the next command only after a yes.
+
 ### Connect Claude Code (MCP)
 
 Run the **Add** command shown in **Settings › Extensions › Agent tools settings** for each Claude account you want connected:

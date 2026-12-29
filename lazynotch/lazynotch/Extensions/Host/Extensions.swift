@@ -86,7 +86,10 @@ enum Extensions {
                 DispatchBackend.syncPolling()
                 Task.detached(priority: .background) { DispatchPictures().removeOld() }
             },
-            deactivate: { TmuxService.stopIfCreated() }
+            deactivate: {
+                TmuxService.stopIfCreated()
+                DispatchPictures().removeOld(now: .distantFuture)
+            }
         ),
         FeatureExtension(
             id: .spend, name: String(localized: "Spend"),

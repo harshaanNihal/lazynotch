@@ -56,7 +56,7 @@ A new install starts with the Fleet tab, which shows your agents, and six themes
 | [Screens](https://harshaannihal.github.io/lazynotch/docs/extensions/screens.html) | Recent screenshots to copy or hand to an agent |
 | [Shelf](https://harshaannihal.github.io/lazynotch/docs/extensions/shelf.html) | Drop a file on the notch to keep it, AirDrop it or give it to an agent |
 | [Rewrite](https://harshaannihal.github.io/lazynotch/docs/extensions/rewrite.html) | Rewrites the text you copied, through your Claude CLI |
-| [Dispatch](https://harshaannihal.github.io/lazynotch/docs/extensions/dispatch.html) | Starts Claude on a task in tmux or Herdr, a terminal for agents |
+| [Dispatch](https://harshaannihal.github.io/lazynotch/docs/extensions/dispatch.html) | Starts Claude on a task in tmux, in Herdr (a terminal for agents) or with no terminal |
 | [Spend](https://harshaannihal.github.io/lazynotch/docs/extensions/spend.html) | What your agents cost, by day and by model |
 | [Voice typing](https://harshaannihal.github.io/lazynotch/docs/extensions/voice.html) | Hold right Option, speak, and the words are typed at the cursor; or talk to your agents and answer their questions with right Command (macOS 26) |
 | [Edge glow](https://harshaannihal.github.io/lazynotch/docs/extensions/edge-glow.html) | A soft glow when an agent needs you |

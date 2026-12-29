@@ -223,9 +223,9 @@ One screen that shows what works and what needs you.
 
 ### Dispatch is greyed out
 
-**Cause.** The row reads **Needs Herdr or tmux** because neither is installed. **Everything** skips it for the same reason.
+**Cause.** The row reads **Needs Claude Code** because lazyNotch found no `claude` command. **Everything** skips it for the same reason.
 
-**Fix.** Install Herdr or tmux, then switch Dispatch on.
+**Fix.** Install Claude Code, reopen lazyNotch, then switch Dispatch on.
 
 ### Lyrics do not show
 

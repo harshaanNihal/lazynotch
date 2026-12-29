@@ -5,8 +5,14 @@ import AppKit
 nonisolated struct DispatchPictures: Sendable {
     static let keptFor: TimeInterval = 7 * 24 * 3600
 
-    var root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("lazyNotch/Attachments", isDirectory: true)
+    var root = Self.defaultRoot
+
+    /// A test that switches Dispatch off must not clear the installed app's pictures.
+    private static let defaultRoot = (
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            ? FileManager.default.temporaryDirectory
+            : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    ).appendingPathComponent("lazyNotch/Attachments", isDirectory: true)
 
     func save(_ png: Data, draft: UUID) throws -> URL {
         let folder = root.appendingPathComponent(draft.uuidString, isDirectory: true)
