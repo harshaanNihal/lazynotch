@@ -35,6 +35,7 @@ Gemini CLI and Copilot CLI use a hook script that needs Apple’s Command Line T
 ## Copilot CLI {#copilot}
 
 - While a request is in the notch, Copilot CLI shows no prompt of its own. Its terminal says **Answer in lazyNotch, or wait to answer here**.
+- When it asks about several things at once, you see them one after another.
 - To answer in the terminal instead, click **Open terminal** on the card, or wait two minutes. Copilot CLI then asks there.
 - If lazyNotch is not running, Copilot CLI asks in its terminal as usual.
 - lazyNotch cannot see the permissions you saved inside Copilot CLI, or an “allow all” you chose during a session. It may ask you about something Copilot CLI would have allowed.

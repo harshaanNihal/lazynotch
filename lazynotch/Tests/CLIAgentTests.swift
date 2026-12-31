@@ -110,7 +110,7 @@ final class CLIAgentTests: XCTestCase {
         let hooks = try XCTUnwrap(try object(copilot.configURL)["hooks"] as? [String: [[String: Any]]])
         let hookLimit = try XCTUnwrap(hooks["PermissionRequest"]?.first?["timeoutSec"] as? Double)
         let script = try String(contentsOf: XCTUnwrap(copilot.scriptURL), encoding: .utf8)
-        let readLimit = try XCTUnwrap(script.firstMatch(of: /sock\.settimeout\((\d{2,})\)/).flatMap { Double($0.1) })
+        let readLimit = try XCTUnwrap(script.firstMatch(of: /HOLD = (\d+)/).flatMap { Double($0.1) })
 
         XCTAssertLessThan(HookInteractionRequest.waitTimeout(for: .copilot), readLimit)
         XCTAssertLessThan(readLimit, hookLimit)
@@ -226,6 +226,14 @@ final class CLIAgentTests: XCTestCase {
         func add(_ envelope: AgentHookEnvelope) { lock.withLock { stored.append(envelope) } }
     }
 
+    private final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var now = 0
+        private(set) var most = 0
+        func enter() { lock.withLock { now += 1; most = max(most, now) } }
+        func leave() { lock.withLock { now -= 1 } }
+    }
+
     /// A stand-in for the app: records what arrives and gives `answer` to requests.
     private func listen(answer: @escaping @Sendable (AgentHookEnvelope) -> String?) async throws -> (path: String, recorder: Recorder) {
         let path = home.appendingPathComponent("run/lazynotch.sock").path
@@ -304,6 +312,35 @@ final class CLIAgentTests: XCTestCase {
         XCTAssertTrue(recorder.all.isEmpty)
     }
 
+    func testCopilotsRequestsTakeTurnsAndNoToolEventComesBetween() async throws {
+        try fileManager.createDirectory(at: home.appendingPathComponent(".copilot/session-state/s"), withIntermediateDirectories: true)
+        try write("{}\n", to: home.appendingPathComponent(".copilot/session-state/s/events.jsonl"))
+        let open = Counter()
+        let (socket, recorder) = try await listen { _ in
+            open.enter()
+            Thread.sleep(forTimeInterval: 1)
+            open.leave()
+            return Self.allow
+        }
+        // Written once, since these run side by side.
+        let tool = #"{"session_id":"s","cwd":"/tmp/p","tool_name":"bash","tool_input":{"command":"ls"}}"#
+        _ = try await hook("copilot", "PreToolUse", tool, socket: socket)
+        let launcher = home.appendingPathComponent("copilot").path
+        try write("/bin/bash \(home.path)/hook.sh copilot $1; true", to: URL(fileURLWithPath: launcher))
+
+        async let first = run("/bin/bash", [launcher, "PermissionRequest"], input: Self.request)
+        async let second = run("/bin/bash", [launcher, "PermissionRequest"], input: Self.request)
+        try await Task.sleep(for: .milliseconds(700))
+        async let between = run("/bin/bash", [launcher, "PostToolUse"], input: tool)
+        let outputs = try await [first, second, between]
+
+        XCTAssertEqual(outputs.filter { $0.contains(#"{"behavior": "allow"}"#) }.count, 2)
+        XCTAssertEqual(open.most, 1, "one request at a time")
+        XCTAssertEqual(recorder.all.map(\.event), ["PreToolUse", "PermissionRequest", "PermissionRequest"])
+        _ = try await run("/bin/bash", [launcher, "PostToolUse"], input: tool)
+        XCTAssertEqual(recorder.all.last?.event, "PostToolUse", "tool events are back once nothing is open")
+    }
+
     func testGeminiWaitsAreShownAndItsQuestionsArriveOnce() async throws {
         let (socket, recorder) = try await listen { _ in Self.allow }
         let base = #""session_id":"s","cwd":"/tmp/p""#
@@ -352,11 +389,14 @@ final class CLIAgentTests: XCTestCase {
         const on = (type, properties) => plugin.event({ event: { type, properties } })
         await on("session.created", { info: { id: "child", parentID: "s" } })
         await plugin["tool.execute.before"]({ tool: "write", sessionID: "child", callID: "c1" }, { args: { filePath: "/tmp/p/a", content: "x" } })
+        plugin["tool.execute.before"]({ tool: "read", sessionID: "s", callID: "c2" }, { args: { filePath: "/tmp/p/r" } })
         on("permission.asked", { id: "p1", sessionID: "s", permission: "bash", patterns: ["ls"], metadata: { command: "ls -la" }, always: ["ls *"] })
         on("permission.asked", { id: "p2", sessionID: "child", permission: "edit", patterns: ["a"], metadata: {}, always: ["*"], tool: { callID: "c1" } })
         on("permission.asked", { id: "p3", sessionID: "s", permission: "webfetch", patterns: ["https://x"], metadata: {}, always: [] })
+        plugin["tool.execute.after"]({ tool: "read", sessionID: "s", callID: "c2" })
         on("question.asked", { id: "q1", sessionID: "s", questions: [{ question: "Which?", header: "H", options: [{ label: "Left" }] }] })
         for (let i = 0; i < 100 && posts.length < 4; i++) await new Promise((done) => setTimeout(done, 20))
+        await new Promise((done) => setTimeout(done, 200))
         console.log(JSON.stringify(posts))
         process.exit(0)
         """, to: home.appendingPathComponent("drive.mjs"))
@@ -371,8 +411,47 @@ final class CLIAgentTests: XCTestCase {
         XCTAssertEqual(requests.map(\.tool), ["Bash", "Write", "WebFetch", "AskUserQuestion"])
         XCTAssertEqual(requests.first?.toolInput?["command"]?.value as? String, "ls -la", "the whole command, not its pattern")
         XCTAssertTrue(requests.allSatisfy { $0.sessionId == "s" }, "a helper's request belongs to the session the user sees")
+        XCTAssertEqual(
+            recorder.all.map(\.event), ["PreToolUse", "PreToolUse"] + Array(repeating: "PermissionRequest", count: 4) + ["PostToolUse"],
+            "a tool that ends while a request is open is told afterwards"
+        )
         XCTAssertEqual(requests[1].agentId, "child")
         XCTAssertEqual(requests[1].toolInput?["file_path"]?.value as? String, "/tmp/p/a")
+    }
+}
+
+extension CLIAgentTests {
+    /// Two requests, and the app away for the first one: it must not hold up the second.
+    func testOpenCodesQueueRecoversWhenLazyNotchWasAway() async throws {
+        guard let node = Self.node else { throw XCTSkip("node isn't installed") }
+        let path = home.appendingPathComponent("run/lazynotch.sock").path
+        let plugin = HookFile.installableScript(from: try resource("lazynotch-opencode-plugin.js"), socketPath: path, quote: HookFile.javaScriptQuote)
+        try plugin.write(to: home.appendingPathComponent("plugin.mjs"))
+        try write("""
+        import { existsSync, writeFileSync } from "node:fs"
+        import { LazyNotch } from "./plugin.mjs"
+        const posts = []
+        const client = { _client: { post: async (call) => posts.push(call.path.requestID) } }
+        const plugin = await LazyNotch({ client, directory: "/tmp/p" })
+        const on = (type, properties) => plugin.event({ event: { type, properties } })
+        const ask = (id) => on("permission.asked", { id, sessionID: "s", permission: "bash", patterns: [id], metadata: { command: id }, always: [] })
+        await ask("away1")
+        await ask("away2")
+        writeFileSync("\(home.path)/ready", "")
+        while (!existsSync("\(path)")) await new Promise((done) => setTimeout(done, 20))
+        await on("permission.replied", { sessionID: "s", requestID: "away1", reply: "once" })
+        for (let i = 0; i < 100 && posts.length < 1; i++) await new Promise((done) => setTimeout(done, 20))
+        console.log(posts.join())
+        process.exit(0)
+        """, to: home.appendingPathComponent("drive.mjs"))
+
+        async let output = run(node, [home.appendingPathComponent("drive.mjs").path])
+        for _ in 0..<300 where !fileManager.fileExists(atPath: home.appendingPathComponent("ready").path) { try await Task.sleep(for: .milliseconds(10)) }
+        let recorder = try await listen { _ in Self.allow }.recorder
+        let posts = try await output
+
+        XCTAssertEqual(posts, "away2\n")
+        XCTAssertEqual(recorder.all.map(\.event), ["Answered", "PermissionRequest"])
     }
 }
 

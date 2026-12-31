@@ -376,10 +376,7 @@ enum SessionReducer {
 
         case .toolStarted(let call, let requestId):
             let isQuestion = call.name == "AskUserQuestion"
-            // The first prompt comes before these agents have a session file, so each tool picks it up from where it ends.
-            if capabilities.reportsWaits, fromHook, next.isInteractive, let transcriptPath {
-                effects += [.markTranscriptPosition(path: transcriptPath), .watchTranscript(path: transcriptPath)]
-            }
+            if fromHook, next.isInteractive { effects += watchForCancel(capabilities, transcriptPath) }
             if let helper {
                 next.touchHelper(helper.id, type: helper.type, description: helper.description, task: isQuestion ? .waiting : .working, now: now)
             } else if let name = call.name, SessionEvent.subagentSpawnTools.contains(name) {
@@ -410,6 +407,7 @@ enum SessionReducer {
 
         case .permissionRequested(let call, let suggestions, let requestId):
             if let helper { next.touchHelper(helper.id, type: helper.type, description: helper.description, task: .waiting, now: now) }
+            if fromHook, next.isInteractive { effects += watchForCancel(capabilities, transcriptPath) }
             rearm = next.updateTask(.waiting, now: now) || rearm
             if call.name == "AskUserQuestion" {
                 next.setPendingQuestions(
@@ -533,6 +531,13 @@ enum SessionReducer {
                 effects.append(.attention(.anotherRequest))
             }
         }
+    }
+
+    /// Gemini CLI and Copilot CLI write a cancel only to their session file. It may not exist yet at the first prompt, so each
+    /// tool and each wait picks it up from where it ends.
+    private static func watchForCancel(_ capabilities: ProviderCapabilities, _ path: String?) -> [SessionEffect] {
+        guard capabilities.reportsWaits, let path else { return [] }
+        return [.markTranscriptPosition(path: path), .watchTranscript(path: path)]
     }
 
     /// A tool event means its agent moved past any card it raised. The parent keeps waiting while another

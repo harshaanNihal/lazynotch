@@ -12,11 +12,13 @@ SOCKET_PATH="$HOME/Library/Application Support/lazyNotch/lazynotch.sock"
 export LAZYNOTCH_SOCKET_PATH="$SOCKET_PATH"
 
 /usr/bin/python3 -I -c "
+import fcntl
 import json
 import os
 import socket
 import subprocess
 import sys
+import time
 
 agent, hook_event = sys.argv[1], sys.argv[2]
 
@@ -178,6 +180,38 @@ if event in ('SessionStart', 'UserPromptSubmit', 'PermissionRequest'):
 if terminal:
     output['terminal'] = terminal
 
+def take_turn(alone, until):
+    # Copilot CLI asks about several tools at once, and lazyNotch shows one card a session. So requests take turns, and a
+    # tool event is dropped while one is open, because it would take the card down. The lock is on the session's own
+    # folder: it leaves no file behind and ends with this process.
+    try:
+        folder = os.open(os.path.dirname(output['transcript_path']), os.O_RDONLY)
+    except Exception:
+        return True
+    while True:
+        try:
+            fcntl.flock(folder, (fcntl.LOCK_EX if alone else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+            return True
+        except OSError:
+            if time.monotonic() > until:
+                return False
+            time.sleep(0.05)
+
+def say_where():
+    # Copilot CLI shows no prompt of its own until this hook ends, so its terminal says where the question is.
+    print(json.dumps({'type': 'progress', 'message': 'Answer in lazyNotch, or wait to answer here.', 'temporary': True}), flush=True)
+
+# Longer than lazyNotch holds a request (HookInteractionRequest), shorter than the hook's own limit.
+HOLD = 125
+started = time.monotonic()
+if held:
+    if not take_turn(True, started):
+        say_where()
+        if not take_turn(True, started + HOLD - 10):
+            sys.exit(0)
+elif agent == 'copilot' and event in ('PreToolUse', 'PostToolUse') and not take_turn(False, started):
+    sys.exit(0)
+
 try:
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.settimeout(1)
@@ -185,10 +219,8 @@ try:
     sock.sendall(json.dumps(output).encode())
     if held:
         sock.shutdown(socket.SHUT_WR)
-        # Copilot CLI shows no prompt of its own until this hook ends, so its terminal says where the question is.
-        print(json.dumps({'type': 'progress', 'message': 'Answer in lazyNotch, or wait to answer here.', 'temporary': True}), flush=True)
-        # Longer than lazyNotch holds a request (HookInteractionRequest), shorter than the hook's own limit.
-        sock.settimeout(125)
+        say_where()
+        sock.settimeout(started + HOLD - time.monotonic())
         answer = b''
         while True:
             chunk = sock.recv(4096)

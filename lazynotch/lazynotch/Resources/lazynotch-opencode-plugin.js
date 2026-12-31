@@ -33,18 +33,30 @@ const send = (event, done) => {
   let answer = ""
   let socket
   try {
-    if (statSync(socketPath).uid !== process.getuid()) return
+    if (statSync(socketPath).uid !== process.getuid()) return done("")
     socket = connect(socketPath)
   } catch {
-    return // lazyNotch isn't running
+    return done("") // lazyNotch isn't running
   }
   socket.setEncoding("utf8")
   socket.on("data", (chunk) => (answer += chunk))
   socket.on("error", () => {})
-  socket.on("close", () => done?.(answer))
+  socket.on("close", () => done(answer))
   socket.end(JSON.stringify(event))
-  if (!done) socket.unref?.()
   return socket
+}
+
+/** Sends events one after another: a tool call that overtook its own request would take the request's card down. */
+let told = Promise.resolve()
+const tell = (event) => {
+  told = told.then(
+    () =>
+      new Promise((done) => {
+        const socket = send(event, done)
+        socket?.setTimeout(1000, () => socket.destroy())
+        socket?.unref?.()
+      }),
+  )
 }
 
 /** OpenCode's `filePath` as `file_path`, with long text cut. A command stays whole, because it is what you approve. */
@@ -70,7 +82,9 @@ export const LazyNotch = async ({ client, directory }) => {
 
   const parents = new Map() // a helper's session -> the session that started it
   const calls = new Map() // running tool calls, by id
-  const waiting = new Map() // a session's requests, oldest first; the notch shows one card a session, so only the first is asked
+  // A session's requests, oldest first. The notch shows one card a session, so only the first is asked, and tool events
+  // are kept back meanwhile: tools run side by side here, and lazyNotch reads one as a sign that the request is over.
+  const waiting = new Map()
   const failed = new Set()
 
   const rootOf = (sessionID) => {
@@ -103,23 +117,34 @@ export const LazyNotch = async ({ client, directory }) => {
   const ask = (request, fields, reply) => {
     if (!interactive) return
     const root = rootOf(request.sessionID)
-    if (!waiting.has(root)) waiting.set(root, [])
+    if (!waiting.has(root)) waiting.set(root, Object.assign([], { held: [] }))
     const queue = waiting.get(root)
     queue.push({ id: request.id, fields, reply, sessionID: request.sessionID })
-    if (queue.length === 1) askNext(queue)
+    // The first one isn't being asked if lazyNotch was away or stopped waiting, so this is its second chance.
+    if (!queue[0].isAsked) askNext(queue)
   }
 
   const askNext = (queue) => {
     const entry = queue[0]
-    if (!entry) return
-    entry.socket = send(event("PermissionRequest", entry.sessionID, entry.fields), (answer) => {
-      if (queue[0] !== entry || !answer) return // answered in OpenCode, or lazyNotch stopped waiting
-      queue.shift()
-      try {
-        entry.reply(JSON.parse(answer).hookSpecificOutput.decision)
-      } catch {}
-      askNext(queue)
+    if (!entry) return queue.held.splice(0).forEach(tell)
+    entry.isAsked = true
+    told.then(() => {
+      if (queue[0] !== entry) return
+      entry.socket = send(event("PermissionRequest", entry.sessionID, entry.fields), (answer) => {
+        entry.isAsked = false
+        if (queue[0] !== entry || !answer) return // answered in OpenCode, or lazyNotch stopped waiting
+        queue.shift()
+        try {
+          entry.reply(JSON.parse(answer).hookSpecificOutput.decision)
+        } catch {}
+        askNext(queue)
+      })
     })
+  }
+
+  const tellTool = (toolEvent) => {
+    const queue = waiting.get(toolEvent.session_id)
+    queue?.length ? queue.held.push(toolEvent) : tell(toolEvent)
   }
 
   const askPermission = (request) => {
@@ -172,8 +197,15 @@ export const LazyNotch = async ({ client, directory }) => {
     const [entry] = queue.splice(index, 1)
     if (index > 0) return // never shown
     entry.socket?.destroy()
-    send(event("Answered", sessionID), () => askNext(queue))
+    tell(event("Answered", sessionID))
+    askNext(queue)
   }
+
+  /** A session that stopped or was deleted asks nothing any more. */
+  const settleAll = (sessionID) =>
+    (waiting.get(rootOf(sessionID)) ?? [])
+      .filter((entry) => entry.sessionID === sessionID)
+      .forEach((entry) => settle({ sessionID, requestID: entry.id }))
 
   const lastReply = async (sessionID) => {
     try {
@@ -189,17 +221,17 @@ export const LazyNotch = async ({ client, directory }) => {
     "chat.message": async ({ sessionID }, { parts }) => {
       if (parents.has(sessionID)) return
       const text = parts.filter((part) => part.type === "text" && !part.synthetic).map((part) => part.text).join("\n")
-      send(event("UserPromptSubmit", sessionID, { user_prompt: text, has_attachments: parts.some((part) => part.type === "file") }))
+      tell(event("UserPromptSubmit", sessionID, { user_prompt: text, has_attachments: parts.some((part) => part.type === "file") }))
     },
     "tool.execute.before": async ({ tool, sessionID, callID }, { args }) => {
       const call = { tool: TOOLS[tool] ?? tool, input: input(args) }
       calls.set(callID, call)
-      if (tool !== "question") send(event("PreToolUse", sessionID, { tool: call.tool, tool_use_id: callID, tool_input: call.input }))
+      if (tool !== "question") tellTool(event("PreToolUse", sessionID, { tool: call.tool, tool_use_id: callID, tool_input: call.input }))
     },
     "tool.execute.after": async ({ tool, sessionID, callID }) => {
       const call = calls.get(callID)
       calls.delete(callID)
-      send(event("PostToolUse", sessionID, { tool: TOOLS[tool] ?? tool, tool_use_id: callID, tool_input: call?.input }))
+      tellTool(event("PostToolUse", sessionID, { tool: TOOLS[tool] ?? tool, tool_use_id: callID, tool_input: call?.input }))
     },
     event: async ({ event: { type, properties } }) => {
       switch (type) {
@@ -224,16 +256,18 @@ export const LazyNotch = async ({ client, directory }) => {
           break
         case "session.idle": {
           const { sessionID } = properties
+          settleAll(sessionID)
           if (parents.has(sessionID)) {
-            send(event("SubagentStop", sessionID))
+            tell(event("SubagentStop", sessionID))
             break
           }
           const name = failed.delete(sessionID) ? "StopFailure" : "Stop"
-          send(event(name, sessionID, { last_assistant_message: await lastReply(sessionID) }))
+          tell(event(name, sessionID, { last_assistant_message: await lastReply(sessionID) }))
           break
         }
         case "session.deleted":
-          if (!parents.has(properties.info.id)) send(event("SessionEnd", properties.info.id))
+          settleAll(properties.info.id)
+          tell(event(parents.has(properties.info.id) ? "SubagentStop" : "SessionEnd", properties.info.id))
           break
       }
     },
