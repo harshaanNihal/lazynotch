@@ -25,7 +25,8 @@ struct MascotPartView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10 * panelScale) {
-            HStack(alignment: .top, spacing: 4 * panelScale) {
+            // Eight names don't fit one line at every size.
+            PartGrid(columns: 4) {
                 who(nil, name: String(localized: "Everyone")) {
                     Image(systemName: "person.2.fill").panelIcon(size: 13).foregroundColor(TerminalColors.secondaryText)
                 }
