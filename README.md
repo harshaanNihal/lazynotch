@@ -10,7 +10,7 @@
   <sub>Recorded from the app with sample data.</sub>
 </p>
 
-lazyNotch watches Claude Code, Codex and Devin, and Cursor once you connect it. Each session gets a small creature, and it turns amber when that agent needs you. During calls, names and sounds are held back. Click the notch to see every session and answer Claude Code's permission requests without going to the terminal.
+lazyNotch watches Claude Code, Codex and Devin, and Cursor, OpenCode, Gemini CLI and Copilot CLI once you connect them. Each session gets a small creature, and it turns amber when that agent needs you. During calls, names and sounds are held back. Click the notch to see every session and answer the permission requests of Claude Code, OpenCode and Copilot CLI without going to the terminal.
 
 It is free and open source.
 

@@ -15,6 +15,7 @@ const PART_OF: Record<string, number> = {
   'guides/codex': 6,
   'guides/devin': 6,
   'guides/cursor': 6,
+  'guides/opencode-gemini-copilot': 6,
   extensions: 7,
   'concepts/core-and-extensions': 7,
   'develop/extension': 7,

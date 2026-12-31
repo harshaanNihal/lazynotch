@@ -27,11 +27,11 @@ No. See [No notch, or several screens](/lazynotch/docs/guides/no-notch-or-severa
 
 ## Which agents work? {#agents}
 
-Claude Code, Codex and Devin report activity through hooks. [Cursor](/lazynotch/docs/guides/cursor.html) does too, once you switch it on. Other agents, such as Gemini CLI, OpenCode, Copilot CLI or `aider`, show as present. See [Agents lazyNotch sees](/lazynotch/docs/concepts/agents-and-sessions.html#agents).
+Claude Code, Codex and Devin report activity through hooks. [Cursor](/lazynotch/docs/guides/cursor.html) and [OpenCode, Gemini CLI and Copilot CLI](/lazynotch/docs/guides/opencode-gemini-copilot.html) do too, once you switch them on. Other agents, such as `aider`, show as present. See [Agents lazyNotch sees](/lazynotch/docs/concepts/agents-and-sessions.html#agents).
 
 ## Why can't I answer Codex or Devin from the notch? {#answer}
 
-lazyNotch can answer only Claude Code. Answer Codex, Devin and Cursor in their own window.
+They give lazyNotch no way to answer. You can answer Claude Code, OpenCode and, for permissions, Copilot CLI from the notch. Answer Codex, Devin, Cursor and Gemini CLI in their own window.
 
 ## Can I answer by voice? {#voice}
 

@@ -35,7 +35,7 @@ Off until you switch on **Talk to agents** in the Voice typing settings. Then ho
 To check the words first, switch off **Send by itself after a moment**. See [Send with Return](#send-with-return).
 
 - **Which agent.** With the panel open, the agent you selected, and no other. With it closed, the first Claude Code agent that can take a message. Finished ones you have not seen come first.
-- **Only a resting agent.** An agent that is working or waiting for you is not typed into, because Return could approve a permission request. After lazyNotch restarts, type to an agent in its terminal once before you speak to it. Codex, Devin, Cursor and agents without hooks can’t be sent to.
+- **Only a resting agent.** An agent that is working or waiting for you is not typed into, because Return could approve a permission request. After lazyNotch restarts, type to an agent in its terminal once before you speak to it. Only Claude Code sessions can be sent to.
 - **Where it works.** [Herdr](/lazynotch/docs/glossary.html), tmux and WezTerm. For iTerm2 also switch on **Type into iTerm2** (off by default). **Terminal tabs**, in **Settings › Agents & data › What lazyNotch touches**, must be on too, as it is by default. macOS asks for Automation when you switch it on.
 - **Stopping it.** <kbd>Esc</kbd> during the countdown sends nothing. Holding right Command or right Option again drops the message and starts over. Once it is being typed it can’t be stopped.
 - **If it can’t be sent**, the words are left on the clipboard. It is never retried. If the message says to check the agent, part of it may have arrived.

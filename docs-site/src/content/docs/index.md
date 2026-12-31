@@ -5,7 +5,7 @@ description: "lazyNotch sits in your MacBook notch, shows what your coding agent
 
 ## What lazyNotch is {#what-it-is}
 
-lazyNotch watches Claude Code, Codex and Devin through hooks it adds to their config. It can watch [Cursor](/lazynotch/docs/guides/cursor.html) too, once you switch it on. It also lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent’s creature. A creature turns amber when its agent needs you.
+lazyNotch watches Claude Code, Codex and Devin through hooks it adds to their config. It can watch [Cursor](/lazynotch/docs/guides/cursor.html) and [OpenCode, Gemini CLI and Copilot CLI](/lazynotch/docs/guides/opencode-gemini-copilot.html) too, once you switch them on. It also lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent’s creature. A creature turns amber when its agent needs you.
 
 Click the notch to open the panel, which shows one creature for each session. You answer Claude Code permission requests there. [What lazyNotch reads and sends](/lazynotch/docs/privacy.html) lists what leaves this Mac.
 
@@ -27,7 +27,7 @@ Do not use it when:
 
 - You need an app that Apple has notarized, or automatic updates. There is neither: [Install options](/lazynotch/docs/install.html#limit) explains. There is no update check unless you switch it on.
 - Your Mac runs a macOS older than 15, or has an Intel processor.
-- You need live activity from an agent other than Claude Code, Codex, Devin or Cursor. lazyNotch only shows that they run. With Herdr, a terminal tool for agents, it also shows working, needs you or idle.
+- You need live activity from an agent other than Claude Code, Codex, Devin, Cursor, OpenCode, Gemini CLI or Copilot CLI. lazyNotch only shows that they run. With Herdr, a terminal tool for agents, it also shows working, needs you or idle.
 
 <span id="start-here"></span><span id="core-and-extensions"></span>The core is Fleet, with the Night and Daylight themes. Everything else is an extension, off until you switch it on. [Off costs nothing](/lazynotch/docs/concepts/core-and-extensions.html#why).
 

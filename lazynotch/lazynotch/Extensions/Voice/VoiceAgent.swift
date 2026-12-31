@@ -64,7 +64,8 @@ struct VoiceAgents {
     func check(_ session: SessionData) -> VoiceAgentChoice {
         let name = name(session)
         let lifecycle = session.lifecycle
-        guard session.isInteractive, session.capabilities.permissionPrompts else { return .none(Self.cannot(name)) }
+        // Return is pressed without the user looking, so only the agent this was tried with.
+        guard session.isInteractive, session.provider == .claude else { return .none(Self.cannot(name)) }
         guard !lifecycle.isWaitingOnUser else {
             return .none(String(localized: "\(name) is waiting for an answer first"))
         }

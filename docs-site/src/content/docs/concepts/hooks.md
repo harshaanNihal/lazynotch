@@ -17,6 +17,9 @@ Nothing is added until you click **Connect** in Setup, or switch a provider on i
 | Codex | `~/.codex/hooks.json`, and `hooks = true` under `[features]` in `~/.codex/config.toml` | `~/.codex/hooks/lazynotch-codex-hook.sh` | `SessionStart`, `UserPromptSubmit`, `Stop` |
 | Devin | `~/.config/devin/config.json` | `~/.config/devin/hooks/lazynotch-devin-hook.sh` | `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` |
 | Cursor, off until you switch it on | `~/.cursor/hooks.json` | `~/.cursor/hooks/lazynotch-cursor-hook.sh` | `sessionStart`, `sessionEnd`, `beforeSubmitPrompt`, `postToolUse`, `postToolUseFailure`, `subagentStop`, `stop` |
+| Gemini CLI, off until you switch it on | `~/.gemini/settings.json` | `~/.gemini/hooks/lazynotch-agent-hook.sh` | `SessionStart`, `SessionEnd`, `BeforeAgent`, `AfterAgent`, `BeforeTool`, `AfterTool`, `Notification` |
+| Copilot CLI, off until you switch it on | `~/.copilot/hooks/lazynotch.json` | `~/.copilot/hooks/lazynotch-agent-hook.sh` | `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `Notification`, `Stop`, `SessionEnd` |
+| OpenCode, off until you switch it on | none | `~/.config/opencode/plugins/lazynotch.js`, a plugin | OpenCode’s own plugin events |
 
 lazyNotch keeps your own hooks and settings. The first time it writes over an existing file, it keeps a copy beside it, ending in `.lazynotch-bak`. If it cannot read a file safely, it leaves the file as it is. A Cursor `hooks.json` that lazyNotch made itself is not copied, and disconnecting removes it if nothing else is in it.
 
@@ -37,6 +40,8 @@ The script sends a short JSON message to the app. For Claude Code it can hold:
 Codex sends the session id, folder, transcript path, event, permission mode, your prompt and whether it has attachments, its process, and the terminal. Devin sends the session id, folder, event, your prompt, the tool and its input, the last reply at the end of a turn, and the terminal.
 
 Cursor sends the conversation id, folder, event, your prompt and whether it has file attachments, and the tool name, tool id and input. Long text in the input is cut at 2,000 characters, except the command. Cursor also gives the script your email address, which is not passed on.
+
+OpenCode, Gemini CLI and Copilot CLI send the session id, folder, event, your prompt, the tool and its input, the last reply where there is one, and the terminal. Gemini CLI and Copilot CLI also send the path of the session file, which lazyNotch reads only to notice that you cancelled.
 
 Cursor also runs hooks made for Claude Code. lazyNotch’s Claude Code hook ignores events that come from Cursor, so a Cursor chat does not appear as a Claude agent.
 

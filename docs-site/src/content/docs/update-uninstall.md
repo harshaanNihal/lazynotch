@@ -40,7 +40,7 @@ See [Build from source](/lazynotch/docs/install.html#build). The install command
 ## Remove only the hooks {#remove-hooks}
 
 1. Open **Settings › What lazyNotch touches**.
-2. Click **Remove all hooks** and confirm. lazyNotch removes its hooks from your Claude Code, Codex, Devin and Cursor config. If you connected Antigravity, it also restores its status line and deletes `settings.json.notchdeck-backup`. Your agents stop reporting. Your other settings stay.
+2. Click **Remove all hooks** and confirm. lazyNotch removes its hooks from every agent you connected. If you connected Antigravity, it also restores its status line and deletes `settings.json.notchdeck-backup`. Your agents stop reporting. Your other settings stay.
 
 ## Remove everything {#remove-all}
 
@@ -52,7 +52,7 @@ See [Build from source](/lazynotch/docs/install.html#build). The install command
 
 Step 4 removes:
 
-- lazyNotch's hooks and hook scripts for Claude Code, Codex, Devin and Cursor
+- lazyNotch's hooks and hook scripts, and its OpenCode plugin
 - the backup of `~/.cursor/hooks.json`, when `hooks.json` can be read
 - the Antigravity link, if you connected it: the status line change that lets lazyNotch read Antigravity usage
 - `~/Library/Application Support/lazyNotch/` and `~/Library/Application Support/NotchDeck/`

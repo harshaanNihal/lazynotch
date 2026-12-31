@@ -7,7 +7,7 @@ The words used in the app and in these docs.
 
 | Word | Meaning |
 | --- | --- |
-| Agent | A coding tool that works for you in a terminal or app, such as Claude Code, Codex, Devin or Cursor. |
+| Agent | A coding tool that works for you in a terminal or app, such as Claude Code, Codex, Devin or OpenCode. |
 | Card | The box in the panel that asks for your answer: a permission request or a question. |
 | Closed notch | The band around the notch when the panel is not open. |
 | Compacting | The agent shortens its conversation to free up context. |
@@ -27,7 +27,7 @@ The words used in the app and in these docs.
 | Never touch | A switch that keeps lazyNotch out of one Claude account. |
 | Panel | What opens below the notch when you click it. |
 | Permission request | The agent asks before it runs a tool. |
-| Provider | A company's agent in **Settings › Providers**: Claude, Codex, Devin, Cursor. |
+| Provider | A company's agent in **Settings › Providers**: Claude, Codex, Devin, Cursor, OpenCode, Gemini CLI, Copilot CLI. |
 | Quiet | Names, messages and sounds are held back, during a call or with **Quiet now**. |
 | Session | One run of an agent. |
 | Shelf | The list of files you keep at the notch. |

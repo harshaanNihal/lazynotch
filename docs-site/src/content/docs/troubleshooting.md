@@ -51,7 +51,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** The hook script did not run or could not reach the app.
 
-**Fix.** Follow the reason shown. Reconnect the provider in **Settings › Providers**, then click **Send again**. If Setup is closed, open **Settings › Providers** and click **Run setup again**. The test needs Claude Code, Devin or Cursor connected, because it cannot test Codex.
+**Fix.** Follow the reason shown. Reconnect the provider in **Settings › Providers**, then click **Send again**. If Setup is closed, open **Settings › Providers** and click **Run setup again**. The test needs Claude Code, Devin, Cursor, Gemini CLI or Copilot CLI connected, because it cannot test Codex or OpenCode.
 
 ### Codex agents never show up
 

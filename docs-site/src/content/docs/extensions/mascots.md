@@ -30,7 +30,7 @@ Mascots assigns a character — pixel mascots, Go gophers, Ferris the crab, Bot,
 
 ## What you see {#what-you-see}
 
-Each slot (**Claude**, **Codex**, **Devin**, **Cursor**, and **Antigravity** (matching `agy`, `antigravity`, and `gemini` processes and Herdr panes) displays its chosen character in the **Fleet** flock strip, needs-you pop, session list, and (while **Show them in the closed notch** is on) the closed-notch ear.
+Each slot (**Claude**, **Codex**, **Devin**, **Cursor**, **OpenCode**, **Copilot**, and **Antigravity** (matching `agy`, `antigravity`, and `gemini` processes and Herdr panes) displays its chosen character in the **Fleet** flock strip, needs-you pop, session list, and (while **Show them in the closed notch** is on) the closed-notch ear.
 
 - **Claude / Codex / Devin mascot:** Animated pixel sprites with bobbing and an amber `!` waiting state.
 - **Go gopher, pixel / 2-bit:** Blinks while idle.
@@ -72,7 +72,7 @@ They are in **Settings › Appearance › Theme › Mix your own › Mascots**.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Everyone, or one agent | The theme’s own | The character for all agents, or for Claude, Codex, Devin, Cursor or Antigravity (which covers Gemini sessions). |
+| Everyone, or one agent | The theme’s own | The character for all agents, or for Claude, Codex, Devin, Cursor, OpenCode, Copilot or Antigravity (which covers Gemini sessions). |
 | Hats and glasses | None | What a face wears. Shown while an agent has a face. |
 | Show them in the closed notch | On once you pick a mascot | Shows mascots beside the closed notch as well as in the panel. |
 | Keep them when I pick another preset | On | Off goes back to the theme’s creature when you pick a preset. |

@@ -63,7 +63,7 @@ final class VoiceAgentTests: XCTestCase {
     func testOnlyARestingClaudeAgentCanBeSentTo() {
         XCTAssertEqual(name(agents([session()]).choose()), "a")
         let refused: [SessionData] = [
-            session(provider: .codex),
+            session(provider: .codex), session(provider: .opencode), session(provider: .copilot),
             session { $0.task = .waiting },
             session { $0.pendingQuestions = [PendingQuestion(question: "?", header: nil, options: [])] },
             session { $0.task = .working },

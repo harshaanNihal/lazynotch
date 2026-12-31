@@ -31,7 +31,7 @@ The app had other names during development, so older ones remain in a few places
 
 ## How an event reaches the notch {#event-path}
 
-Claude Code, Codex, Devin and Cursor run a hook on each event. The event then travels this way.
+Claude Code, Codex, Devin, Cursor, Gemini CLI and Copilot CLI run a hook on each event. OpenCode runs a plugin that does the same. The event then travels this way.
 
 1. The hook script, which runs on `/usr/bin/python3`, passes the event to a Unix socket that the app owns, `~/Library/Application Support/lazyNotch/lazynotch.sock`. It exits without output when the socket is missing or not owned by you.
 2. `SocketServer` receives it.

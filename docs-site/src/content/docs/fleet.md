@@ -9,7 +9,7 @@ See every agent session, answer permission requests and questions, and read your
 <div><dt>What it is</dt><dd>The first panel tab. Every agent session, your answers to permission requests, and your usage.</dd></div>
 <div><dt>Where it lives</dt><dd>Click the notch. Fleet is always the first tab.</dd></div>
 <div><dt>Defaults</dt><dd>Sleeping sessions retire after 5 hours. Live quota is off. Hookless agents are listed.</dd></div>
-<div><dt>Needs</dt><dd><a href="/lazynotch/docs/concepts/hooks.html">Hooks</a> (scripts agents run on each event) for Claude Code, Codex, Devin and, if you switch it on, Cursor. Apple’s Command Line Tools (developer tools including <code>python3</code>) for the hook script.</dd></div>
+<div><dt>Needs</dt><dd><a href="/lazynotch/docs/concepts/hooks.html">Hooks</a> (scripts agents run on each event) for Claude Code, Codex, Devin and, if you switch them on, Cursor, OpenCode, Gemini CLI and Copilot CLI. Apple’s Command Line Tools (developer tools including <code>python3</code>) for the hook script.</dd></div>
 </dl>
 
 ## Creatures and their states {#creatures}

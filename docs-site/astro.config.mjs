@@ -75,6 +75,7 @@ export default defineConfig({
             page('Codex', 'guides/codex'),
             page('Devin', 'guides/devin'),
             page('Cursor', 'guides/cursor'),
+            page('OpenCode, Gemini, Copilot', 'guides/opencode-gemini-copilot'),
             page('Several Claude accounts', 'guides/several-claude-accounts'),
             page('tmux and Herdr', 'guides/tmux-and-herdr'),
             page('No notch, or several screens', 'guides/no-notch-or-several-screens'),

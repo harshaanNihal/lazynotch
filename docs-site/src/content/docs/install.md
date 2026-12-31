@@ -43,7 +43,7 @@ Setup opens by itself about two seconds after launch on a new install. It does n
 
 | Choice | What it does |
 | --- | --- |
-| Agent switches | Each agent that lazyNotch found has a switch, with the files that **Connect** will change below its name. The default Claude account, Codex and Devin start on. [Cursor](/lazynotch/docs/guides/cursor.html) is listed if it is on this Mac, and starts off. |
+| Agent switches | Each agent that lazyNotch found has a switch, with the files that **Connect** will change below its name. The default Claude account, Codex and Devin start on. [Cursor](/lazynotch/docs/guides/cursor.html) and [OpenCode, Gemini CLI and Copilot CLI](/lazynotch/docs/guides/opencode-gemini-copilot.html) are listed if they are on this Mac, and start off. |
 | **Customize** <span class="tag">Optional</span> | Shows every Claude account, the [presets](#presets), and switches for **Day**, **Music**, **Screens**, **Shelf**, **Rewrite** and **Dispatch** (only with Claude Code). They start off, and there are no theme switches. |
 | **Show changes** | In **Customize**. Previews the edit to each file before anything is written. |
 | **Never touch** | A Claude account marked this way cannot be selected in **Customize**. lazyNotch stays out of it. |

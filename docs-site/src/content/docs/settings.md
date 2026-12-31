@@ -181,7 +181,7 @@ The list has three groups: **In the panel**, **For your agents** and **Around th
 
 ## Providers {#providers}
 
-One row per Claude account, then Codex, Devin and Cursor. A **Devin Cloud** row appears too, and an Antigravity row appears only when its statusline is available, which means the folder `~/.gemini/antigravity-cli` exists. Each row has a status badge and a switch, except Devin Cloud, which has a status badge and opens its own screen. On installs the hook in the agent's config, and off removes it. If the install fails, the switch stays off and the badge shows **Error**. A provider whose CLI is missing shows **Not found** and is disabled.
+One row per Claude account, then Codex, Devin and Cursor. OpenCode, Gemini CLI and Copilot CLI each get a row when they are on this Mac. A **Devin Cloud** row appears too, and an Antigravity row appears only when its statusline is available, which means the folder `~/.gemini/antigravity-cli` exists. Each row has a status badge and a switch, except Devin Cloud, which has a status badge and opens its own screen. On installs the hook in the agent's config, and off removes it. If the install fails, the switch stays off and the badge shows **Error**. A provider whose CLI is missing shows **Not found** and is disabled.
 
 | Provider | What you get |
 | --- | --- |
@@ -189,6 +189,9 @@ One row per Claude account, then Codex, Devin and Cursor. A **Devin Cloud** row 
 | Codex | Activity and some waits. Answer in Codex. |
 | Devin | Activity only. Waits are not seen. |
 | Cursor | Activity only. Waits are not seen. Off until you switch it on. See [Cursor](/lazynotch/docs/guides/cursor.html). |
+| OpenCode | Approve and answer here. Off until you switch it on. |
+| Gemini CLI | Activity and waits. Answer in the terminal. Off until you switch it on. |
+| Copilot CLI | Approve here. Questions are answered in the terminal. Off until you switch it on. See [OpenCode, Gemini CLI and Copilot CLI](/lazynotch/docs/guides/opencode-gemini-copilot.html). |
 | Antigravity | Usage only. An opt-in that points the Antigravity CLI statusline at lazyNotch. Turning it off restores it. |
 | Devin Cloud | Sessions on Devin's servers, with an API key. Paste a personal access token on its screen. lazyNotch keeps it in the Keychain and asks `api.devin.ai`. Buttons: **Get an API key**, and **Disconnect** or **Forget key**. |
 
