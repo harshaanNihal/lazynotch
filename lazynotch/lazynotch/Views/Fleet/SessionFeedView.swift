@@ -372,7 +372,7 @@ struct SessionRequestCard: View {
                 session.pendingQuestionResponseContext.map { ($0.requestId, namespace) }
             },
             onSubmitAnswers: submitAnswers,
-            onAnswerInAgent: submitAnswers == nil && questionProvider == .codex
+            onAnswerInAgent: submitAnswers == nil && (questionProvider == .codex || session.capabilities.reportsWaits)
                 ? { TerminalJumpService.shared.jump(to: session) }
                 : nil,
             onOpenTerminal: { TerminalJumpService.shared.jump(to: session) },

@@ -16,7 +16,7 @@ nonisolated enum CaptureUsageSample {
         switch provider {
         case .claude: (models, dailyDollars) = (claudeModels, 14 * scale)
         case .codex: (models, dailyDollars) = (codexModels, 6 * scale)
-        case .devin, .cursor, .antigravity: return [:]
+        case .devin, .cursor, .opencode, .gemini, .copilot, .antigravity: return [:]
         }
         let today = calendar.startOfDay(for: now)
         var result: DayModelBuckets = [:]

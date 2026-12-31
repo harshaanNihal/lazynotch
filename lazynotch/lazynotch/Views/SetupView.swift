@@ -18,7 +18,8 @@ struct SetupView: View {
     @State private var claudeSelections: [String: Bool] = [:]
     @State private var codexEnabled = true
     @State private var devinEnabled = true
-    @State private var cursorEnabled = false
+    /// Cursor, OpenCode, Gemini CLI and Copilot CLI: off until switched on.
+    @State private var optInEnabled: Set<AgentProvider> = []
     /// Setup was already complete when the wizard appeared: it is a re-run from Settings, not first run.
     @State private var isRerun = false
     @State private var expandedPreviews: Set<String> = []
@@ -29,7 +30,7 @@ struct SetupView: View {
     @State private var isClaudeAvailable = false
     @State private var isCodexAvailable = false
     @State private var isDevinAvailable = false
-    @State private var isCursorAvailable = false
+    @State private var optInAvailable: [AgentProvider] = []
     /// Hook previews are built once, when a row is first expanded, not on every render.
     @State private var previews: [String: SetupState.HookPreview] = [:]
 
@@ -58,11 +59,11 @@ struct SetupView: View {
             isClaudeAvailable = coordinator.isProviderAvailable(for: .claude)
             isCodexAvailable = coordinator.isProviderAvailable(for: .codex)
             isDevinAvailable = coordinator.isProviderAvailable(for: .devin)
-            isCursorAvailable = coordinator.isProviderAvailable(for: .cursor)
+            optInAvailable = AgentProvider.optIn.filter { coordinator.isProviderAvailable(for: $0) }
             seedSelections(isRerun: rerun)
             codexEnabled = Self.initialToggle(for: .codex, isRerun: rerun)
             devinEnabled = Self.initialToggle(for: .devin, isRerun: rerun)
-            cursorEnabled = Self.initialToggle(for: .cursor, isRerun: rerun)
+            optInEnabled = Set(AgentProvider.optIn.filter { Self.initialToggle(for: $0, isRerun: rerun) })
             // Closing the panel cancelled the test, so reopening runs it again.
             if Self.needsTest(didConnect: didConnect, isRunning: setup.isRunningTest, outcome: setup.testOutcome) { sendTest() }
         }
@@ -152,12 +153,13 @@ struct SetupView: View {
                 isConnected: AppSettings.areHooksEnabled(for: .devin)
             ))
         }
-        if isCursorAvailable {
+        for provider in optInAvailable {
+            let config = CLIHookInstaller(provider)?.configURL ?? CursorHookInstaller.configURL()
             result.append(SetupChoice(
-                id: "cursor", provider: .cursor, name: AgentProvider.cursor.displayName,
-                files: ["~/.cursor/hooks.json"],
-                isOn: cursorEnabled,
-                isConnected: AppSettings.areHooksEnabled(for: .cursor)
+                id: provider.rawValue, provider: provider, name: provider.displayName,
+                files: [SetupState.abbreviatingHome(config)],
+                isOn: optInEnabled.contains(provider),
+                isConnected: AppSettings.areHooksEnabled(for: provider)
             ))
         }
         return result
@@ -167,7 +169,8 @@ struct SetupView: View {
         switch id {
         case "codex": codexEnabled.toggle()
         case "devin": devinEnabled.toggle()
-        case "cursor": cursorEnabled.toggle()
+        case _ where optInAvailable.contains { $0.rawValue == id }:
+            optInEnabled.formSymmetricDifference(optInAvailable.filter { $0.rawValue == id })
         default:
             guard let account = accountStore.accounts.first(where: { "claude-\($0.key)" == id }) else { return }
             let isOn = !(claudeSelections[account.key] ?? account.isDefault)
@@ -320,6 +323,7 @@ struct SetupView: View {
         case "codex": return SetupState.codexPreview()
         case "devin": return SetupState.devinPreview()
         case "cursor": return SetupState.cursorPreview()
+        case "opencode", "gemini", "copilot": return AgentProvider(rawValue: id).flatMap { SetupState.cliPreview($0) }
         default:
             return accountStore.accounts.first { "claude-\($0.key)" == id }
                 .map { SetupState.claudePreview(accountDirectory: $0.directory) }
@@ -390,14 +394,18 @@ struct SetupView: View {
             AppSettings.setHooksEnabled(false, for: .devin)
         }
 
-        if isCursorAvailable && cursorEnabled {
-            let status = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: .cursor)
-            AppSettings.setHooksEnabled(status == .installed, for: .cursor)
-        } else {
-            if shouldDisconnect(.cursor, isAvailable: isCursorAvailable, isOn: cursorEnabled) {
-                IntegrationCoordinator.shared.setHooksEnabled(false, for: .cursor)
+        for provider in AgentProvider.optIn {
+            let isAvailable = optInAvailable.contains(provider)
+            let isOn = optInEnabled.contains(provider)
+            if isAvailable && isOn {
+                let status = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: provider)
+                AppSettings.setHooksEnabled(status == .installed, for: provider)
+            } else {
+                if shouldDisconnect(provider, isAvailable: isAvailable, isOn: isOn) {
+                    IntegrationCoordinator.shared.setHooksEnabled(false, for: provider)
+                }
+                AppSettings.setHooksEnabled(false, for: provider)
             }
-            AppSettings.setHooksEnabled(false, for: .cursor)
         }
 
         SetupState.completeSetup()
@@ -454,7 +462,7 @@ struct SetupView: View {
                 provider: provider
             )
             guard let script = SetupHookTest.scriptURL(for: provider),
-                  SetupHookTest.fire(script: script, payload: payload) else {
+                  SetupHookTest.fire(script: script, payload: payload, provider: provider) else {
                 setup.isRunningTest = false
                 setup.testOutcome = .couldNotRun(provider)
                 return

@@ -115,7 +115,7 @@ final class CostHistoryStore {
             let scanner = DevinCostScanner(databaseURL: databaseURL, pricing: pricing,
                                            windowDays: windowDays, calendar: calendar)
             return { scanner.scan(cache: $0, now: $1) }
-        case .cursor, .antigravity:
+        case .cursor, .opencode, .gemini, .copilot, .antigravity:
             // Cursor reports activity only. Antigravity's store has its own reader, `AntigravityTranscripts`.
             return { cache, _ in cache }
         }

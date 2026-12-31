@@ -194,6 +194,22 @@ final class SetupState {
         )
     }
 
+    /// OpenCode's plugin is shown whole; the other two show the hooks they get.
+    nonisolated static func cliPreview(
+        _ provider: AgentProvider, home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) -> HookPreview? {
+        guard let installer = CLIHookInstaller(provider, home: home) else { return nil }
+        let data = if let script = installer.scriptURL {
+            installer.config(adding: script.path, to: nil)
+        } else {
+            Bundle.main.url(forResource: CLIHookInstaller.pluginName, withExtension: "js").flatMap { try? Data(contentsOf: $0) }
+        }
+        return HookPreview(
+            files: [installer.configURL, installer.scriptURL].compactMap { $0 }.map { abbreviatingHome($0, home: home) },
+            fragment: data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        )
+    }
+
     nonisolated static func cursorPreview(
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> HookPreview {

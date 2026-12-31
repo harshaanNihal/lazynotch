@@ -7,11 +7,13 @@ nonisolated enum HookFile {
     private static let newConfigPermissions: Int16 = 0o600
     private static let bundledSocketAssignment = #"SOCKET_PATH="$HOME/Library/Application Support/lazyNotch/lazynotch.sock""#
 
-    static func installableScript(from bundled: Data, socketPath: String = SocketServer.installedSocketPath) -> Data {
+    static func installableScript(
+        from bundled: Data, socketPath: String = SocketServer.installedSocketPath, quote: (String) -> String = shellQuote
+    ) -> Data {
         guard let script = String(data: bundled, encoding: .utf8), script.contains(bundledSocketAssignment) else {
             return bundled
         }
-        return Data(script.replacingOccurrences(of: bundledSocketAssignment, with: "SOCKET_PATH=\(shellQuote(socketPath))").utf8)
+        return Data(script.replacingOccurrences(of: bundledSocketAssignment, with: "SOCKET_PATH=\(quote(socketPath))").utf8)
     }
 
     /// The bare path when a shell reads it as one word, else quoted. Plain paths keep the exact string
@@ -22,6 +24,10 @@ nonisolated enum HookFile {
 
     static func shellQuote(_ value: String) -> String {
         "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    static func javaScriptQuote(_ value: String) -> String {
+        (try? JSONEncoder().encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "\"\""
     }
 
     static func writeScriptIfNeeded(
@@ -42,8 +48,10 @@ nonisolated enum HookFile {
         )
     }
 
-    /// Installs the app's bundled `<resource>.sh` at `url`; false, logged, when it can't.
-    static func installBundledScript(named resource: String, to url: URL, agentName: String, logger: Logger) -> Bool {
+    /// Installs the app's bundled `<resource>.sh` (or `.js`, OpenCode's plugin) at `url`; false, logged, when it can't.
+    static func installBundledScript(
+        named resource: String, withExtension fileExtension: String = "sh", to url: URL, agentName: String, logger: Logger
+    ) -> Bool {
         let fileManager = FileManager.default
         do {
             try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -52,14 +60,15 @@ nonisolated enum HookFile {
             return false
         }
 
-        guard let bundled = Bundle.main.url(forResource: resource, withExtension: "sh") else {
+        guard let bundled = Bundle.main.url(forResource: resource, withExtension: fileExtension) else {
             logger.error("\(agentName, privacy: .public) hook script not found in bundle")
             return false
         }
 
         do {
             let bundledData = try Data(contentsOf: bundled)
-            try writeScriptIfNeeded(installableScript(from: bundledData), to: url, fileManager: fileManager)
+            let quote = fileExtension == "js" ? javaScriptQuote : shellQuote
+            try writeScriptIfNeeded(installableScript(from: bundledData, quote: quote), to: url, fileManager: fileManager)
             return true
         } catch {
             logger.error("Failed to install \(agentName, privacy: .public) hook script: \(error.localizedDescription)")

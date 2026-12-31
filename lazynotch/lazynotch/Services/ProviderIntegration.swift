@@ -25,14 +25,20 @@ nonisolated struct ProviderCapabilities: Sendable, Equatable {
     var refreshesUsageOnTurnEnd = false      // Devin
     /// Some waits are seen without a hook: Codex's escalation requests in its transcript (`ConversationParser`).
     var waitsFromTranscript = false          // Codex
+    /// Its waits arrive as events, to read here and answer in the agent.
+    var reportsWaits = false                 // Gemini CLI, Copilot CLI (its questions)
+    /// The agent shows no prompt of its own while its hook waits, so the wait is short and Open terminal ends it.
+    var holdsAgentPrompt = false             // Copilot CLI
     /// Nothing is written to the agent's config until the user switches it on. Others start on.
-    var connectsOnRequest = false            // Cursor
+    var connectsOnRequest = false            // Cursor, OpenCode, Gemini CLI, Copilot CLI
 
     /// One honest line on what the notch can do for this provider, shown under its row.
     var capabilityLine: String {
+        if permissionPrompts, reportsWaits { return String(localized: "Approve here. Questions are answered in the terminal") }
         if permissionPrompts { return String(localized: "Approve and answer here") }
         if !hooks { return String(localized: "Usage only") }
         if waitsFromTranscript { return String(localized: "Activity and some waits. Answer in Codex") }
+        if reportsWaits { return String(localized: "Activity and waits. Answer in the terminal") }
         return String(localized: "Activity only. Waits are not seen")
     }
 }

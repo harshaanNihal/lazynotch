@@ -48,7 +48,7 @@ final class ProviderUsageParityTests: XCTestCase {
             case .claude: claudeUsage
             case .codex: codexSessionUsage ?? codexWeeklyUsage
             case .devin: devinDailyUsage ?? devinWeeklyUsage
-            case .cursor, .antigravity: nil
+            case .cursor, .opencode, .gemini, .copilot, .antigravity: nil
             }
         }
 
@@ -68,7 +68,7 @@ final class ProviderUsageParityTests: XCTestCase {
             switch provider {
             case .codex: return codexHasUnlimitedCredits && !hasCodexQuota ? .unlimited : nil
             case .devin: return devinHasNoQuota ? .unlimited : nil
-            case .claude, .cursor, .antigravity: return nil
+            case .claude, .cursor, .opencode, .gemini, .copilot, .antigravity: return nil
             }
         }
 
@@ -78,7 +78,7 @@ final class ProviderUsageParityTests: XCTestCase {
             case .codex: codex
             case .devin: true
             case .antigravity: antigravityShown
-            case .cursor: false
+            case .cursor, .opencode, .gemini, .copilot: false
             }
         }
 
@@ -86,7 +86,7 @@ final class ProviderUsageParityTests: XCTestCase {
             switch provider {
             case .codex: codex
             case .devin: devin
-            case .claude, .cursor, .antigravity: false
+            case .claude, .cursor, .opencode, .gemini, .copilot, .antigravity: false
             }
         }
     }

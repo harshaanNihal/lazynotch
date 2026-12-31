@@ -50,7 +50,7 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
 
 /// An agent family that can have its own mascot. Hooked and unhooked agents of one family share a slot.
 enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
-    case claude, codex, devin, cursor, antigravity
+    case claude, codex, devin, cursor, opencode, copilot, antigravity
 
     var id: String { rawValue }
 
@@ -60,7 +60,9 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         case .codex: self = .codex
         case .devin: self = .devin
         case .cursor: self = .cursor
-        case .antigravity: self = .antigravity
+        case .opencode: self = .opencode
+        case .copilot: self = .copilot
+        case .gemini, .antigravity: self = .antigravity
         }
     }
 
@@ -71,6 +73,8 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         case "codex": self = .codex
         case "devin": self = .devin
         case "cursor", "cursor-agent": self = .cursor
+        case "opencode": self = .opencode
+        case "copilot": self = .copilot
         case "agy", "antigravity", "gemini": self = .antigravity
         default: return nil
         }
@@ -80,7 +84,6 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
     static func displayName(forAgent name: String) -> String {
         switch name.lowercased() {
         case "gemini": "Gemini CLI"
-        case "opencode": "OpenCode"
         case "copilot": "Copilot CLI"
         default: Self(agentName: name)?.displayName ?? name
         }
@@ -92,6 +95,8 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         case .codex: "Codex"
         case .devin: "Devin"
         case .cursor: "Cursor"
+        case .opencode: "OpenCode"
+        case .copilot: "Copilot"
         case .antigravity: "Antigravity"
         }
     }
@@ -101,7 +106,7 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         case .claude: .claude
         case .codex: .codex
         case .devin: .devin
-        case .cursor: .bot
+        case .cursor, .opencode, .copilot: .bot
         case .antigravity: .gopherPixel
         }
     }
@@ -169,6 +174,15 @@ final class MascotSettings {
         choices = Dictionary(uniqueKeysWithValues: MascotSlot.allCases.compactMap { slot in
             defaults.string(forKey: AppSettings.mascotChoiceKey(for: slot)).map { (slot, $0) }
         })
+        joinNewSlots()
+    }
+
+    /// Agents added since the choices were saved join a choice that was made for everyone.
+    private func joinNewSlots() {
+        let added: [MascotSlot] = [.opencode, .copilot]
+        let saved = MascotSlot.allCases.filter { !added.contains($0) }.map { choices[$0] }
+        guard let first = saved[0], saved.allSatisfy({ $0 == first }) else { return }
+        for slot in added where choices[slot] == nil { choices[slot] = first }
     }
 
     nonisolated static func isEnabled(in defaults: UserDefaults) -> Bool {
@@ -249,6 +263,7 @@ final class MascotSettings {
             choices[slot] = saved.choices[slot.rawValue]
             defaults.set(saved.choices[slot.rawValue], forKey: AppSettings.mascotChoiceKey(for: slot))
         }
+        joinNewSlots()
         setEnabled(saved.isOn)
         setAccessory(saved.accessory.flatMap(MascotAccessory.init))
     }

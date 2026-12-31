@@ -103,6 +103,7 @@ private func fallbackObservation(
     case .claude: envelope.claudeProcessId
     case .codex: envelope.codexProcessId
     case .devin: envelope.devinProcessId
+    case .opencode, .gemini, .copilot: envelope.processId
     case .cursor, .antigravity: nil
     }
     return .fromHook(

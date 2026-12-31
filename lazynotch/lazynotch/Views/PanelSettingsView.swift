@@ -395,6 +395,13 @@ struct PanelSettingsView: View {
                     reconnectHook(cursorHealth)
                 }
             }
+            // Listed only where they are installed, so the page doesn't fill up with agents the user doesn't have.
+            ForEach([AgentProvider.opencode, .gemini, .copilot].filter { hookStatus($0) != .providerUnavailable }, id: \.self) { provider in
+                hookProviderRow(for: provider, status: hookStatus(provider))
+                if let health = HookHealthService.shared.item(for: provider) {
+                    HookHealthRow(item: health) { reconnectHook(health) }
+                }
+            }
             if AntigravityUsageStore.shared.statusline.isAvailable {
                 antigravityRow
             }
@@ -657,8 +664,7 @@ struct PanelSettingsView: View {
     }
 
     private func flockMembers() -> [ProvidersFlock.Member] {
-        [(AgentProvider.claude, hookStatus(.claude)), (.codex, hookStatus(.codex)), (.devin, hookStatus(.devin)),
-         (.cursor, hookStatus(.cursor))]
+        AgentProvider.hooked.map { ($0, hookStatus($0)) }
             .filter { $0.1 != .providerUnavailable }
             .map { provider, status in
                 ProvidersFlock.Member(
@@ -670,7 +676,7 @@ struct PanelSettingsView: View {
     }
 
     private func availableHookStates() -> [AgentHookInstallStatus] {
-        [hookStatus(.claude), hookStatus(.codex), hookStatus(.devin), hookStatus(.cursor)].filter { status in
+        AgentProvider.hooked.map(hookStatus).filter { status in
             status != .providerUnavailable
         }
     }

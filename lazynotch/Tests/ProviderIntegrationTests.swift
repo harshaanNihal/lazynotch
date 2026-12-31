@@ -78,8 +78,8 @@ final class ProviderIntegrationTests: XCTestCase {
     }
 
     func testDisplayNamesSpinnerVerbsAndTranscriptFormats() {
-        XCTAssertEqual(AgentProvider.hooked.map(\.displayName), ["Claude", "Codex", "Devin", "Cursor"])
-        XCTAssertEqual(AgentProvider.hooked.map { $0.integration.spinnerVerb }, ["Clauding", "Codexing", "Devining", "Cursoring"])
+        XCTAssertEqual(AgentProvider.hooked.map(\.displayName), ["Claude", "Codex", "Devin", "Cursor", "OpenCode", "Gemini CLI", "Copilot CLI"])
+        XCTAssertEqual(AgentProvider.hooked.map { $0.integration.spinnerVerb }, ["Clauding", "Codexing", "Devining", "Cursoring", "OpenCoding", "Geminiing", "Copiloting"])
         XCTAssertEqual(AgentProvider.antigravity.displayName, "Antigravity")
         XCTAssertEqual(ClaudeIntegration().transcriptFormat, .claudeJSONL)
         XCTAssertEqual(CodexIntegration().transcriptFormat, .codexRollout)

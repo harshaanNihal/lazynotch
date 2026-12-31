@@ -153,6 +153,8 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(MascotSlot(agentName: "devin"), .devin)
         XCTAssertEqual(MascotSlot(agentName: "agy"), .antigravity)
         XCTAssertEqual(MascotSlot(agentName: "gemini"), .antigravity)
+        XCTAssertEqual(MascotSlot(agentName: "opencode"), .opencode)
+        XCTAssertEqual(MascotSlot(agentName: "copilot"), .copilot)
         XCTAssertNil(MascotSlot(agentName: "aider"))
         XCTAssertEqual(MascotSlot(.devin), .devin)
     }

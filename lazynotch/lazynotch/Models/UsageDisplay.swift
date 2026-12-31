@@ -60,7 +60,7 @@ nonisolated enum UsageMetrics {
             switch window.source {
             case .devin: dayLength
             case .claude, .codex: sessionLength
-            case .cursor, .antigravity: nil
+            case .cursor, .opencode, .gemini, .copilot, .antigravity: nil
             }
         }
         return paceFraction(resetDate: window.period.resetDate, length: length, now: now)

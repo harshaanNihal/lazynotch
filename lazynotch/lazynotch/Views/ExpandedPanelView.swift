@@ -349,7 +349,7 @@ struct ExpandedPanelView: View {
                                             ClaudeUsageServices.shared.connectAndStartPolling()
                                         case .codex:
                                             CodexUsageService.shared.connectAndStartPolling()
-                                        case .devin, .cursor, .antigravity:
+                                        case .devin, .cursor, .opencode, .gemini, .copilot, .antigravity:
                                             break
                                         }
                                     },
@@ -888,8 +888,11 @@ struct ExpandedPanelView: View {
     }
 
     static func questionResponseHint(for session: SessionData?) -> String? {
-        guard session?.provider == .codex else { return nil }
-        return String(localized: "Reply directly in the Codex app or CLI")
+        guard let session else { return nil }
+        if session.provider == .codex { return String(localized: "Reply directly in the Codex app or CLI") }
+        // An expired card says so itself.
+        guard session.capabilities.reportsWaits, session.pendingQuestionResponseContext == nil, session.expiredQuestionRequestId == nil else { return nil }
+        return String(localized: "This one is answered in the terminal")
     }
 
     static func usageDetailDefaultProvider(

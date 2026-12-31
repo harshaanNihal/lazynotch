@@ -4,7 +4,7 @@ import XCTest
 
 final class HookScriptImportIsolationTests: XCTestCase {
     private static let hookTimeout: TimeInterval = 5
-    private static let bundledHookNames = ["lazynotch-hook", "lazynotch-codex-hook", "lazynotch-devin-hook", "lazynotch-cursor-hook"]
+    private static let bundledHookNames = ["lazynotch-hook", "lazynotch-codex-hook", "lazynotch-devin-hook", "lazynotch-cursor-hook", "lazynotch-agent-hook"]
 
     private static let agentLikeEnvironment = [
         "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",

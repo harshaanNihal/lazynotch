@@ -105,7 +105,7 @@ final class ChartPaletteTests: XCTestCase {
     }
 
     func testEveryCostProviderHasAChartSeries() {
-        XCTAssertEqual(Set(CostSeries.providers.map(\.key)), Set(AgentProvider.allCases.filter { $0 != .cursor }.map(\.rawValue)))  // Cursor reports no cost
+        XCTAssertEqual(Set(CostSeries.providers.map(\.key)), Set(AgentProvider.allCases.filter { !AgentProvider.optIn.contains($0) }.map(\.rawValue)))  // the opt-in agents report no cost
     }
 
     func testLightPacksKeepEveryChartShadeAtThreeToOne() {

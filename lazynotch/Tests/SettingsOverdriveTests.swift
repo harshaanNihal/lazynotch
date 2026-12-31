@@ -7,6 +7,7 @@ final class SettingsOverdriveTests: XCTestCase {
 
     func testSetupTestNeverRunsTheCodexScript() {
         XCTAssertNil(SetupHookTest.provider(toTest: [.codex]))
+        XCTAssertNil(SetupHookTest.provider(toTest: [.codex, .opencode]))
         XCTAssertEqual(SetupHookTest.provider(toTest: [.codex, .devin]), .devin)
         XCTAssertEqual(SetupHookTest.provider(toTest: [.claude, .codex]), .claude)
         XCTAssertNil(SetupHookTest.scriptURL(for: .codex))

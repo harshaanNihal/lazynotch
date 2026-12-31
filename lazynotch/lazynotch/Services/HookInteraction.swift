@@ -3,6 +3,12 @@ import Foundation
 nonisolated enum HookInteractionRequest {
     // Must stay below the read timeout in lazynotch-hook.sh, so the card expires before the hook gives up.
     static let responseWaitTimeout: TimeInterval = 285
+    // For an agent that shows no prompt until its hook ends. Must stay below the read timeout in lazynotch-agent-hook.sh.
+    static let heldPromptWaitTimeout: TimeInterval = 120
+
+    static func waitTimeout(for provider: AgentProvider) -> TimeInterval {
+        provider.capabilities.holdsAgentPrompt ? heldPromptWaitTimeout : responseWaitTimeout
+    }
 
     // PermissionRequest events lack a tool_use_id, so this method may generate
     // a fresh fallback id. Store the result on the observation instead of

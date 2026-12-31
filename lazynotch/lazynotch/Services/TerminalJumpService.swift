@@ -44,6 +44,10 @@ struct TerminalJumpService {
     @discardableResult
     func jump(to session: SessionData) -> Bool {
         SessionStore.shared.markSeen(session.sessionKey)
+        // Copilot CLI shows its own prompt only once the hook stops waiting, so going there ends the wait.
+        if session.capabilities.holdsAgentPrompt, let requestId = session.pendingQuestionResponseContext?.requestId {
+            HookInteractionResponseBroker.shared.abandonWait(requestId: requestId)
+        }
         if session.isBackground { return openBackground(session) }
         let jumped = jumpToHost(of: session)
         let target = TerminalBackends.target(herdrPaneId: session.herdrPaneId, terminal: session.terminal)

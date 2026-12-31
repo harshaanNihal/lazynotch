@@ -8,6 +8,9 @@ final class ProviderCapabilityLineTests: XCTestCase {
             (.codex, "Activity and some waits. Answer in Codex"),
             (.devin, "Activity only. Waits are not seen"),
             (.cursor, "Activity only. Waits are not seen"),
+            (.opencode, "Approve and answer here"),
+            (.gemini, "Activity and waits. Answer in the terminal"),
+            (.copilot, "Approve here. Questions are answered in the terminal"),
             (.antigravity, "Usage only"),
         ]
         for (provider, expected) in table {

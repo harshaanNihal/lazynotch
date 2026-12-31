@@ -22,6 +22,9 @@ struct TerminalColors {
     ]
     // Cursor's dot: a neutral slate, the same in every pack, well away from the needs-you amber.
     static let cursorAccent = Color(red: 0.608, green: 0.639, blue: 0.722)  // #9BA3B8
+    static let opencodeAccent = Color(red: 0.812, green: 0.808, blue: 0.788)  // #CFCEC9
+    static let geminiAccent = Color(red: 0.541, green: 0.706, blue: 0.973)  // #8AB4F8
+    static let copilotAccent = Color(red: 0.702, green: 0.616, blue: 0.859)  // #B39DDB
     static var iMessageBlue: Color { ThemeStore.shared.resolved.palette.iMessageBlue }
     static var planMode: Color { ThemeStore.shared.resolved.palette.planMode }
     static var acceptEdits: Color { ThemeStore.shared.resolved.palette.acceptEdits }
@@ -54,6 +57,12 @@ extension AgentProvider {
             ThemeStore.shared.resolved.palette.devinTone
         case .cursor:
             TerminalColors.cursorAccent
+        case .opencode:
+            TerminalColors.opencodeAccent
+        case .gemini:
+            TerminalColors.geminiAccent
+        case .copilot:
+            TerminalColors.copilotAccent
         case .antigravity:
             TerminalColors.antigravityAccent
         }

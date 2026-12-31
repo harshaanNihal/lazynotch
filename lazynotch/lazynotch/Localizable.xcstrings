@@ -6021,6 +6021,40 @@
         }
       }
     },
+    "Activity and waits. Answer in the terminal": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクティビティと待機。回答はターミナルで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "활동과 대기. 답변은 터미널에서"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoạt động và trạng thái chờ. Trả lời trong terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活动和等待。请在终端中回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活動與等待。請在終端機中回答"
+          }
+        }
+      }
+    },
     "Activity only. Waits are not seen": {
       "localizations": {
         "ja": {
@@ -9642,6 +9676,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "核准所有唯讀請求"
+          }
+        }
+      }
+    },
+    "Approve here. Questions are answered in the terminal": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここで承認。質問への回答はターミナルで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기서 승인. 질문은 터미널에서 답하기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phê duyệt tại đây. Câu hỏi được trả lời trong terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此批准。问题请在终端中回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此核准。問題請在終端機中回答"
           }
         }
       }
@@ -54020,6 +54088,40 @@
         }
       }
     },
+    "This one is answered in the terminal": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これはターミナルで回答します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 항목은 터미널에서 답합니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục này được trả lời trong terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一项请在终端中回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這一項請在終端機中回答"
+          }
+        }
+      }
+    },
     "This one takes no words. Answer it on your Mac.": {
       "localizations": {
         "ja": {
@@ -61770,6 +61872,40 @@
         }
       }
     },
+    "lazyNotch's hooks and hook script, only if Copilot CLI is connected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch のフックとフックスクリプト（Copilot CLI の接続時のみ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 훅과 훅 스크립트(Copilot CLI가 연결된 경우에만)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hook và tập lệnh hook của lazyNotch, chỉ khi đã kết nối Copilot CLI"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 的钩子和钩子脚本（仅在已连接 Copilot CLI 时）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 的掛鉤和掛鉤指令碼（僅在已連接 Copilot CLI 時）"
+          }
+        }
+      }
+    },
     "link to the bundled media helper, while Music is on": {
       "comment": "What lazyNotch touches: describes ~/Library/Caches/Notchfly/.",
       "localizations": {
@@ -62532,6 +62668,40 @@
         }
       }
     },
+    "plugins/lazynotch.js, only if OpenCode is connected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugins/lazynotch.js（OpenCode の接続時のみ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugins/lazynotch.js(OpenCode가 연결된 경우에만)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugins/lazynotch.js, chỉ khi đã kết nối OpenCode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugins/lazynotch.js（仅在已连接 OpenCode 时）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugins/lazynotch.js（僅在已連接 OpenCode 時）"
+          }
+        }
+      }
+    },
     "primary text": {
       "localizations": {
         "ja": {
@@ -63044,6 +63214,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "次要文字"
+          }
+        }
+      }
+    },
+    "settings.json, its backup and lazyNotch's hook script, only if Gemini CLI is connected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "settings.json、そのバックアップ、lazyNotch のフックスクリプト（Gemini CLI の接続時のみ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "settings.json, 백업 및 lazyNotch 훅 스크립트(Gemini CLI가 연결된 경우에만)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "settings.json, bản sao lưu của nó và tập lệnh hook của lazyNotch, chỉ khi đã kết nối Gemini CLI"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "settings.json、其备份和 lazyNotch 的钩子脚本（仅在已连接 Gemini CLI 时）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "settings.json、其備份和 lazyNotch 的掛鉤指令碼（僅在已連接 Gemini CLI 時）"
           }
         }
       }
@@ -64301,36 +64505,36 @@
         }
       }
     },
-    "• lazyNotch hooks from Claude, Codex, Devin, and Cursor configs (never touches profiles or Claude Code logins)": {
+    "• lazyNotch hooks from Claude, Codex, Devin, Cursor, OpenCode, Gemini CLI, and Copilot CLI (never touches profiles or Claude Code logins)": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "• Claude、Codex、Devin、Cursor の設定から lazyNotch のフック（プロファイルや Claude Code のログインには触れません）"
+            "value": "• Claude、Codex、Devin、Cursor、OpenCode、Gemini CLI、Copilot CLI から lazyNotch のフック（プロファイルや Claude Code のログインには触れません）"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "• Claude, Codex, Devin, Cursor 설정의 lazyNotch 훅 (프로필이나 Claude Code 로그인은 건드리지 않습니다)"
+            "value": "• Claude, Codex, Devin, Cursor, OpenCode, Gemini CLI, Copilot CLI의 lazyNotch 훅 (프로필이나 Claude Code 로그인은 건드리지 않습니다)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "• Hook lazyNotch trong cấu hình Claude, Codex, Devin và Cursor (không động đến hồ sơ hay đăng nhập Claude Code)"
+            "value": "• Hook lazyNotch trong Claude, Codex, Devin, Cursor, OpenCode, Gemini CLI và Copilot CLI (không động đến hồ sơ hay đăng nhập Claude Code)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "• Claude、Codex、Devin 和 Cursor 配置中的 lazyNotch 钩子（不会触及配置文件或 Claude Code 登录）"
+            "value": "• Claude、Codex、Devin、Cursor、OpenCode、Gemini CLI 和 Copilot CLI 中的 lazyNotch 钩子（不会触及配置文件或 Claude Code 登录）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "• Claude、Codex、Devin 和 Cursor 設定中的 lazyNotch 掛鉤（不會觸及設定檔或 Claude Code 登入）"
+            "value": "• Claude、Codex、Devin、Cursor、OpenCode、Gemini CLI 和 Copilot CLI 中的 lazyNotch 掛鉤（不會觸及設定檔或 Claude Code 登入）"
           }
         }
       }
@@ -64434,6 +64638,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "• lazyNotch 自己的鑰匙圈項目 (com.lazynotch.app)"
+          }
+        }
+      }
+    },
+    "• the backup of ~/.gemini/settings.json, if present": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• ~/.gemini/settings.json のバックアップ（ある場合）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• ~/.gemini/settings.json 백업(있는 경우)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• Bản sao lưu của ~/.gemini/settings.json, nếu có"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• ~/.gemini/settings.json 的备份（如果存在）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• ~/.gemini/settings.json 的備份（如果存在）"
           }
         }
       }

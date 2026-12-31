@@ -51,6 +51,14 @@ enum SessionReducer {
                 next.touchHelper(helper.id, type: helper.type, description: helper.description, task: .working, now: now)
             }
             if next.task == .sleeping { next.updateTask(next.isProcessing ? .working : .idle, now: now) }
+            // At work again means its card was answered in the agent (OpenCode).
+            if !next.pendingQuestions.isEmpty, next.isPendingQuestion(ownedBy: observation.helper?.id) {
+                if let requestId = next.pendingQuestionResponseContext?.requestId {
+                    effects.append(.abandonInteraction(requestId: requestId))
+                }
+                next.clearPendingQuestions()
+                next.updateTask(.working, now: now)
+            }
             rearm = true
 
         case .conversationRead(let prompt, let replies):
@@ -368,6 +376,10 @@ enum SessionReducer {
 
         case .toolStarted(let call, let requestId):
             let isQuestion = call.name == "AskUserQuestion"
+            // The first prompt comes before these agents have a session file, so each tool picks it up from where it ends.
+            if capabilities.reportsWaits, fromHook, next.isInteractive, let transcriptPath {
+                effects += [.markTranscriptPosition(path: transcriptPath), .watchTranscript(path: transcriptPath)]
+            }
             if let helper {
                 next.touchHelper(helper.id, type: helper.type, description: helper.description, task: isQuestion ? .waiting : .working, now: now)
             } else if let name = call.name, SessionEvent.subagentSpawnTools.contains(name) {

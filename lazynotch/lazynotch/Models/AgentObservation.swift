@@ -29,7 +29,7 @@ struct AgentObservation {
         case helperClaimedTools(Set<String>)
         /// The agent is blocked on the user with no card to answer here (a Devin cloud session waiting for approval in the web app).
         case waitingOnUser
-        /// A poll found the agent still at work with nothing new to show (Devin cloud): it stays awake.
+        /// The agent is still at work with nothing new to show: a poll found it so (Devin cloud), or its card was answered in the agent (OpenCode).
         case stillWorking
         /// The newest exchange read from a cloud session's conversation: shown as is, without changing what it is doing.
         case conversationRead(prompt: String?, replies: [AssistantMessage])
@@ -153,7 +153,11 @@ struct PromptRecord {
 
 enum UsageTrigger: Equatable { case sessionStarted, promptSubmitted, turnEnded, lastSessionEnded }
 /// How a provider's transcript file is parsed.
-nonisolated enum TranscriptFormat: Sendable { case claudeJSONL, codexRollout }
+nonisolated enum TranscriptFormat: Sendable {
+    case claudeJSONL, codexRollout
+    /// Read only for the user cancelling, which Gemini CLI and Copilot CLI tell no hook.
+    case cancelMarks
+}
 
 extension AgentObservation {
     /// What the three hook adapters share: the hook's event name and fields become one observation.

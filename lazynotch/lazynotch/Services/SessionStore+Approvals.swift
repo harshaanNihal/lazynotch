@@ -385,7 +385,8 @@ extension SessionStore {
         tool: String?,
         toolInput: [String: Any]?
     ) -> String? {
-        if provider == .codex,
+        // Only where the text can't come from a tool the user is about to allow: a wait without a tool, or Codex.
+        if provider == .codex || tool == nil,
            let justification = toolInput?["justification"] as? String,
            !justification.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return justification

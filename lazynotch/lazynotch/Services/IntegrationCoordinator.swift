@@ -116,7 +116,7 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
             guard let requestId = observation.kind.interactionRequestId else { return nil }
             let response = HookInteractionResponseBroker.shared.waitForResponse(
                 requestId: requestId,
-                timeout: HookInteractionRequest.responseWaitTimeout
+                timeout: HookInteractionRequest.waitTimeout(for: envelope.provider)
             )
             if response == nil {
                 // Timed out or abandoned. A card already cleared or replaced no longer matches this id.

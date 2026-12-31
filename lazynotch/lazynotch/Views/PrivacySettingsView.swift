@@ -364,6 +364,9 @@ struct PrivacySettingsView: View {
             ledgerPath("~/Library/Application Support/lazyNotch/shelf.json", "the files you put on the Shelf, only once you keep one", color: TerminalColors.secondaryText)
             ledgerPath("~/Library/Application Support/lazyNotch/Plugins/", "plugins you added and what they remember", color: TerminalColors.secondaryText)
             ledgerPath("~/.cursor/", "hooks.json, its backup and lazyNotch's hook script, only if Cursor is connected", color: TerminalColors.secondaryText)
+            ledgerPath("~/.config/opencode/", "plugins/lazynotch.js, only if OpenCode is connected", color: TerminalColors.secondaryText)
+            ledgerPath("~/.gemini/", "settings.json, its backup and lazyNotch's hook script, only if Gemini CLI is connected", color: TerminalColors.secondaryText)
+            ledgerPath("~/.copilot/hooks/", "lazyNotch's hooks and hook script, only if Copilot CLI is connected", color: TerminalColors.secondaryText)
             SettingsHint("Notchfly and NotchDeck are lazyNotch's older names; the folders keep them.")
         }
     }
@@ -450,8 +453,9 @@ struct PrivacySettingsView: View {
                 .foregroundColor(TerminalColors.primaryText)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("• lazyNotch hooks from Claude, Codex, Devin, and Cursor configs (never touches profiles or Claude Code logins)")
+                Text("• lazyNotch hooks from Claude, Codex, Devin, Cursor, OpenCode, Gemini CLI, and Copilot CLI (never touches profiles or Claude Code logins)")
                 Text("• lazyNotch's Cursor hook script and the backup of ~/.cursor/hooks.json, if present")
+                Text("• the backup of ~/.gemini/settings.json, if present")
                 Text("• lazyNotch's own Keychain entries (com.lazynotch.app)")
                 Text("• ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/ and Notchfly/, ~/.lazynotch/, and ~/.notchdeck/ if present")
                 Text("• App preferences (com.lazynotch.app)")

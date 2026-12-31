@@ -177,7 +177,8 @@ final class HookHealthService {
                 isExcluded: false,
                 configHasHooks: coordinator.isInstalled(for: provider),
                 scriptExecutable: scriptExecutable,
-                pythonOK: pythonOK
+                // OpenCode's plugin runs without python3.
+                pythonOK: provider == .opencode ? true : pythonOK
             )
             items.append(HookHealthItem(
                 id: provider.rawValue,
@@ -224,7 +225,7 @@ final class HookHealthService {
                 return
             }
             _ = ClaudeAccountStore.shared.setLazyNotchEnabled(true, for: account)
-        case .codex, .devin, .cursor:
+        case .codex, .devin, .cursor, .opencode, .gemini, .copilot:
             _ = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: item.provider)
         case .antigravity:
             break // no hooks, so never a health row

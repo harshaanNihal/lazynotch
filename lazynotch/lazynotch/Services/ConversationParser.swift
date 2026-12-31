@@ -249,6 +249,11 @@ actor ConversationParser {
                     events.append(kind)
                 }
 
+            case .cancelMarks:
+                // Both quotes would be escaped inside a message, so only the agent's own record matches.
+                interrupted = interrupted || line.contains(#""type":"info","content":"Request cancelled.""#)
+                    || line.hasPrefix(#"{"type":"abort""#)
+
             case nil:
                 continue
             }

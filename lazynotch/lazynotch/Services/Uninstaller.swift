@@ -33,6 +33,9 @@ struct Uninstaller {
         var hasCursorHooks: @MainActor () -> Bool = { false }
         var uninstallCursor: StepAction = {}
         var cursorBackupURL: () -> URL? = { nil }
+        /// OpenCode, Gemini CLI and Copilot CLI. Empty by default for the same reason.
+        var cliHooks: () -> [CLIHookInstaller] = { [] }
+        var uninstallCLI: @MainActor (CLIHookInstaller) throws -> Void = { $0.uninstall() }
         // Off by default so a test's fake dependencies never reach the real Antigravity settings.
         var isAntigravityConnected: @MainActor () -> Bool = { false }
         var disconnectAntigravity: StepAction = {}
@@ -82,6 +85,11 @@ struct Uninstaller {
                     AppSettings.setHooksEnabled(false, for: .cursor)
                 },
                 cursorBackupURL: { CursorHookInstaller.removableBackupURL() },
+                cliHooks: { AgentProvider.optIn.compactMap { CLIHookInstaller($0) } },
+                uninstallCLI: { hooks in
+                    hooks.uninstall()
+                    AppSettings.setHooksEnabled(false, for: hooks.provider)
+                },
                 isAntigravityConnected: {
                     let statusline = AntigravityStatusline()
                     return statusline.isInstalled || FileManager.default.fileExists(atPath: statusline.backupURL.path)
@@ -168,8 +176,8 @@ struct Uninstaller {
 
         // 1. Remove hooks only from non-excluded accounts and providers that have lazyNotch hooks.
         performHookRemoval(into: &report)
-        // Full uninstall only: removing hooks alone keeps the user's copy of hooks.json.
-        if let backup = dependencies.cursorBackupURL() {
+        // Full uninstall only: removing hooks alone keeps the user's copies of the files lazyNotch edited.
+        for backup in [dependencies.cursorBackupURL()].compactMap({ $0 }) + dependencies.cliHooks().compactMap(\.backupURL) {
             let backupPath = Dependencies.abbreviate(backup)
             runStep(label: "Delete \(backupPath)", removedItem: backupPath, into: &report) {
                 try dependencies.removeFile(backup)
@@ -243,6 +251,13 @@ struct Uninstaller {
             let cursorPath = Dependencies.abbreviate(CursorHookInstaller.configURL())
             runStep(label: "Remove Cursor hooks (\(cursorPath))", removedItem: cursorPath, into: &report) {
                 try dependencies.uninstallCursor()
+            }
+        }
+
+        for hooks in dependencies.cliHooks() where hooks.hasLeftovers {
+            let path = Dependencies.abbreviate(hooks.configURL)
+            runStep(label: "Remove \(hooks.provider.displayName) hooks (\(path))", removedItem: path, into: &report) {
+                try dependencies.uninstallCLI(hooks)
             }
         }
 
@@ -355,12 +370,13 @@ struct Uninstaller {
         isClaudeHookInstalled: (URL) -> Bool = { HookInstaller.isHookInstalled(inAccount: $0) },
         isCodexInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .codex) },
         isDevinInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .devin) },
-        isCursorInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .cursor) }
+        isCursorInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .cursor) },
+        isCLIInstalled: (AgentProvider) -> Bool = { IntegrationCoordinator.shared.isInstalled(for: $0) }
     ) -> [String] {
         hookConfigPaths(
             accounts: accounts, excludedKeys: excludedKeys,
             isClaudeHookInstalled: isClaudeHookInstalled, isCodexInstalled: isCodexInstalled, isDevinInstalled: isDevinInstalled,
-            isCursorInstalled: isCursorInstalled
+            isCursorInstalled: isCursorInstalled, isCLIInstalled: isCLIInstalled
         )
     }
 
@@ -371,7 +387,8 @@ struct Uninstaller {
             isClaudeHookInstalled: { HookInstaller.isHookInstalled(inAccount: $0) },
             isCodexInstalled: { IntegrationCoordinator.shared.isInstalled(for: .codex) },
             isDevinInstalled: { IntegrationCoordinator.shared.isInstalled(for: .devin) },
-            isCursorInstalled: { IntegrationCoordinator.shared.isInstalled(for: .cursor) }
+            isCursorInstalled: { IntegrationCoordinator.shared.isInstalled(for: .cursor) },
+            isCLIInstalled: { IntegrationCoordinator.shared.isInstalled(for: $0) }
         )
     }
 
@@ -381,7 +398,8 @@ struct Uninstaller {
         isClaudeHookInstalled: (URL) -> Bool,
         isCodexInstalled: () -> Bool,
         isDevinInstalled: () -> Bool,
-        isCursorInstalled: () -> Bool
+        isCursorInstalled: () -> Bool,
+        isCLIInstalled: (AgentProvider) -> Bool
     ) -> [String] {
         var paths: [String] = []
         for account in accounts where !excludedKeys.contains(account.key) {
@@ -398,6 +416,7 @@ struct Uninstaller {
         if isCursorInstalled() {
             paths.append(Dependencies.abbreviate(CursorHookInstaller.configURL()))
         }
+        paths += AgentProvider.optIn.filter(isCLIInstalled).compactMap { CLIHookInstaller($0) }.map { Dependencies.abbreviate($0.configURL) }
         return paths
     }
 }

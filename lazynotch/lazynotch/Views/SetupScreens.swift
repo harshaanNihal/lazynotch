@@ -7,7 +7,7 @@ struct SetupChoice: Identifiable, Equatable {
     let name: String
     /// The config files Connect changes.
     let files: [String]
-    /// The default Claude account, Codex, Devin and Cursor: always on the main view.
+    /// The default Claude account, and every other agent found: always on the main view.
     var isPrimary = true
     var isExcluded = false
     var isOn: Bool

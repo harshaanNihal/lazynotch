@@ -111,6 +111,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
     let codexProcessId: Int?
     let codexOrigin: CodexOrigin?
     let devinProcessId: Int?
+    /// OpenCode, Gemini CLI and Copilot CLI.
+    let processId: Int?
     let hasAttachments: Bool?
     let lastAssistantMessage: String?
     let agentId: String?
@@ -143,6 +145,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         case codexProcessId = "codex_process_id"
         case codexOrigin = "codex_origin"
         case devinProcessId = "devin_process_id"
+        case processId = "process_id"
         case hasAttachments = "has_attachments"
         case lastAssistantMessage = "last_assistant_message"
         case agentId = "agent_id"
@@ -174,6 +177,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         codexProcessId: Int? = nil,
         codexOrigin: CodexOrigin? = nil,
         devinProcessId: Int? = nil,
+        processId: Int? = nil,
         hasAttachments: Bool? = nil,
         lastAssistantMessage: String? = nil,
         agentId: String? = nil,
@@ -203,6 +207,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         self.codexProcessId = codexProcessId
         self.codexOrigin = codexOrigin
         self.devinProcessId = devinProcessId
+        self.processId = processId
         self.hasAttachments = hasAttachments
         self.lastAssistantMessage = lastAssistantMessage
         self.agentId = agentId
@@ -236,6 +241,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         codexProcessId = (try? container.decodeIfPresent(Int.self, forKey: .codexProcessId)) ?? nil
         codexOrigin = (try? container.decodeIfPresent(CodexOrigin.self, forKey: .codexOrigin)) ?? nil
         devinProcessId = (try? container.decodeIfPresent(Int.self, forKey: .devinProcessId)) ?? nil
+        processId = (try? container.decodeIfPresent(Int.self, forKey: .processId)) ?? nil
         hasAttachments = (try? container.decodeIfPresent(Bool.self, forKey: .hasAttachments)) ?? nil
         lastAssistantMessage = (try? container.decodeIfPresent(String.self, forKey: .lastAssistantMessage)) ?? nil
         agentId = (try? container.decodeIfPresent(String.self, forKey: .agentId)) ?? nil

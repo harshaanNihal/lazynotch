@@ -15,8 +15,9 @@ nonisolated enum SetupHookTest {
     }
 
     /// Codex is never tested here: running its script directly would skip the /hooks approval it still needs.
+    /// OpenCode's plugin runs inside OpenCode, so there is no script to run.
     static func provider(toTest connected: [AgentProvider]) -> AgentProvider? {
-        connected.first { $0 != .codex }
+        connected.first { $0 != .codex && $0 != .opencode }
     }
 
     static func scriptURL(for provider: AgentProvider) -> URL? {
@@ -24,6 +25,8 @@ nonisolated enum SetupHookTest {
         case .claude: HookInstaller.sharedHookScriptURL()
         case .devin: DevinHookInstaller.hookScriptURL
         case .cursor: CursorHookInstaller.scriptURL()
+        case .gemini, .copilot: CLIHookInstaller(provider)?.scriptURL
+        case .opencode: nil
         case .antigravity: nil
         case .codex: nil
         }
@@ -43,9 +46,11 @@ nonisolated enum SetupHookTest {
 
     /// Starts the script with the payload on stdin; false when it can't start. Every other failure in the
     /// script exits 0 silently, so only the event's arrival counts as success.
-    static func fire(script: URL, payload: Data) -> Bool {
+    static func fire(script: URL, payload: Data, provider: AgentProvider? = nil) -> Bool {
         let process = Process()
         process.executableURL = script
+        // Gemini CLI and Copilot CLI share a script, which is told whose event it carries.
+        if provider == .gemini || provider == .copilot { process.arguments = [provider!.rawValue, "SessionStart"] }
         let stdin = Pipe()
         process.standardInput = stdin
         process.standardOutput = FileHandle.nullDevice

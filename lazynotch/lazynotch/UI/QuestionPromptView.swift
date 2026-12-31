@@ -253,8 +253,8 @@ struct QuestionPromptView: View {
             }
             if onSubmitAnswers != nil {
                 optionsList
-            } else if !isExpired || question.decisions == nil {
-                // An expired permission's bare Yes and No would only look like buttons.
+            } else if question.decisions == nil || (!isExpired && provider == .codex) {
+                // A bare Yes and No that can't be pressed would only look like buttons.
                 readOnlyOptions(question)
             }
         }
