@@ -520,11 +520,15 @@ final class SessionStore {
     /// Puts back the card that was open when lazyNotch quit, if nobody has answered it since.
     private func restoreQuestion(for session: SessionData, transcriptPath: String) {
         let sessionKey = session.sessionKey
+        let size = { try? FileManager.default.attributesOfItem(atPath: transcriptPath)[.size] as? Int }
         Task.detached(priority: .utility) {
+            let sizeRead = size()
             guard let call = ClaudeOpenCallReader.openCall(transcriptPath: transcriptPath) else { return }
             await MainActor.run {
                 // Any event since the relaunch knows better.
                 guard self.sessions[sessionKey] === session, session.lifecycle.isUnconfirmed else { return }
+                // Written to since it was read: the call may be over, and the sync that said so found no card to drop.
+                guard size() == sizeRead else { return self.restoreQuestion(for: session, transcriptPath: transcriptPath) }
                 let input = call.input.mapValues { AnyCodable($0) }
                 let questions = call.name == "AskUserQuestion" ? Self.parseQuestions(from: input) : [
                     Self.buildPermissionQuestion(provider: .claude, tool: call.name, toolInput: input, permissionSuggestions: nil),

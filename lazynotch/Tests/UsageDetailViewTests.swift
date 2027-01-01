@@ -60,6 +60,8 @@ final class UsageDetailViewTests: XCTestCase {
         let limited = ClaudeUsageService()
         limited.currentUsage = CaptureUsageSample.quota(percent: 42, resetsInHours: 3)
         limited.currentWeeklyUsage = CaptureUsageSample.quota(percent: 97, resetsInHours: 79)
+        limited.currentModelUsageName = "Fable"
+        limited.currentModelUsage = CaptureUsageSample.quota(percent: 63, resetsInHours: 79)
         for theme in ["clawdius-light", "night"] {
             ThemeStore.shared.apply(ThemeSelection(packId: theme, overrides: ThemeOverrides()))
             for size in PanelSize.allCases {

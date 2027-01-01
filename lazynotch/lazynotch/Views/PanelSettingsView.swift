@@ -120,9 +120,13 @@ struct PanelSettingsView: View {
                     menuRow("paintbrush", String(localized: "Appearance"), .appearance)
                     menuRow("bell.badge", String(localized: "Alerts"), .alerts)
                     menuRow("square.grid.2x2", String(localized: "Extensions"), .extensions)
-                    menuRow("terminal", String(localized: "Providers"), .providers, status: hooksSummaryNeedsAction ? hooksSummaryStatus().text : nil)
+                    menuRow("terminal", String(localized: "Providers"), .providers, status: hooksSummaryNeedsAction ? hooksSummaryStatus().text : nil, note: hooksSummaryStatus().text)
                     menuRow("checkmark.shield", String(localized: "Approvals"), .approvals)
                     menuRow("lock.shield", String(localized: "Privacy", comment: "The Settings page that lists what lazyNotch touches."), .privacy)
+                    SettingsMenuRow(
+                        symbol: "gauge.with.dots.needle.33percent", title: String(localized: "Live Claude quota"),
+                        status: nil, note: usageStatus().text, isOn: false
+                    ) { path = [.privacy] }
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -135,8 +139,8 @@ struct PanelSettingsView: View {
         }
     }
 
-    private func menuRow(_ symbol: String, _ title: String, _ screen: SettingsScreen, status: String? = nil) -> some View {
-        SettingsMenuRow(symbol: symbol, title: title, status: status, isOn: (path.first ?? .general) == screen) {
+    private func menuRow(_ symbol: String, _ title: String, _ screen: SettingsScreen, status: String? = nil, note: String? = nil) -> some View {
+        SettingsMenuRow(symbol: symbol, title: title, status: status, note: note, isOn: (path.first ?? .general) == screen) {
             if screen == .providers { refreshHookStatuses() }
             path = [screen]
         }
@@ -893,6 +897,8 @@ private struct SettingsMenuRow: View {
     let title: String
     /// Something to sort out on that page: a dot, with these words for VoiceOver and the tooltip.
     let status: String?
+    /// How things stand on that page, under its name.
+    var note: String? = nil
     let isOn: Bool
     let action: () -> Void
     @Environment(\.panelScale) private var panelScale
@@ -903,7 +909,11 @@ private struct SettingsMenuRow: View {
         Button(action: action) {
             HStack(spacing: 9 * panelScale) {
                 Image(systemName: symbol).panelIcon(size: 13, weight: .medium).frame(width: 16 * panelScale)
-                Text(title).panelFont(size: 12, weight: .semibold).lineLimit(1)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).panelFont(size: 12, weight: .semibold).lineLimit(1).minimumScaleFactor(0.8)
+                    if let note { Text(note).panelFont(size: 10).foregroundColor(palette.inkSecondary).lineLimit(2).multilineTextAlignment(.leading) }
+                }
+                .padding(.vertical, (note == nil ? 0 : 4) * panelScale)
                 Spacer(minLength: 0)
                 if status != nil {
                     Circle().fill(palette.inkSecondary).frame(width: 5 * panelScale, height: 5 * panelScale)
@@ -911,7 +921,7 @@ private struct SettingsMenuRow: View {
             }
             .foregroundColor(isOn || isHovered ? palette.inkPrimary : palette.inkSecondary)
             .padding(.horizontal, 9 * panelScale)
-            .frame(height: 31 * panelScale)
+            .frame(minHeight: 31 * panelScale)
             .background(isOn ? palette.inkPrimary.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: themedRadius(9) * panelScale, style: .continuous))
             .contentShape(Rectangle())
         }
@@ -919,7 +929,7 @@ private struct SettingsMenuRow: View {
         .onHover { isHovered = $0 }
         .help(status ?? title)
         .accessibilityLabel(title)
-        .accessibilityValue(status ?? "")
+        .accessibilityValue(status ?? note ?? "")
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

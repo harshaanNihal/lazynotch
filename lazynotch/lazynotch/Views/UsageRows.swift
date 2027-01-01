@@ -60,6 +60,7 @@ struct UsagePeriodRowView: View {
                         .panelFont(size: 10) { $0.monospacedDigit() }
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 4)
                 Text(UsageMetrics.percentUsedText(display.percentUsed))

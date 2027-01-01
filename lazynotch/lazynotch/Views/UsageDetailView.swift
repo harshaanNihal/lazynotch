@@ -523,7 +523,7 @@ struct UsageDetailView: View {
         resolvedProvider == .devin && devinUsage.hasNoQuota
     }
 
-    @ViewBuilder private func usageRows(excluding shown: [String] = []) -> some View {
+    @ViewBuilder private var usageRows: some View {
         if resolvedProvider == .claude, let summary = selectedClaudeUsage.claudeProfile?.summary {
             Text(summary)
                 .panelFont(size: 10)
@@ -533,7 +533,7 @@ struct UsageDetailView: View {
                 .accessibilityLabel(String(localized: "Claude account, \(summary)"))
         }
 
-        ForEach(periods.filter { !shown.contains($0.title) }, id: \.title) { period in
+        ForEach(periods, id: \.title) { period in
             UsagePeriodRowView(display: period)
         }
 
@@ -563,9 +563,9 @@ struct UsageDetailView: View {
         }
     }
 
-    @ViewBuilder private func antigravityRows(excluding shown: [String] = []) -> some View {
+    @ViewBuilder private var antigravityRows: some View {
         if let status = antigravity?.status {
-            ForEach(status.quotas.filter { !shown.contains($0.title) }) { window in
+            ForEach(status.quotas) { window in
                 UsagePeriodRowView(display: UsageMetrics.antigravityDisplay(window: window))
             }
             if let caption = Self.antigravityCaption(planTier: status.planTier, firstDayKey: showsSpend ? antigravity?.costStore.buckets.keys.min() : nil) {
@@ -610,7 +610,7 @@ struct UsageDetailView: View {
                             .padding(.bottom, 2)
                     }
 
-                    tabRows()
+                    tabRows
 
                     if showsSpend {
                         agentHours
@@ -627,14 +627,14 @@ struct UsageDetailView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    @ViewBuilder private func tabRows(excluding shown: [String] = []) -> some View {
+    @ViewBuilder private var tabRows: some View {
         switch resolvedTab {
         case .provider(.claude) where isShowingAllClaudeAccounts:
             claudeAccountBreakdown
         case .provider:
-            usageRows(excluding: shown)
+            usageRows
         case .antigravity:
-            antigravityRows(excluding: shown)
+            antigravityRows
         case .all:
             providerBreakdown
         }
@@ -699,16 +699,18 @@ struct UsageDetailView: View {
         let limits = focalDisplays
         let session = limits.first { !$0.isStale } ?? limits.first
         let weekly = limits.first { $0.title == String(localized: "Weekly") && $0.title != session?.title }
+        // The side card has room for one more, such as a model's own week.
+        let third = isCompact ? nil : limits.first { ![session?.title, weekly?.title].contains($0.title) }
         // A tab with neither spend nor limits is an empty state, not a row of zeros.
         guard showsSpend, let report = chartReport, Self.hasSpend(in: report) || !limits.isEmpty else {
-            return (session.map { Figure($0) }, weekly.map { [Figure($0)] } ?? [])
+            return (session.map { Figure($0) }, [weekly, third].compactMap { $0 }.map { Figure(compact: $0) })
         }
         let (total, spend) = CostDashboardView.leadFigures(
             report, selected: hoveredDay.flatMap { day in report.entries.first { $0.id == day.id } },
             range: selectedRange, calendar: costStore.calendar)
         let figure = { (item: CostDashboardView.StatItem) in Figure(title: item.title, value: item.value, line: item.subtitle) }
         let others: [Figure] = spend.map(figure)
-        let live: [Figure] = [session, weekly].compactMap { $0 }.map { isCompact ? Figure(compact: $0) : Figure($0) }
+        let live: [Figure] = [session, weekly, third].compactMap { $0 }.map { Figure(compact: $0) }
         // The top model comes last, and is the one to go where there is room for three.
         let at = isCompact ? 1 : others.count - 1
         let side = others[..<at] + live + others[at...]
@@ -723,16 +725,14 @@ struct UsageDetailView: View {
     }
 
     private var cardsPage: some View {
-        let figures = cardFigures
-        // The compact figures are short, so the second card keeps every limit's full row.
-        let shown = isCompact && showsSpend ? [] : ([figures.hero].compactMap { $0 } + figures.side).compactMap { $0.limit?.title }
-        return VStack(alignment: .leading, spacing: ThemeStore.shared.resolved.material.gap * panelScale) {
+        VStack(alignment: .leading, spacing: ThemeStore.shared.resolved.material.gap * panelScale) {
             firstCard
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onFirstCardHeight?($0) }
-            if showsSpend || hasCardRows(excluding: shown) {
+            if showsSpend || hasCardRows {
                 VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
                     cardLimitsStrip
-                    tabRows(excluding: shown)
+                    // Every limit's full row, also those with a figure above: only the row has the bar and the pace.
+                    tabRows
                     if isCompact, let statusLine, !Self.needsAttention(statusLine) {
                         statusLineView(statusLine)
                     }
@@ -803,16 +803,16 @@ struct UsageDetailView: View {
     }
 
     /// Whether the second card has anything to hold with spend off.
-    private func hasCardRows(excluding shown: [String]) -> Bool {
+    private var hasCardRows: Bool {
         if !elsewhereEntries.isEmpty { return true }
         switch resolvedTab {
         case .provider:
-            return periods.contains { !shown.contains($0.title) } || extraUsage != nil || showsUnlimitedCredits
+            return !periods.isEmpty || extraUsage != nil || showsUnlimitedCredits
                 || codexCreditsUSD != nil || showsDevinNoQuotaPlan
                 || (resolvedProvider == .claude && selectedClaudeUsage.claudeProfile?.summary != nil)
         case .antigravity:
             guard let status = antigravity?.status else { return antigravity?.isConnected == true }
-            return status.planTier != nil || status.quotas.contains { !shown.contains($0.title) }
+            return status.planTier != nil || !status.quotas.isEmpty
         case .all:
             return false
         }

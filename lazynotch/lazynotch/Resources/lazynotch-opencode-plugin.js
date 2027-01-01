@@ -153,12 +153,13 @@ export const LazyNotch = async ({ client, directory }) => {
 
   /** Asks once more when lazyNotch comes back, so that a request survives its restart. */
   const askAfterRestart = (queue, entry) => {
-    const timer = setTimeout(() => {
+    clearTimeout(entry.timer) // a later request can ask this one again and start a second wait
+    entry.timer = setTimeout(() => {
       if (queue[0] !== entry || entry.isAsked) return
       const number = socketNumber()
       number && number !== entry.askedAt ? askNext(queue) : askAfterRestart(queue, entry)
     }, 3000)
-    timer.unref?.()
+    entry.timer.unref?.()
   }
 
   const tellTool = (toolEvent) => {

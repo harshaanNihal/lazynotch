@@ -397,7 +397,7 @@ private struct ClipRow: View {
     private var content: some View {
         switch card {
         case .hero: heroTile
-        case .thumb: preview
+        case .thumb: thumbTile
         case nil: if layout == .grid { gridTile } else { listRow }
         }
     }
@@ -420,6 +420,18 @@ private struct ClipRow: View {
                 }
             }
             actions.frame(minHeight: 24 * panelScale)
+        }
+    }
+
+    /// The day takes the place of "today": a small picture has no section header to say it.
+    private var thumbTile: some View {
+        VStack(alignment: .leading, spacing: 3 * panelScale) {
+            preview
+            Text(verbatim: Calendar.current.isDateInToday(clip.createdAt) ? time : caption)
+                .panelFont(size: 10, tabular: true)
+                .foregroundColor(TerminalColors.secondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
     }
 
