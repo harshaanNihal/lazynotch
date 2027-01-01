@@ -49,7 +49,7 @@ The message goes to the app on your Mac and nowhere else.
 
 ## A permission request {#permission}
 
-Only Claude Code requests can be answered in the notch.
+Claude Code, OpenCode and Copilot CLI requests can be answered in the notch.
 
 1. Claude Code runs the `PermissionRequest` hook.
 2. The script sends the request and waits, for up to 290 seconds.
@@ -87,7 +87,7 @@ Only Claude Code requests can be answered in the notch.
 <text x="160.0" y="379" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">No answer in time</text>
 <text x="160.0" y="398" font-size="13" text-anchor="middle" fill="currentColor">answer in the terminal</text>
 </svg>
-<figcaption>Only Claude Code requests can be answered in the notch.</figcaption>
+<figcaption>Claude Code, OpenCode and Copilot CLI requests can be answered in the notch.</figcaption>
 </figure>
 
 A headless run, such as `claude -p`, does not wait for the notch.

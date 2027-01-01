@@ -66,6 +66,7 @@ Above the conversation, one header line shows the session’s name, the provider
 
 The conversation itself holds:
 
+- **N earlier messages**, once you have sent more than one. Click the line to read your last five messages before this one, each with the agent's last reply. They are kept in memory only, so they are gone after lazyNotch restarts.
 - Your latest message. It shows up to ten lines while it is nearly alone in the feed, and five after that. Click it to read all of it.
 - Replies. A closed reply shows about eight lines, and the newest shows more. Where one is cut, it fades and shows an arrow. Click it to open or close it.
 - Tool calls. In an unbroken run, the newest two stay and older finished ones fold into **N earlier tool calls**, with any failures counted. Click the line to open it.
@@ -111,6 +112,8 @@ lazyNotch sorts risk on your Mac and sends nothing anywhere to do it. A card too
 The panel can answer a request for 285 seconds, just under five minutes. After that the card stays, so you can still read it, and says **This can’t be answered here anymore. Answer in the terminal.** Choose **Open terminal**, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>.
 
 All the questions show at once, with their options to read but not to click. A permission request shows no **Yes** or **No**. The agent still counts as needing you. The card goes when the agent moves on, for example when you answer, decline or interrupt it in the terminal.
+
+If lazyNotch restarts while Claude Code waits for you, the question comes back in the same way: to read here, and to answer in the terminal. OpenCode asks again, so you can answer it here.
 
 How long the hook itself waits is on [Hooks](/lazynotch/docs/concepts/hooks.html#permission).
 

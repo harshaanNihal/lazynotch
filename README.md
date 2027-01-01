@@ -28,22 +28,20 @@ Sample data, with several extensions switched on. A new install shows only the F
 curl -fsSL https://harshaannihal.github.io/lazynotch/install.sh | bash
 ```
 
-You need macOS 15 or later, Apple silicon, Apple's Command Line Tools and Claude Code, Codex or Devin. Apple has not checked the app, and a zip downloaded in a browser is blocked by macOS. The [5-minute start](https://harshaannihal.github.io/lazynotch/docs/start.html) walks you through it.
+You need macOS 15 or later, Apple silicon, Apple's Command Line Tools (`xcode-select --install`, a small free download) and Claude Code, Codex or Devin. Apple has not checked the app, and a zip downloaded in a browser is blocked by macOS. You can [read the script first](https://harshaannihal.github.io/lazynotch/docs/install.html#read-script). The [5-minute start](https://harshaannihal.github.io/lazynotch/docs/start.html) walks you through it.
 
 To [build from source](https://harshaannihal.github.io/lazynotch/docs/install.html#build) instead, you need macOS 26.6 and Xcode 27.3: clone the repo and run `scripts/build-local.sh --install`.
 
 A notch is not required. On other screens, lazyNotch draws a small black bar at the top centre.
 
-lazyNotch opens. Then:
+lazyNotch opens. There is no Dock icon: click the notch to open the panel. Then:
 
 1. Setup opens with a switch for each agent and the files it will change. **Customize** has **Show changes**, the exact edits. Click **Connect**. Nothing is edited before that, and **Settings › What lazyNotch touches** can remove it all again.
 2. For Codex, run `/hooks` in Codex and approve the lazyNotch hook under all three events. Codex ignores it until you do.
-3. The Claude Code, Devin or Cursor hook is then tested by itself (**Send again** if it fails). With only Codex connected, there is no test. **Check my setup**, also under **Settings › Providers**, shows what still needs you.
+3. The connection is then tested by itself (**Send again** if it fails). Codex and OpenCode cannot be tested this way. **Check my setup**, also under **Settings › Providers**, shows what still needs you.
 4. Send a prompt in any agent. Its creature appears in the notch.
 
-There is no Dock icon: click the notch to open the panel.
-
-To update, run the same command again. [Install options](https://harshaannihal.github.io/lazynotch/docs/install.html) has the details, and [Troubleshooting](https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html) helps when something is off.
+To update, run the same command again. To uninstall, use **Settings › What lazyNotch touches** before you move the app to the Trash. [Install options](https://harshaannihal.github.io/lazynotch/docs/install.html) has the details, and [Troubleshooting](https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html) helps when something is off.
 
 ## Extensions and themes
 

@@ -592,15 +592,14 @@ final class ClaudeAccountStoreTests: XCTestCase {
     }
 
     func testHookEventsInTestsLeaveTheRealPreferencesAlone() throws {
-        let key = ClaudeAccountStore.preferencesKey
-        let before = UserDefaults.standard.data(forKey: key)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
 
         SessionStoreDependencies.live.noteClaudeAccountSession(folder, folder.path)
 
-        XCTAssertEqual(UserDefaults.standard.data(forKey: key), before)
+        // Only this folder: the installed app shares these preferences and may write its own accounts meanwhile.
+        XCTAssertNil(ClaudeAccountStore.preferences(in: .standard)[ClaudeAccountStore.key(for: folder)])
         let scratch = try XCTUnwrap(UserDefaults(suiteName: ClaudeAccountStore.testHostDomain))
         XCTAssertNotNil(ClaudeAccountStore.preferences(in: scratch)[ClaudeAccountStore.key(for: folder)])
     }

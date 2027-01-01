@@ -61,7 +61,7 @@ One screen that shows what works and what needs you.
 
 ### A card says it can’t be answered here anymore
 
-**Cause.** The request waited too long. See [When the card can no longer answer](/lazynotch/docs/fleet.html#when-the-card-can-no-longer-answer).
+**Cause.** The request waited too long, or lazyNotch was restarted while it was open. See [When the card can no longer answer](/lazynotch/docs/fleet.html#when-the-card-can-no-longer-answer).
 
 **Fix.** Choose **Open terminal** on the card, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>, and answer there.
 
@@ -79,7 +79,7 @@ One screen that shows what works and what needs you.
 
 ### I can't answer a Codex or Devin request from the notch
 
-**Cause.** lazyNotch can approve and answer only for Claude Code. Codex shows activity and some waits, and Devin shows activity only.
+**Cause.** lazyNotch can answer Claude Code and OpenCode, and can approve for Copilot CLI. Gemini CLI shows that it waits, Codex shows activity and some waits, and Devin shows activity only.
 
 **Fix.** Answer in Codex itself. Devin waits are not seen.
 

@@ -50,7 +50,7 @@ Setup opens by itself about two seconds after launch on a new install. It does n
 | **Connect** | Adds hooks for the agents you chose, and only then. If Setup finds no supported agent, the button reads **Continue**, and you connect later in **Settings › Providers**. |
 | The test | **Check the connection** runs by itself, with one connected agent that is not Codex, because Codex cannot be tested from here. It waits for up to five seconds. If it fails, fix what the line says and click **Send again**. |
 | **Not now** | Turns every hook off and marks Setup complete. Setup does not return by itself. |
-| Run it again | Open **Settings › Providers** and click **Run setup again**. Each agent starts from what is connected now. Switch one off and click **Connect**, and its hooks are removed. The last button reads **Close**. |
+| Run it again | Open **Settings › Providers** and click **Run setup again**. Each agent starts from what is connected now. Switch one off and click **Connect**, and its hooks are removed. **Close** leaves without changing anything. |
 
 ## Minimal and Everything presets {#presets}
 

@@ -59,7 +59,7 @@ export const PARTS: { title: string; text: string[]; head: string; note: string;
       'Click <b>Yes</b>, or press Cmd+Return. If you choose <b>No</b>, the agent is told that you refused. The notch can answer for 285 seconds. After that, answer in the terminal.',
     ],
     head: 'Codex and Devin',
-    note: 'Only Claude Code requests can be answered in the notch.',
+    note: 'Claude Code, OpenCode and Copilot CLI requests can be answered in the notch.',
     more: ['fleet#answering', 'guides/claude-code'],
   },
   {

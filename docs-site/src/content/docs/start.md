@@ -6,8 +6,8 @@ description: "Do it once, from nothing to answering your agent from the notch."
 ## You need {#need}
 
 - macOS 15 or later on a Mac with Apple silicon
-- Apple's Command Line Tools (the hooks use their `python3`)
-- Claude Code, Codex or Devin. Only Claude Code can be answered from the notch.
+- Apple's Command Line Tools: a free download from Apple, much smaller than Xcode. lazyNotch uses the `python3` in them. The install command tells you if they are missing.
+- Claude Code, Codex or Devin, or [another agent](/lazynotch/docs/guides/opencode-gemini-copilot.html). You can answer Claude Code, OpenCode and Copilot CLI from the notch. The others only show what they are doing.
 
 A notch is not required: [No notch, or several screens](/lazynotch/docs/guides/no-notch-or-several-screens.html).
 
@@ -23,9 +23,11 @@ If it says the Command Line Tools are missing, run `xcode-select --install`, wai
 
 Apple has not checked this app. [What that means](/lazynotch/docs/install.html#limit), and how to [read the script first](/lazynotch/docs/install.html#read-script).
 
+lazyNotch has no Dock icon. To open its window, click the notch, or the small black bar at the top centre of a screen without one. To remove it one day, use [its own uninstaller](/lazynotch/docs/update-uninstall.html#remove-all) before you move it to the Trash, so that nothing stays in your agents' settings.
+
 ## Connect {#connect}
 
-1. About two seconds after lazyNotch opens, its panel, the window below the notch, shows **Watch your agents from the notch**. Each agent it found has a switch.
+1. About two seconds after lazyNotch opens, its panel, the window below the notch, shows **Watch your agents from the notch**. Each agent it found has a switch. Is your agent missing? Click **Continue**, and see [Agents and hooks](/lazynotch/docs/troubleshooting.html#connection).
 2. Click **Connect**. lazyNotch adds a hook to each agent's config: a small script that tells the app what the agent is doing. [Which files it changes](/lazynotch/docs/concepts/hooks.html#added).
 3. You see a creature for each connected agent, asleep until its first event. lazyNotch tests the connection by itself. A line that starts with **Event received** means it works. If it does not come, see [Agents and hooks](/lazynotch/docs/troubleshooting.html#connection).
 4. Click **Done** to close Setup, or **Check my setup** to see each part.
@@ -60,7 +62,7 @@ Nothing there? Open **Settings › Providers** and click [Check my setup](/lazyn
 
 ## Answer it {#answer}
 
-This part needs Claude Code. Codex and Devin show activity, but you answer them where they run.
+This part uses Claude Code. [OpenCode and Copilot CLI](/lazynotch/docs/guides/opencode-gemini-copilot.html) can be answered here too. You answer Codex and Devin where they run.
 
 1. Claude Code asks before some commands. Which ones depends on its permission mode and your rules.
 2. The creature turns amber. The agent **needs you**.

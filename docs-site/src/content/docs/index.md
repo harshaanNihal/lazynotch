@@ -5,9 +5,9 @@ description: "lazyNotch sits in your MacBook notch, shows what your coding agent
 
 ## What lazyNotch is {#what-it-is}
 
-lazyNotch watches Claude Code, Codex and Devin through hooks it adds to their config. It can watch [Cursor](/lazynotch/docs/guides/cursor.html) and [OpenCode, Gemini CLI and Copilot CLI](/lazynotch/docs/guides/opencode-gemini-copilot.html) too, once you switch them on. It also lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent’s creature. A creature turns amber when its agent needs you.
+lazyNotch watches Claude Code, Codex and Devin through hooks, small scripts it adds to their config. It can watch [Cursor](/lazynotch/docs/guides/cursor.html) and [OpenCode, Gemini CLI and Copilot CLI](/lazynotch/docs/guides/opencode-gemini-copilot.html) too, once you switch them on. It also lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent’s creature. A creature turns amber when its agent needs you.
 
-Click the notch to open the panel, which shows one creature for each session. You answer Claude Code permission requests there. [What lazyNotch reads and sends](/lazynotch/docs/privacy.html) lists what leaves this Mac.
+Click the notch to open the panel, which shows one creature for each session. You answer permission requests from Claude Code, OpenCode and Copilot CLI there. [What lazyNotch reads and sends](/lazynotch/docs/privacy.html) lists what leaves this Mac.
 
 <figure>
 <img loading="lazy" src="/lazynotch/docs/img/fleet.png" width="808" height="880" alt="The open panel on the Fleet tab. The heading reads 1 agent needs you. Three creatures stand in a row, the first marked with an alert, above a now-playing line and three session rows.">
@@ -20,7 +20,7 @@ lazyNotch is for developers who run several agent sessions on a Mac with a notch
 
 It also helps when:
 
-- You want to answer a Claude Code permission request from the notch.
+- You want to answer a permission request from the notch.
 - You keep your day in Calendar and Reminders and want it next to your agents, with the [Day](/lazynotch/docs/extensions/day.html) extension.
 
 Do not use it when:
