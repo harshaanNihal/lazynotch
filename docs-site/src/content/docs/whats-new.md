@@ -8,7 +8,7 @@ The changes you can see, newest first.
 
 ## 0.36.0 {#v0-36-0}
 
-- [Answer OpenCode and Copilot CLI from the notch](/lazynotch/docs/guides/opencode-gemini-copilot.html). OpenCode takes permissions and questions, Copilot CLI takes yes or no, and Gemini CLI shows when it waits. All three are off until you switch them on.
+- [Answer OpenCode and Copilot CLI from the notch](/lazynotch/docs/guides/opencode-gemini-copilot.html). OpenCode takes permissions and questions, Copilot CLI takes yes or no, and Gemini CLI shows when it waits. All three are off until you switch them on. This part is new: it was tried with the real programs in a test setup, not yet in daily use. [Tell us if something is off](https://github.com/harshaanNihal/lazynotch/issues/new/choose).
 - A question that was open when lazyNotch restarted comes back. Claude Code is then answered in the terminal, and OpenCode asks again in the notch.
 - **N earlier messages** in a conversation opens your last five messages and their replies.
 - **Usage** shows every limit with its bar and pace at every size, a model’s own week included.
