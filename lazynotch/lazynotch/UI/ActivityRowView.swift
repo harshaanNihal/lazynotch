@@ -197,9 +197,10 @@ struct AnswerRowView: View {
     }
 
     private var marker: some View {
-        Image(systemName: "arrow.turn.down.right")
-            .panelIcon(size: 9, weight: .semibold)
-            .foregroundColor(NightPalette.slate)
+        // The same dot as a message's.
+        Circle()
+            .fill(NightPalette.slate)
+            .frame(width: 5, height: 5)
             .accessibilityHidden(true)
     }
 }
