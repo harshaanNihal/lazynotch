@@ -475,10 +475,14 @@ final class NotchContentViewTests: XCTestCase {
     }
 
     func testBellPinAndFloatStayClearOfTheCameraHousing() {
-        // The 14-inch MacBook Pro's housing at its default 1512 pt resolution.
-        let housingWidth: CGFloat = 185
-        let room = (NotchConstants.expandedPanelContentWidth - housingWidth) / 2
-        XCTAssertLessThanOrEqual(PanelHeaderBar.leadingGroupEnd(buttons: 3), room)
+        // The 14-inch MacBook Pro's housing at its default 1512 pt resolution, and at More Space (1800 pt).
+        let width = PanelBox.standard.width
+        for (housing, expected) in [(185, 32), (220, 26)] as [(CGFloat, CGFloat)] {
+            let size = PanelHeaderBar.buttonSize(width: width, housingWidth: housing, panelScale: 1)
+            XCTAssertEqual(size, expected)
+            XCTAssertLessThan(PanelHeaderBar.leadingInset + 3 * size + 2 * PanelHeaderBar.leadingGap, (width - housing) / 2)
+        }
+        XCTAssertEqual(PanelHeaderBar.buttonSize(width: width, housingWidth: 0, panelScale: 1), PanelHeaderButton.baseSize)
     }
 
     func testHeaderButtonsAreCentredInTheBlackBand() {

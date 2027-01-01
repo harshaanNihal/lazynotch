@@ -9,6 +9,8 @@ struct PanelHeaderBar: View {
     let isFloating: Bool
     let panelScale: CGFloat
     var width: CGFloat = PanelBox.standard.width
+    /// The camera housing in front of the bar; 0 on a screen without one and while floating.
+    var housingWidth: CGFloat = 0
     let onBack: () -> Void
     let onMute: () -> Void
     let onPin: () -> Void
@@ -26,22 +28,28 @@ struct PanelHeaderBar: View {
         isPinned ? String(localized: "Unpin panel") : String(localized: "Pin panel")
     }
 
-    /// Where the left group ends, from the panel's left edge at standard scale.
-    static func leadingGroupEnd(buttons: Int) -> CGFloat {
-        leadingInset + CGFloat(buttons) * PanelHeaderButton.baseSize + CGFloat(buttons - 1) * leadingGap
+    /// The largest button that lets three of them end before the housing. It covers more points on the More Space resolution.
+    static func buttonSize(width: CGFloat, housingWidth: CGFloat, panelScale: CGFloat) -> CGFloat {
+        guard housingWidth > 0 else { return PanelHeaderButton.baseSize }
+        let room = (width * panelScale - housingWidth) / 2 - (leadingInset + 2 * leadingGap) * panelScale - 2
+        let size = (room / 3 / PanelHeaderButton.scale(panelScale)).rounded(.down)
+        return min(max(size, PanelHeaderButton.smallestSize), PanelHeaderButton.baseSize)
     }
+
+    private var buttonSize: CGFloat { Self.buttonSize(width: width, housingWidth: housingWidth, panelScale: panelScale) }
 
     var body: some View {
         HStack {
             HStack(spacing: Self.leadingGap * panelScale) {
                 if showsBack {
-                    PanelHeaderButton(sfSymbol: "chevron.left", label: String(localized: "Back"), help: String(localized: "Back (⌘[)"), action: onBack)
+                    PanelHeaderButton(sfSymbol: "chevron.left", label: String(localized: "Back"), help: String(localized: "Back (⌘[)"), size: buttonSize, action: onBack)
                 } else {
                     PanelHeaderButton(
                         sfSymbol: isMuted ? "bell.slash" : "bell",
                         label: isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
                         help: isMuted ? String(localized: "Unmute sounds") : String(localized: "Mute sounds"),
                         isOn: isMuted,
+                        size: buttonSize,
                         action: onMute
                     )
                 }
@@ -53,6 +61,7 @@ struct PanelHeaderBar: View {
                     help: isFloating ? String(localized: "Attach the panel to the notch")
                         : isPinned ? String(localized: "Let the panel close") : String(localized: "Keep the panel open"),
                     isOn: isPinned && !isFloating,
+                    size: buttonSize,
                     action: isFloating ? onDock : onPin
                 )
                 .focused($isPinSlotFocused)
@@ -61,6 +70,7 @@ struct PanelHeaderBar: View {
                         sfSymbol: "arrow.up.forward.square",
                         label: String(localized: "Float panel"),
                         help: String(localized: "Detach the panel from the notch"),
+                        size: buttonSize,
                         action: {
                             // This button goes away; Dock, in the pin's slot, takes its focus.
                             if isFloatFocused { isPinSlotFocused = true }
@@ -89,12 +99,12 @@ struct PanelHeaderBar: View {
     private var headerButtons: some View {
         HStack(spacing: 8 * panelScale) {
             if showsGear {
-                PanelHeaderButton(sfSymbol: "gearshape", label: String(localized: "Settings"), help: String(localized: "Settings (⌘,)"), action: onGear)
+                PanelHeaderButton(sfSymbol: "gearshape", label: String(localized: "Settings"), help: String(localized: "Settings (⌘,)"), size: buttonSize, action: onGear)
             } else {
                 // The gear's slot stays reserved so Close doesn't move.
-                Color.clear.frame(width: PanelHeaderButton.baseSize * panelScale, height: PanelHeaderButton.baseSize * panelScale)
+                Color.clear.frame(width: buttonSize * PanelHeaderButton.scale(panelScale), height: buttonSize * PanelHeaderButton.scale(panelScale))
             }
-            PanelHeaderButton(sfSymbol: "xmark", label: String(localized: "Close"), help: isFloating ? String(localized: "Close") : String(localized: "Close (Esc)"), action: onClose)
+            PanelHeaderButton(sfSymbol: "xmark", label: String(localized: "Close"), help: isFloating ? String(localized: "Close") : String(localized: "Close (Esc)"), size: buttonSize, action: onClose)
         }
         .padding(.trailing, 8)
     }

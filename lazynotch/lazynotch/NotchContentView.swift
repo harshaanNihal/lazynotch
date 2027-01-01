@@ -699,6 +699,7 @@ struct NotchContentView: View {
                     isFloating: panelManager.isFloating,
                     panelScale: panelScale,
                     width: panelManager.panelBox.width,
+                    housingWidth: panelManager.screenHasNotch && !panelManager.isFloating ? panelManager.notchSize.width : 0,
                     onBack: goBack,
                     onMute: toggleMute,
                     onPin: { panelManager.togglePin() },

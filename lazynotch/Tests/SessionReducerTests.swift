@@ -114,6 +114,17 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertTrue(effects.contains(.usage(.promptSubmitted)))
     }
 
+    func testANewPromptKeepsTheLastFiveTurns() {
+        var state = fresh()
+        for turn in 1...7 {
+            state = reduce(state, hook(.promptSubmitted(PromptRecord(text: "ask \(turn)")))).0
+            state.recordAssistantMessages([AssistantMessage(id: "r\(turn)", text: "reply \(turn)", timestamp: Date())], now: Date())
+        }
+        XCTAssertEqual(state.lastUserPrompt, "ask 7")
+        XCTAssertEqual(state.earlierTurns.map(\.prompt), ["ask 2", "ask 3", "ask 4", "ask 5", "ask 6"])
+        XCTAssertEqual(state.earlierTurns.last?.reply?.text, "reply 6")
+    }
+
     func testPromptWithoutATranscriptCancelsThePositionMarkAndWatchesNothing() {
         let (_, effects) = reduce(fresh(), hook(.promptSubmitted(PromptRecord(text: "hi"))))
 

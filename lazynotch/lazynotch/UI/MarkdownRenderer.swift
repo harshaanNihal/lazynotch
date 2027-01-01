@@ -52,7 +52,9 @@ struct MarkdownText: View {
                 SwiftUI.Text("\(number).")
                     .panelFont(size: fontSize)
                     .foregroundColor(baseColor.opacity(0.6))
-                    .frame(width: 20, alignment: .trailing)
+                    // The bullet's column, so both kinds of list start at one edge; only two digits need more.
+                    .fixedSize()
+                    .frame(minWidth: 12, alignment: .leading)
                 inlineMarkdownText(content)
             }
 

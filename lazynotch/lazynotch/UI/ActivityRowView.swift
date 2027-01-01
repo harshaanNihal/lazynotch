@@ -115,7 +115,7 @@ struct EarlierToolsRowView: View {
 struct EarlierTurnsRowView: View {
     let turns: [EarlierTurn]
     @Environment(\.panelScale) private var panelScale
-    @State private var isExpanded = false
+    @State var isExpanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
