@@ -141,6 +141,10 @@ struct SessionFeedView: View {
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {
+                            if !session.earlierTurns.isEmpty {
+                                EarlierTurnsRowView(turns: session.earlierTurns)
+                                    .padding(.bottom, 4 * panelScale)
+                            }
                             if session.lastUserPrompt != nil || session.lastUserPromptHasAttachments {
                                 UserPromptBubbleView(
                                     text: session.lastUserPrompt,

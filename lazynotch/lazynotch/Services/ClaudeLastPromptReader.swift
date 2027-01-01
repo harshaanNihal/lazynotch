@@ -6,12 +6,16 @@ nonisolated enum ClaudeLastPromptReader {
     static let tailBytes: UInt64 = 512 * 1024
 
     static func lastPrompt(transcriptPath: String) -> String? {
+        tail(of: transcriptPath).flatMap(lastPrompt(inTranscriptTail:))
+    }
+
+    static func tail(of transcriptPath: String) -> String? {
         guard let handle = FileHandle(forReadingAtPath: transcriptPath) else { return nil }
         defer { try? handle.close() }
         guard let size = try? handle.seekToEnd() else { return nil }
         try? handle.seek(toOffset: size > tailBytes ? size - tailBytes : 0)
         guard let data = try? handle.readToEnd() else { return nil }
-        return lastPrompt(inTranscriptTail: String(decoding: data, as: UTF8.self))
+        return String(decoding: data, as: UTF8.self)
     }
 
     /// Typed prompts only: skips tool results, meta lines, interruptions and harness-injected text.

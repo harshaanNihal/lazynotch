@@ -97,31 +97,68 @@ struct EarlierToolsRowView: View {
     var body: some View {
         let failed = events.filter { $0.status == .error }.count
         VStack(alignment: .leading, spacing: 0) {
-            Button { isExpanded.toggle() } label: {
-                HStack(spacing: 8 * panelScale) {
-                    Image(systemName: "chevron.right")
-                        .panelIcon(size: 8, weight: .semibold)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                        .frame(width: 5)
-                        .accessibilityHidden(true)
-                    Text("\(events.count) earlier tool calls")
-                    if failed > 0 {
-                        Text("\(failed) failed").foregroundColor(TerminalColors.red)
-                    }
+            FoldedRowButton(isExpanded: $isExpanded) {
+                Text("\(events.count) earlier tool calls")
+                if failed > 0 {
+                    Text("\(failed) failed").foregroundColor(TerminalColors.red)
                 }
-                .panelFont(size: 12)
-                .foregroundColor(TerminalColors.dimmedText)
-                .frame(minHeight: 24 * panelScale)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(PressableButtonStyle())
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
 
             if isExpanded {
                 ForEach(events) { ActivityRowView(event: $0, neoRail: nil) }
             }
         }
+    }
+}
+
+/// The turns before the current one, folded to one line above it.
+struct EarlierTurnsRowView: View {
+    let turns: [EarlierTurn]
+    @Environment(\.panelScale) private var panelScale
+    @State private var isExpanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            FoldedRowButton(isExpanded: $isExpanded) { Text("\(turns.count) earlier messages") }
+            if isExpanded {
+                ForEach(turns) { turn in
+                    UserPromptBubbleView(text: turn.prompt, hasOtherAttachments: false, imageAttachments: [], lineLimit: 2)
+                    if let reply = turn.reply {
+                        AssistantTextRowView(message: reply, neoRail: nil)
+                    }
+                }
+                Divider()
+                    .overlay(TerminalColors.dimmedText.opacity(0.4))
+                    .padding(.vertical, 6 * panelScale)
+            }
+        }
+    }
+}
+
+/// The quiet line that opens and closes a folded part of the feed.
+private struct FoldedRowButton<Label: View>: View {
+    @Binding var isExpanded: Bool
+    @ViewBuilder let label: Label
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        Button { isExpanded.toggle() } label: {
+            HStack(spacing: 8 * panelScale) {
+                Image(systemName: "chevron.right")
+                    .panelIcon(size: 8, weight: .semibold)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .frame(width: 5)
+                    .accessibilityHidden(true)
+                label
+            }
+            .panelFont(size: 12)
+            .foregroundColor(TerminalColors.dimmedText)
+            .frame(minHeight: 24 * panelScale)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
     }
 }
 

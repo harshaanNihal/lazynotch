@@ -28,6 +28,13 @@ const psField = (field, pid) => {
 }
 const isOpenCode = (command) => command.split(/\s+/).slice(0, 2).some((word) => basename(word) === "opencode")
 
+/** A restarted lazyNotch makes a new socket file, with a new number. */
+const socketNumber = () => {
+  try {
+    return statSync(socketPath).ino
+  } catch {}
+}
+
 /** Sends one event. `done` gets lazyNotch's answer, or "" when there is none. */
 const send = (event, done) => {
   let answer = ""
@@ -128,11 +135,13 @@ export const LazyNotch = async ({ client, directory }) => {
     const entry = queue[0]
     if (!entry) return queue.held.splice(0).forEach(tell)
     entry.isAsked = true
+    entry.askedAt = socketNumber()
     told.then(() => {
       if (queue[0] !== entry) return
       entry.socket = send(event("PermissionRequest", entry.sessionID, entry.fields), (answer) => {
         entry.isAsked = false
-        if (queue[0] !== entry || !answer) return // answered in OpenCode, or lazyNotch stopped waiting
+        if (queue[0] !== entry) return // answered in OpenCode
+        if (!answer) return askAfterRestart(queue, entry) // lazyNotch stopped waiting, or quit
         queue.shift()
         try {
           entry.reply(JSON.parse(answer).hookSpecificOutput.decision)
@@ -140,6 +149,16 @@ export const LazyNotch = async ({ client, directory }) => {
         askNext(queue)
       })
     })
+  }
+
+  /** Asks once more when lazyNotch comes back, so that a request survives its restart. */
+  const askAfterRestart = (queue, entry) => {
+    const timer = setTimeout(() => {
+      if (queue[0] !== entry || entry.isAsked) return
+      const number = socketNumber()
+      number && number !== entry.askedAt ? askNext(queue) : askAfterRestart(queue, entry)
+    }, 3000)
+    timer.unref?.()
   }
 
   const tellTool = (toolEvent) => {

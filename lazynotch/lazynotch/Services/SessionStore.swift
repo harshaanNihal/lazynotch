@@ -328,6 +328,8 @@ final class SessionStore {
             }
         case .backfillPrompt(let transcriptPath):
             backfillPrompt(for: session, transcriptPath: transcriptPath)
+        case .restoreQuestion(let transcriptPath):
+            restoreQuestion(for: session, transcriptPath: transcriptPath)
         case .refreshSessionName(let processId, let recheck):
             refreshClaudeSessionName(
                 for: session,
@@ -511,6 +513,24 @@ final class SessionStore {
             await MainActor.run {
                 guard self.sessions[sessionKey] === session else { return }
                 self.updateLifecycle(of: session) { $0.backfillUserPrompt(prompt) }
+            }
+        }
+    }
+
+    /// Puts back the card that was open when lazyNotch quit, if nobody has answered it since.
+    private func restoreQuestion(for session: SessionData, transcriptPath: String) {
+        let sessionKey = session.sessionKey
+        Task.detached(priority: .utility) {
+            guard let call = ClaudeOpenCallReader.openCall(transcriptPath: transcriptPath) else { return }
+            await MainActor.run {
+                // Any event since the relaunch knows better.
+                guard self.sessions[sessionKey] === session, session.lifecycle.isUnconfirmed else { return }
+                let input = call.input.mapValues { AnyCodable($0) }
+                let questions = call.name == "AskUserQuestion" ? Self.parseQuestions(from: input) : [
+                    Self.buildPermissionQuestion(provider: .claude, tool: call.name, toolInput: input, permissionSuggestions: nil),
+                ]
+                guard !questions.isEmpty else { return }
+                self.updateLifecycle(of: session) { $0.restoreQuestions(questions, callId: call.id, now: Date()) }
             }
         }
     }

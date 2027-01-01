@@ -23,6 +23,8 @@ nonisolated struct PersistedSession: Codable, Equatable, Sendable {
     var t3ThreadId: String?
     var claudeConfigDir: String?
     var permissionMode: String?
+    /// Its own question or permission request was open. What it asked is never saved; Claude's session file still has it.
+    var waiting: Bool?
     /// A finished turn the user hasn't seen yet; absent in files written before it existed, which read as seen.
     var unseen: UnseenFinish?
 
@@ -36,7 +38,7 @@ extension PersistedSession {
         Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 60).rounded(.down) * 60)
     }
 
-    /// A session that was waiting is saved as awake, so it restores as idle: its card and request ids died with the app.
+    /// A session that was waiting is saved as awake: it restores as idle until its open question is found again.
     @MainActor init(_ session: SessionData) {
         let runtime = session.lifecycle.runtime
         self.init(
@@ -58,6 +60,7 @@ extension PersistedSession {
             t3ThreadId: runtime.t3ThreadId,
             claudeConfigDir: runtime.claudeConfigDir,
             permissionMode: session.permissionMode,
+            waiting: session.lifecycle.isPendingQuestion(ownedBy: nil) ? true : nil,
             unseen: session.unseen
         )
     }

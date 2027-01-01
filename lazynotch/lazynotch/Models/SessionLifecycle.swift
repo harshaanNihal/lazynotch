@@ -51,6 +51,7 @@ struct SessionLifecycle {
     var recentEvents: [SessionEvent] = []
     var recentAssistantMessages: [AssistantMessage] = []
     var recentAnswers: [SessionAnswer] = []
+    var earlierTurns: [EarlierTurn] = []
     var lastUserPrompt: String?
     var lastUserPromptHasAttachments = false
     var lastUserPromptImageAttachments: [UserPromptImageAttachment] = []
@@ -100,6 +101,7 @@ struct SessionLifecycle {
     private static let maxTouchedFiles = 200
     private static let maxAssistantMessages = 10
     private static let maxAnswers = 5
+    private static let maxEarlierTurns = 5
     /// A denied or failed Agent call starts no helper, so only Stop would otherwise drain it.
     static let maxPendingHelperSpawns = 32
     private static let maxFinishedHelpers = 32
@@ -167,6 +169,7 @@ struct SessionLifecycle {
             compactionSignal = nil
             return
         }
+        keepTurn()
         if let trimmedPrompt = record.text?.trimmingCharacters(in: .whitespacesAndNewlines),
            !trimmedPrompt.isEmpty {
             lastUserPrompt = String(trimmedPrompt.prefix(SessionData.storedPromptMaxLength))
@@ -180,6 +183,13 @@ struct SessionLifecycle {
         compactionSignal = nil
         if plan.progress?.isComplete == true { plan = PlanTracker() }
         lastActivity = now
+    }
+
+    /// Call before a new prompt replaces this turn.
+    private mutating func keepTurn() {
+        guard let lastUserPrompt else { return }
+        earlierTurns.append(EarlierTurn(id: promptSubmitTime ?? lastActivity, prompt: lastUserPrompt, reply: recentAssistantMessages.last))
+        earlierTurns.removeFirst(max(0, earlierTurns.count - Self.maxEarlierTurns))
     }
 
     // MARK: Tools and feed
@@ -306,6 +316,13 @@ struct SessionLifecycle {
     mutating func expirePendingQuestions() {
         expiredQuestionRequestId = pendingQuestionResponseContext?.requestId
         pendingQuestionResponseContext = nil
+    }
+
+    /// A card from before lazyNotch was restarted: readable, and only the terminal can answer it.
+    mutating func restoreQuestions(_ questions: [PendingQuestion], callId: String, now: Date) {
+        updateTask(.waiting, now: now)
+        setPendingQuestions(questions, now: now)
+        expiredQuestionRequestId = "restored-\(callId)"
     }
 
     /// The helper whose card is pending, while it is still running; a card left by a vanished one counts as the session's own.

@@ -17,6 +17,13 @@ nonisolated enum ToolStatus: Equatable {
     case error
 }
 
+/// A finished turn, kept in memory only: what the user asked and the agent's last words on it.
+nonisolated struct EarlierTurn: Identifiable, Sendable {
+    let id: Date
+    let prompt: String
+    let reply: AssistantMessage?
+}
+
 nonisolated struct AssistantMessage: Identifiable, Sendable {
     let id: String
     let text: String

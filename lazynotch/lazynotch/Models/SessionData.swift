@@ -106,6 +106,7 @@ var unseen: UnseenFinish? { lifecycle.unseen }
     /// The tool the agent has started and not yet finished, if any.
     var runningToolName: String? { lifecycle.recentEvents.last { $0.status == .running }?.tool }
     var recentAssistantMessages: [AssistantMessage] { lifecycle.recentAssistantMessages }
+    var earlierTurns: [EarlierTurn] { lifecycle.earlierTurns }
     var recentAnswers: [SessionAnswer] { lifecycle.recentAnswers }
     var lastUserPrompt: String? { lifecycle.lastUserPrompt }
     var lastUserPromptHasAttachments: Bool { lifecycle.lastUserPromptHasAttachments }

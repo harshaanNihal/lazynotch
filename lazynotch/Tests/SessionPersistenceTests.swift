@@ -150,6 +150,51 @@ final class SessionPersistenceTests: XCTestCase {
         XCTAssertNil(restored.waitingSince)
     }
 
+    func testAnOpenQuestionComesBackAfterARelaunchUntilTheSessionMovesOn() async throws {
+        let transcript = url.deletingLastPathComponent().appendingPathComponent("open-\(UUID().uuidString).jsonl")
+        defer { try? FileManager.default.removeItem(at: transcript) }
+        try #"""
+        {"type":"user","message":{"content":"tidy the sign-in page"}}
+        {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"AskUserQuestion","input":{"questions":[{"question":"Which form should stay?","options":[{"label":"The new one"}]}]}}]}}
+
+        """#.write(to: transcript, atomically: true, encoding: .utf8)
+        var r = record(id: "asks-\(UUID().uuidString)")
+        r.transcriptPath = transcript.path
+        r.waiting = true
+        let store = SessionStore.shared
+        store.apply(AgentObservation(sessionKey: r.sessionKey, context: nil, kind: .restored(r)))
+        let session = try XCTUnwrap(store.session(for: r.sessionKey))
+        for _ in 0..<200 where session.pendingQuestions.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+
+        XCTAssertEqual(session.task, .waiting)
+        XCTAssertEqual(session.pendingQuestions.first?.question, "Which form should stay?")
+        XCTAssertNil(session.pendingQuestionResponseContext, "its hook is gone, so only the terminal can answer")
+        XCTAssertNotNil(session.expiredQuestionRequestId)
+        XCTAssertEqual(PersistedSession(session).waiting, true, "a second relaunch keeps it too")
+
+        store.process(hookObservation(
+            rawSessionId: r.sessionKey.rawSessionId, transcriptPath: transcript.path, cwd: "/tmp/proj", event: .postToolUse,
+            tool: "AskUserQuestion", toolInput: nil, interactive: true
+        ))
+        XCTAssertTrue(session.pendingQuestions.isEmpty)
+        XCTAssertNil(PersistedSession(session).waiting)
+    }
+
+    func testOnlyACallNobodyAnsweredIsOpen() {
+        func use(_ id: String, _ name: String) -> String {
+            #"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"\#(id)","name":"\#(name)","input":{"command":"ls"}}]}}"#
+        }
+        func result(_ id: String) -> String { #"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"\#(id)"}]}}"# }
+        let typed = #"{"type":"user","message":{"content":"never mind"}}"#
+        func open(_ lines: String...) -> String? { ClaudeOpenCallReader.openCall(inTranscriptTail: lines.joined(separator: "\n"))?.id }
+
+        XCTAssertEqual(open(use("a", "Bash"), result("a"), use("b", "Bash")), "b")
+        XCTAssertNil(open(use("a", "Bash"), result("a")), "answered while lazyNotch was away")
+        XCTAssertNil(open(use("a", "Bash"), typed), "the user moved on")
+        XCTAssertNil(open(use("a", "Bash"), use("b", "Edit")), "either could be the one that asks")
+        XCTAssertEqual(open(use("a", "AskUserQuestion"), use("b", "Edit")), "a")
+    }
+
     func testSleepingSessionRestoresAsSleeping() {
         let r = record(id: "sleepy-\(UUID().uuidString)", sleeping: true)
         let session = SessionStore.shared.apply(AgentObservation(sessionKey: r.sessionKey, context: nil, kind: .restored(r)), runEffects: false).session

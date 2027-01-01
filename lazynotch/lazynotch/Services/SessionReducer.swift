@@ -12,6 +12,7 @@ enum SessionEffect: Equatable {
     case refreshGitBranch(cwd: String), invalidatePullRequests(cwd: String), refreshDiff, advanceSpinnerVerb
     case resolveHostBundle(processId: Int)
     case backfillPrompt(transcriptPath: String)
+    case restoreQuestion(transcriptPath: String)
     /// `recheck` is the re-read after a reply (T3 Code names a thread about a second after its first reply); the store owns the delay.
     case refreshSessionName(processId: Int, recheck: Bool)
     case refreshPermissionMode(transcriptPath: String), noteClaudeAccount, refreshThreadMetadata
@@ -184,7 +185,8 @@ enum SessionReducer {
 
     // MARK: Relaunch
 
-    /// A saved session comes back asleep or idle, never waiting and never busy: its card and request ids died with the app.
+    /// A saved session comes back asleep or idle, never busy: its request ids died with the app. `restoreQuestion` brings
+    /// back a card that is still open, to read here and answer in the terminal.
     /// A pid with no recorded start time is dropped, since reuse could not be detected.
     private static func restore(
         _ next: inout SessionLifecycle,
@@ -225,6 +227,9 @@ enum SessionReducer {
         effects.append(.refreshGitBranch(cwd: next.cwd))
         if capabilities.backfillsPrompt, let path = record.transcriptPath {
             effects.append(.backfillPrompt(transcriptPath: path))
+        }
+        if record.waiting == true, next.isInteractive, record.provider == .claude, let path = record.transcriptPath {
+            effects.append(.restoreQuestion(transcriptPath: path))
         }
         if capabilities.namesSessionsByProcess, let pid = next.runtime.processId {
             effects.append(.refreshSessionName(processId: pid, recheck: false))
