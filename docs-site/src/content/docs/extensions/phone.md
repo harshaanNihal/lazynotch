@@ -25,6 +25,11 @@ lazyNotch says **Connected**, in Settings and in Telegram.
 Anyone with the key can read what your bot sends and receives. Use this bot for lazyNotch only. To replace a key that got out, send `/revoke` to BotFather.
 :::
 
+<figure>
+<img loading="lazy" src="/lazynotch/docs/img/phone.png" width="1160" height="876" alt="The Phone settings once connected: Send a test, Disconnect, what it sends, and how long it waits before sending.">
+<figcaption>Phone settings once it is connected. Sample data.</figcaption>
+</figure>
+
 ## Choose what it sends {#what-it-sends}
 
 | Choice | What Telegram gets | What you can do there |

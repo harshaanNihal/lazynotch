@@ -10,7 +10,7 @@ lazyNotch watches Claude Code, Codex and Devin through hooks, small scripts it a
 Click the notch to open the panel, which shows one creature for each session. You answer permission requests from Claude Code, OpenCode and Copilot CLI there. [What lazyNotch reads and sends](/lazynotch/docs/privacy.html) lists what leaves this Mac.
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/fleet.png" width="808" height="880" alt="The open panel on the Fleet tab. The heading reads 1 agent needs you. Three creatures stand in a row, the first marked with an alert, above a now-playing line and three session rows.">
+<img loading="lazy" src="/lazynotch/docs/img/fleet.png" width="1160" height="684" alt="The open panel on the Fleet tab. A card asks which form should stay, with two answers to choose from. Three agents are listed beside it, the first marked as needing you.">
 <figcaption>The panel open on Fleet, with one agent that needs you. Sample data.</figcaption>
 </figure>
 

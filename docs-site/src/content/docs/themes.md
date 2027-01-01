@@ -12,6 +12,11 @@ Choose a look for the panel and the notch, follow the system light and dark sett
 <div><dt>Needs</dt><dd>No permissions. The network only to browse, add or update a theme.</dd></div>
 </dl>
 
+<figure>
+<img loading="lazy" src="/lazynotch/docs/img/settings-themes.png" width="1160" height="876" alt="The Theme page with its Presets, Browse and Mix your own tabs, and a preview card for each theme. Night is chosen.">
+<figcaption>Settings › Appearance › Theme. Sample data.</figcaption>
+</figure>
+
 ## The themes {#list}
 
 Each theme is a preset: cards, a background, a mascot, a font, colours and a feel that go together. You can swap any of them under [Mix your own](#mix).

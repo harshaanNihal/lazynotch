@@ -4,7 +4,7 @@ import Foundation
 /// limits. Nothing here reads the machine or the network.
 nonisolated enum CaptureUsageSample {
     /// Each model's share of a day's spend.
-    private static let claudeModels: [(name: String, share: Double)] = [("claude-opus-4-5", 0.55), ("claude-sonnet-4-5", 0.37), ("claude-haiku-4-5", 0.08)]
+    private static let claudeModels: [(name: String, share: Double)] = [("claude-opus-5-6", 0.55), ("claude-sonnet-5-6", 0.37), ("claude-haiku-5-5", 0.08)]
     private static let codexModels: [(name: String, share: Double)] = [("gpt-5.1-codex", 0.7), ("gpt-5.1-codex-mini", 0.3)]
     /// Days of history, newest last.
     static let days = 60

@@ -101,7 +101,7 @@ private struct PastSessionRow: View {
                     HStack(spacing: 4 * panelScale) {
                         Text(session.directory.lastPathComponent).lineLimit(1).truncationMode(.middle)
                         Text(verbatim: "·")
-                        Text(session.lastUsed, format: .relative(presentation: .numeric, unitsStyle: .narrow)).fixedSize()
+                        Text.age(session.lastUsed).fixedSize()
                     }
                     .panelFont(size: 11)
                     .foregroundColor(TerminalColors.secondaryText)

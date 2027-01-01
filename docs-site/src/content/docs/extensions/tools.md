@@ -12,6 +12,11 @@ Six small tools for your Mac share one page: search, controls, timers, clipboard
 <div><dt>Needs</dt><dd>Screen Recording, only to copy text from the screen. No network.</dd></div>
 </dl>
 
+<figure>
+<img loading="lazy" src="/lazynotch/docs/img/tools.png" width="1160" height="876" alt="The Tools tab with a search box on top and cards for Controls, Timers, Clipboard and Quick tools below it.">
+<figcaption>The Tools tab with every tool on. Scroll down for the rest. Sample data.</figcaption>
+</figure>
+
 ## Turn a tool on {#turn-it-on}
 
 1. Open **Settings › Extensions**.

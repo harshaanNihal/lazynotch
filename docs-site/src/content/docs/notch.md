@@ -17,7 +17,7 @@ What the closed notch shows, what each state means, and how to open it.
 The closed notch is a dark band around the hardware notch (the black cut-out at the top of the screen), with an ear on each side. The ears tell you what your agents are doing without opening anything.
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/notch-working.png" alt="The closed notch with three agents working: a creature in the left ear and a usage ring in the right ear.">
+<img loading="lazy" src="/lazynotch/docs/img/notch-working.png" width="800" height="120" alt="The closed notch with three agents working: a creature in the left ear and a usage ring in the right ear.">
 <figcaption>Three agents working. Notice the creature on the left and the usage ring on the right. Sample data.</figcaption>
 </figure>
 
@@ -34,7 +34,7 @@ The closed notch is a dark band around the hardware notch (the black cut-out at 
 | A creature on the left and a countdown on the right | A Focus session is running or paused. |
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/notch-waiting.png" alt="The closed notch with one agent that needs you, shown as an amber creature with an alert badge.">
+<img loading="lazy" src="/lazynotch/docs/img/notch-waiting.png" width="800" height="120" alt="The closed notch with one agent that needs you, shown as an amber creature with an alert badge.">
 <figcaption>One agent needs you. Notice the amber creature and its alert badge. Sample data.</figcaption>
 </figure>
 

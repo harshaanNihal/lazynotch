@@ -17,8 +17,8 @@ Music shows what is playing on your Mac in the panel and beside the notch, and l
 Music shows what is playing on your Mac in a tab, in a one-line strip on Fleet and beside the closed notch, with controls to pause, skip and seek. A compact player opens under the notch, and synced lyrics are available if you opt in.
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/music.png" alt="The Music tab with album art over a blurred copy of the cover, the title and artist, a scrubber with elapsed and remaining time, Previous, Pause and Next buttons, and two lines of lyrics.">
-<figcaption>The Music tab with lyrics on. Notice the current lyric line with the next line dimmed below it. Sample data.</figcaption>
+<img loading="lazy" src="/lazynotch/docs/img/music.png" width="1160" height="604" alt="The Music tab with album art, the title and artist, Previous, Pause and Next buttons and a scrubber, and a card with three lines of lyrics.">
+<figcaption>The Music tab with lyrics on. Notice the current line in bold between the lines before and after it. Sample data.</figcaption>
 </figure>
 
 ## Turn it on {#turn-it-on}
@@ -109,7 +109,7 @@ The strip shows only on the Fleet overview, only with Music on, and only while a
 ### Closed notch and compact player
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/island.png" alt="The compact music player under the closed notch, with album art, title, artist, a scrubber and Previous, Pause and Next buttons.">
+<img loading="lazy" src="/lazynotch/docs/img/island.png" width="720" height="280" alt="The compact music player under the closed notch, with album art, title, artist, a scrubber and Previous, Pause and Next buttons.">
 <figcaption>The compact player under the notch. Notice the lyric line that stands in for the artist when Show lyrics is on. Sample data.</figcaption>
 </figure>
 

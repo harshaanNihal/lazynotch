@@ -103,7 +103,7 @@ struct ShelfView: View {
                     if let note = notes[item.id] {
                         Text(verbatim: note)
                     } else {
-                        Text(item.added, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                        Text.age(item.added)
                     }
                 }
                 .panelFont(size: 10)

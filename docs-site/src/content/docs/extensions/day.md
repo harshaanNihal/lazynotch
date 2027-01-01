@@ -17,8 +17,8 @@ Day puts your calendar, reminders, a focus timer and a notes pad in one panel ta
 Day adds a tab with three sections: **Today** shows your calendar events and reminders, **Focus** runs a timer, and **Notes** is a plain text pad. Calendar events are read only. While a Focus session runs, its timer also sits in the closed notch and can hold back finished-agent sounds.
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/day.png" alt="The Day tab on Today, with a headline for the next event, a timeline strip for the day, and a list of events and reminders below it.">
-<figcaption>The Day tab on Today. Notice the headline that names what is next, and the strip that places events and reminders on the day. Sample data.</figcaption>
+<img loading="lazy" src="/lazynotch/docs/img/day.png" width="1160" height="876" alt="The Day tab on Today: a headline for the next event, a line that places the events on the day, a list of events, and a Tasks card beside it.">
+<figcaption>The Day tab on Today. Notice the headline that names what is next, and your tasks in their own card. Sample data.</figcaption>
 </figure>
 
 ## Turn it on {#turn-it-on}

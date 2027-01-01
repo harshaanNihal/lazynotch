@@ -12,6 +12,11 @@ Drag a file to the closed notch to keep it, AirDrop it or give it to an agent.
 <div><dt>Needs</dt><dd>Nothing to switch it on. macOS may ask for folder access when lazyNotch looks up a kept file.</dd></div>
 </dl>
 
+<figure>
+<img loading="lazy" src="/lazynotch/docs/img/shelf.png" width="1160" height="524" alt="The Shelf tab with three kept files. Under each are its age and buttons to AirDrop it, give it to an agent, copy it or remove it.">
+<figcaption>The Shelf tab with three kept files. Sample data.</figcaption>
+</figure>
+
 ## Turn it on {#turn-it-on}
 
 1. Open **Settings › Extensions**.

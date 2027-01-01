@@ -21,8 +21,8 @@ A creature stands for one agent session, and its colour is its mood: [the five s
 Fleet lists every agent session lazyNotch knows about and lets you answer them.
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/fleet.png" alt="The Fleet tab: a headline, a row of creatures, the session feed for the selected agent and the usage footer.">
-<figcaption>The Fleet tab. Notice the headline, the flock of creatures, the feed below and the usage footer. Sample data.</figcaption>
+<img loading="lazy" src="/lazynotch/docs/img/fleet.png" width="1160" height="684" alt="The Fleet tab: a card with one agent’s question and its two answers, a list of three agents beside it, and a usage bar below.">
+<figcaption>The Fleet tab. Notice the question on the card, the agents beside it and the usage bar below. Sample data.</figcaption>
 </figure>
 
 From the top down:
@@ -91,8 +91,8 @@ A reply preview on a row is cut at 50 characters. The feed keeps the last 10 rep
 When a Claude Code session needs a decision, a card appears in its feed. There are two kinds: a permission request (allow a tool call) and a question with options.
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/permission.png" alt="The Fleet tab with a permission request card showing a risk label, the command and the Yes and No choices.">
-<figcaption>A permission request. Notice the risk badge and the key hints. Sample data.</figcaption>
+<img loading="lazy" src="/lazynotch/docs/img/permission.png" width="1160" height="876" alt="A permission request on a card: the command, a red note that it drops a table, and the Yes, No and Open terminal buttons. Four agents are listed beside it.">
+<figcaption>A permission request. Notice the risk note and the key hints. Sample data.</figcaption>
 </figure>
 
 Every permission request is rated. A card labels Read-only, and labels Danger with its reason. A Review request has no label on the card. The three ratings:
@@ -164,8 +164,8 @@ Hooks need the Command Line Tools for their Python. See [Install options](/lazyn
 The footer at the bottom of the panel shows how much of your limit you have used.
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/usage.png" alt="The usage detail view on Claude, with the percent used, the time until reset and daily spend bars.">
-<figcaption>The usage detail. Notice the percent used and the reset time. Sample data.</figcaption>
+<img loading="lazy" src="/lazynotch/docs/img/usage.png" width="1160" height="876" alt="The Usage page on Claude: the cost of the last 30 days, a bar chart by day, and a card with today’s cost, the session and weekly limits and the top model.">
+<figcaption>The Usage page. Notice the limits on the right, with the time until each resets. Sample data.</figcaption>
 </figure>
 
 - A bar for the provider, such as **Claude Usage**, with the percentage used and **Resets in** a time. Before the first reply it says the figure appears after the first reply.

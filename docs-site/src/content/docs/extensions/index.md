@@ -12,6 +12,11 @@ Extensions add features to Fleet. Each is off until you switch it on.
 <div><dt>Needs</dt><dd>Nothing until you use a feature. Dispatch needs Claude Code. Voice typing needs macOS 26.</dd></div>
 </dl>
 
+<figure>
+<img loading="lazy" src="/lazynotch/docs/img/settings-extensions.png" width="1160" height="876" alt="The Extensions page in Settings. Day is on, with a picture of what it adds below its name.">
+<figcaption>Settings › Extensions. Each feature has a switch and a picture of what it adds. Sample data.</figcaption>
+</figure>
+
 ## All feature extensions {#all-extensions}
 
 Every feature starts off on a new install.

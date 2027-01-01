@@ -224,3 +224,10 @@ extension View {
 
 /// A filled row or box standing out from a card.
 @MainActor var cardLift: Color { ThemeStore.shared.resolved.palette.inkPrimary.opacity(CardMaterial.lift) }
+
+extension Text {
+    /// "2 hr ago", and "now" for the first minute, where the system's own words are "in 0 sec".
+    static func age(_ date: Date) -> Text {
+        date.timeIntervalSinceNow > -60 ? Text("now") : Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+    }
+}

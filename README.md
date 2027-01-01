@@ -18,7 +18,7 @@ It is free and open source.
 
 | Every agent at a glance | Answer from the notch | Your day beside them |
 |---|---|---|
-| <img src="docs-site/public/img/fleet.png" alt="The Fleet tab. One of three agents needs you."> | <img src="docs-site/public/img/permission.png" alt="An agent asks to run a database command, with Yes and No."> | <img src="docs-site/public/img/day.png" alt="The Day tab with today's events and reminders."> |
+| <img src="docs-site/public/img/fleet.png" alt="The Fleet tab. One of three agents asks a question."> | <img src="docs-site/public/img/permission.png" alt="An agent asks to run a database command, with Yes and No."> | <img src="docs-site/public/img/day.png" alt="The Day tab with today's events and tasks."> |
 
 Sample data, with several extensions switched on. A new install shows only the Fleet tab.
 

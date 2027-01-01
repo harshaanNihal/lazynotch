@@ -17,7 +17,7 @@ Dispatch starts a new Claude Code session on a task straight from the panel, in 
 Dispatch launches a new Claude Code agent in any folder you pick: in a Herdr tab, a tmux window or in the background with no terminal. You can pick its model, attach pictures and files, and create a fresh git worktree first. It adds a **Dispatch** tab, or shares the **Rewrite** tab behind an **Agent** switch when Rewrite is on.
 
 <figure>
-<img loading="lazy" src="/lazynotch/docs/img/dispatch.png" width="808" height="880" alt="The Dispatch tab with the headline Dispatch an agent, a prompt field prefixed with &gt; agent, Folder and Profile chips, Start agent button, and the Use a new git worktree checkbox.">
+<img loading="lazy" src="/lazynotch/docs/img/dispatch.png" width="1160" height="876" alt="The Dispatch tab: a box for the task, Attach files and Start agent, a card with Folder, Profile, Model, Starts in and Worktree, and a list of earlier sessions.">
 <figcaption>The Dispatch tab when Rewrite is off. Sample data.</figcaption>
 </figure>
 

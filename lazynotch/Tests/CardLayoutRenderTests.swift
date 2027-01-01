@@ -23,12 +23,15 @@ final class CardLayoutRenderTests: XCTestCase {
         try await super.tearDown()
     }
 
+    /// Where the sample agents' folders are.
+    private var projects = "/tmp"
+
     private func clear() { Array(store.sessions.keys).forEach { store.dismissSession($0) } }
 
     @discardableResult
     private func agent(_ name: String, _ provider: AgentProvider = .claude, minutes: Double, edit: (inout SessionLifecycle) -> Void) -> SessionData {
         let session = store.process(hookObservation(
-            provider: provider, rawSessionId: name, transcriptPath: nil, cwd: "/tmp/\(name)", event: .userPromptSubmitted, userPrompt: "Tidy the sign-in page and its tests",
+            provider: provider, rawSessionId: name, transcriptPath: nil, cwd: "\(projects)/\(name)", event: .userPromptSubmitted, userPrompt: "Tidy the sign-in page and its tests",
             interactive: true
         ))
         var lifecycle = session.lifecycle
@@ -223,7 +226,8 @@ final class CardLayoutRenderTests: XCTestCase {
 
     /// Every page through the app's own root view, with the sample data the docs pictures use. Runs only with
     /// `TEST_RUNNER_NOTCHDECK_CAPTURE=1`, which keeps the accounts, calendar and files of this Mac out of it.
-    /// `NOTCHFLY_TOUR_THEMES`, `_SIZES` and `_PAGES` narrow it, comma separated.
+    /// `NOTCHFLY_TOUR_THEMES`, `_SIZES` and `_PAGES` narrow it, comma separated. `NOTCHFLY_TOUR_DOCS=1` draws them as the
+    /// docs show them (`scripts/docs-pictures.sh`): the tabs of an ordinary setup, cut to the panel.
     func testPageTour() async throws {
         let environment = ProcessInfo.processInfo.environment
         guard CaptureMode.isOn, environment["NOTCHFLY_CARD_PREVIEWS"]?.isEmpty == false else { throw XCTSkip("NOTCHDECK_CAPTURE is not set") }
@@ -233,6 +237,7 @@ final class CardLayoutRenderTests: XCTestCase {
         let themes = list("THEMES", ["night"])
         let zoom = environment["NOTCHFLY_TOUR_ZOOM"].flatMap(Double.init) ?? 1
         let floats = environment["NOTCHFLY_TOUR_FLOAT"] == "1"
+        let isDocs = environment["NOTCHFLY_TOUR_DOCS"] == "1"
         let sizes = list("SIZES", PanelSize.allCases.map(\.rawValue)).compactMap(PanelSize.init(rawValue:))
         let pages = list("PAGES", [
             "fleet", "session", "day-today", "day-focus", "day-notes", "media", "clips", "shelf", "rewrite", "dispatch", "usage", "settings",
@@ -266,10 +271,21 @@ final class CardLayoutRenderTests: XCTestCase {
             while PluginStore.shared.memories.values.contains(where: { $0.ranAt == nil }) { try await Task.sleep(for: .milliseconds(50)) }
             for (id, value) in [("weather", "London"), ("sums", "15% of 80"), ("sums", "5 km")] { await PluginStore.shared.runNow(id, .init(kind: "enter", value: value)) }
         }
+        if isDocs {
+            // A git folder, so that Dispatch offers a worktree.
+            projects = FileManager.default.temporaryDirectory.appendingPathComponent("docs-pictures").path
+            for name in ["web-app", "api", "docs"] { try FileManager.default.createDirectory(atPath: "\(projects)/\(name)/.git", withIntermediateDirectories: true) }
+            ClaudeUsageService.shared.applyCaptureSample()
+            CodexUsageService.shared.applyCaptureSample()
+            ClaudeAccountStore.shared.refresh()
+        }
+        defer { if isDocs { try? FileManager.default.removeItem(atPath: projects) } }
         fill("request")
         let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 860 * zoom, height: 470 * zoom), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: NotchContentView().frame(width: 860 * zoom, height: 470 * zoom, alignment: .top).background(Color.gray))
+        window.contentView = NSHostingView(rootView: NotchContentView().frame(width: 860 * zoom, height: 470 * zoom, alignment: .top).background(isDocs ? .clear : Color.gray))
+        window.isOpaque = !isDocs
+        if isDocs { window.backgroundColor = .clear }
         window.orderBack(nil)
         defer { window.close() }
         manager.expand()
@@ -282,7 +298,28 @@ final class CardLayoutRenderTests: XCTestCase {
                 ThemeStore.shared.size = size
                 for page in pages {
                     var route = page
-                    if page.hasPrefix("day-") {
+                    if isDocs {
+                        let on = Set([.day, .music, .dispatch, .spend, .mascots] + (Self.docsExtensions[page] ?? []))
+                        let shown = original.merging(ExtensionID.allCases.map { ($0.key, on.contains($0)) }) { $1 }
+                        UserDefaults.standard.setVolatileDomain(shown.merging([PlannerSection.storageKey: "today"]) { $1 }, forName: UserDefaults.argumentDomain)
+                        if page.hasPrefix("day-") { route = "day" }
+                        if page == "rewrite" { AskStore.shared.isAgentMode = false }
+                        if page.hasPrefix("voice-") {
+                            var silent = VoiceStore.Environment.live
+                            silent.present = { _ in }
+                            let voice = VoiceStore(silent)
+                            voice.showSample(String(page.dropFirst(6)))
+                            let url = URL(fileURLWithPath: try XCTUnwrap(environment["NOTCHFLY_CARD_PREVIEWS"])).appendingPathComponent(page + ".png")
+                            try render(VoiceBandView(store: voice, bandWidth: 320, notchHeight: 32).frame(width: 360, height: page == "voice-typing" ? 72 : 100, alignment: .top), to: url)
+                            continue
+                        }
+                        if page == "permission" {
+                            clear()
+                            store.seedDemoPermissionRequests()
+                            store.selectDemoSession("db-tools")
+                            route = "session"
+                        }
+                    } else if page.hasPrefix("day-") {
                         // The section comes from the launch arguments, so the stored one is left alone.
                         UserDefaults.standard.setVolatileDomain(arguments.merging([PlannerSection.storageKey: String(page.dropFirst(4))]) { $1 }, forName: UserDefaults.argumentDomain)
                         route = "day"
@@ -294,8 +331,9 @@ final class CardLayoutRenderTests: XCTestCase {
                     }
                     if page == "session", let first = store.sortedSessions.first { store.selectSession(first.sessionKey) }
                     NotificationCenter.default.post(name: .notchDeckOpenPage, object: route)
-                    try await Task.sleep(for: .milliseconds(700))
-                    try picture(window, "\(theme)-\(size.rawValue)-\(page)")
+                    try await Task.sleep(for: .milliseconds(isDocs && page == "usage" ? 3000 : 700))
+                    try picture(window, "\(theme)-\(size.rawValue)-\(page)", trims: isDocs)
+                    if page == "permission" { fill("request") }
                     XCTAssertEqual(manager.panelBox.width, size.width, "\(theme) \(page)")
                     XCTAssertLessThanOrEqual(manager.panelBox.height, PanelBox.standard.height, "\(theme) \(page)")
                 }
@@ -303,11 +341,26 @@ final class CardLayoutRenderTests: XCTestCase {
         }
     }
 
-    private func picture(_ window: NSWindow, _ name: String) throws {
+    /// The tab or card a docs picture is about, beside the ones every docs picture has on.
+    private static let docsExtensions: [String: [ExtensionID]] = [
+        "rewrite": [.rewrite], "clips": [.screens], "shelf": [.shelf], "settings-ext-voice": [.voice], "settings-ext-phone": [.phone],
+        "tools": [.search, .controls, .timers, .clipboard, .system, .quickTools],
+    ]
+
+    /// `trims` cuts the clear margin around the panel away.
+    private func picture(_ window: NSWindow, _ name: String, trims: Bool = false) throws {
         guard let dir = ProcessInfo.processInfo.environment["NOTCHFLY_CARD_PREVIEWS"], !dir.isEmpty else { return }
         let view = try XCTUnwrap(window.contentView)
-        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        var rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
         view.cacheDisplay(in: view.bounds, to: rep)
+        if trims {
+            func isPanel(_ x: Int, _ y: Int) -> Bool { (rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.9 }
+            let (width, height) = (rep.pixelsWide, rep.pixelsHigh)
+            let bottom = try XCTUnwrap((0..<height).last { isPanel(width / 2, $0) })
+            let left = try XCTUnwrap((0..<width).first { isPanel($0, bottom / 2) })
+            let cut = CGRect(x: left, y: 0, width: width - 2 * left, height: bottom + 1)
+            rep = NSBitmapImageRep(cgImage: try XCTUnwrap(rep.cgImage?.cropping(to: cut)))
+        }
         try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
     }
 

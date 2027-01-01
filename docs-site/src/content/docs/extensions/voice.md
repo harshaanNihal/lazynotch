@@ -12,6 +12,11 @@ Hold the right Option key, speak, and let go. Your words are typed at the cursor
 <div><dt>Needs</dt><dd>macOS 26, Microphone and Accessibility</dd></div>
 </dl>
 
+<figure>
+<img loading="lazy" src="/lazynotch/docs/img/voice-typing.png" width="720" height="144" alt="The notch grown by a line while listening. It shows the seconds, the words so far and a moving line along its lower edge.">
+<figcaption>Listening. The words show in the notch as you speak. Sample data.</figcaption>
+</figure>
+
 ## Turn it on {#turn-it-on}
 
 1. Open **Settings › Extensions** and switch on **Voice typing**. Below macOS 26 the row reads **Needs macOS 26**.
@@ -79,6 +84,11 @@ If quiet starts while you speak or wait, nothing is sent. The words are copied t
 Switch it off and there is no countdown. The words wait for <kbd>Return</kbd> or <kbd>Enter</kbd>. <kbd>Esc</kbd> stops them. After 20 seconds lazyNotch gives up and copies the words to the clipboard. It gives up at once, and gives Return back, if quiet starts or you switch **Talk to agents** off.
 
 While words wait, lazyNotch takes <kbd>Return</kbd> from every app. A Return you press in another app sends the words.
+
+<figure>
+<img loading="lazy" src="/lazynotch/docs/img/voice-agent.png" width="720" height="200" alt="The notch with a message for the agent web-app, Run the tests again, and two keys: Return to send and Escape to stop.">
+<figcaption>A message that waits for Return. Sample data.</figcaption>
+</figure>
 
 ## Control the Mac {#control-the-mac}
 

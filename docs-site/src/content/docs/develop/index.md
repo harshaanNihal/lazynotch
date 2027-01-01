@@ -21,7 +21,7 @@ lazyNotch is a macOS 15 or later app written in Swift and SwiftUI. Everything be
 | `lazynotch/lazynotch/` | The app source. Folders: `Core/`, `Models/`, `Services/`, `Views/`, `UI/`, `Theme/`, `Extensions/`, `Intents/`, `Resources/` and the string catalog `Localizable.xcstrings`. |
 | `lazynotch/Tests/` | The XCTest suites, plus `ExtensionBoundaryAllowlist.txt`. |
 | `lazynotch/lazynotch.xcodeproj` | The Xcode project. App folders are synchronised groups, so a new Swift file there needs no project edit. |
-| `scripts/` | `build-local.sh`, `test.sh`, `new-extension.sh`, `check-site.py`, `shots.sh`, `theme-previews.sh`, `fire_state.sh`. |
+| `scripts/` | `build-local.sh`, `test.sh`, `new-extension.sh`, `check-site.py`, `shots.sh`, `docs-pictures.sh`, `theme-previews.sh`, `fire_state.sh`. |
 | `site/` | The website. |
 | `docs-site/` | These docs, an Astro Starlight site. |
 | `docs/`, `design/` | Plans and research, and captured screenshots. |
@@ -161,6 +161,8 @@ Tests build with `xcodebuild test` (scheme `lazynotch`, destination `platform=ma
 ### Capture mode and screenshots
 
 Capture mode is available in Debug builds only. With `NOTCHDECK_CAPTURE=1` the app shows sample data only and never reads or writes saved sessions, approvals or now-playing. It also turns every extension on unless `NOTCHDECK_EXTENSIONS` says otherwise (a comma-separated list of ids, `themes` or `none`), and listens on a private socket instead of the real one.
+
+`scripts/docs-pictures.sh` redraws the panel pictures in these docs and on the app’s Extensions page. It draws with sample data and off screen, so you can keep working.
 
 <details class="more">
 <summary>Details: shots.sh requirements and behaviour</summary>

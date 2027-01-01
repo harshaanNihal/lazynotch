@@ -51,6 +51,7 @@ nonisolated enum CodexHookStatusService {
     }
 
     static func check(applicationURLs: [URL] = []) -> CodexHookSetup {
+        if CaptureMode.isOn { return CodexHookSetup(executableURL: nil, readiness: .approved) }  // capture mode never runs the owner's Codex
         let executable = resolveExecutable(candidates: executableCandidates(applicationURLs: applicationURLs))
         guard let executable else {
             return CodexHookSetup(executableURL: nil, readiness: .unverified)
