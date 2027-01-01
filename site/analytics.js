@@ -90,6 +90,7 @@
         : profile('x.com', /^\/[^/]+\/?$/) || profile('twitter.com', /^\/[^/]+\/?$/) ? 'twitter'
         : null;
       if (kind) send('contact_clicked', { kind });
+      else if (url.href.startsWith('https://github.com/sponsors/harshaanNihal')) send('donate_clicked');
       else if (/^https?:$/.test(url.protocol) && url.host !== location.host) send('outbound_clicked', { host: url.host });
       else if (IS_DOCS(url.pathname) && !IS_DOCS(location.pathname)) send('docs_opened');
     };
