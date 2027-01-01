@@ -52,7 +52,9 @@ final class PhoneStore {
     private(set) static var isCreated = false
     static let shared: PhoneStore = {
         isCreated = true
-        return PhoneStore(.live)
+        let store = PhoneStore(.live)
+        if CaptureMode.isOn { store.showSample(ProcessInfo.processInfo.environment["NOTCHDECK_PHONE"]) }
+        return store
     }()
 
     static let requestKey = "phoneSendsRequest"
@@ -102,6 +104,14 @@ final class PhoneStore {
 
     static func syncIfCreated() { if isCreated { shared.sync() } }
     static func stopIfCreated() { if isCreated { shared.stop() } }
+
+    /// Pictures only: a made-up bot at one step of Setup ("key", "code"), or connected. No key and no chat are behind it.
+    private func showSample(_ step: String?) {
+        hasKey = step != "key"
+        isPaired = hasKey && step != "code"
+        botName = "sample_lazynotch_bot"
+        code = "482913"
+    }
 
     // MARK: On, off, connecting
 

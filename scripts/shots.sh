@@ -121,7 +121,7 @@ route_name() {
     rewrite|dispatch) echo ask ;;
     settings-services) echo settings-localServices ;;
     settings-themes) echo settings-appearance-themes ;;
-    settings-ext-day) echo settings-extensions-ext-day ;;
+    settings-ext-*) echo "settings-extensions-${1#settings-}" ;;
     fleet-core) echo fleet ;;
     *) echo "$1" ;;   # fleet usage session media clips settings settings-general settings-appearance settings-alerts settings-approvals settings-privacy
   esac
@@ -247,6 +247,10 @@ panel_shot() {
   case $route in
     rewrite) exts+=,rewrite ;;
     clips) exts+=,screens ;;
+    shelf) exts+=,shelf ;;
+    tools) exts+=,search,controls,timers,clipboard,system,quickTools ;;
+    settings-ext-voice) exts+=,voice ;;
+    settings-ext-phone) exts+=,phone ;;
     settings-services) exts+=,localServices ;;
     fleet-core) exts=none ;;   # a new install: Fleet with nothing turned on
   esac
@@ -273,7 +277,7 @@ collapsed_shots night night "" empty:0 idle:1 idle:3 idle:5 working:1 working:3 
 CS_ENV=NOTCHDECK_LIVE_EARS=1 collapsed_shots night night "" done:1 done:3 done:5
 for r in fleet-core settings-extensions; do panel_shot daylight-core daylight "" "$r"; done
 failed_shots night night "" 1   # the forced readout draws one creature whatever the count
-for r in fleet usage session day-today day-focus day-notes rewrite dispatch media clips \
+for r in fleet usage session day-today day-focus day-notes rewrite dispatch media clips shelf tools settings-ext-voice settings-ext-phone \
   fleet-core settings settings-general settings-extensions settings-ext-day settings-appearance settings-alerts \
   settings-themes \
   settings-services settings-approvals settings-privacy; do
@@ -289,6 +293,12 @@ if want night island; then
   launch "${TA[@]}" NOTCHDECK_ISLAND=1 NOTCHDECK_MEDIA_SAMPLE=1
   shot night/island.png -R356,0,800,220
 fi
+for state in typing agent answer; do   # the voice band, with sample words
+  want night "voice-$state" || continue
+  theme_args night ""
+  launch "${TA[@]}" NOTCHDECK_VOICE=$state NOTCHDECK_EXTENSIONS=day,music,dispatch,spend,mascots,voice
+  shot "night/voice-$state.png" -R356,0,800,220
+done
 if want night floating; then
   theme_args night ""
   SETTLE=6 launch "${TA[@]}" NOTCHDECK_FLOAT=1

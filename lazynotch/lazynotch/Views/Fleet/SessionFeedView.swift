@@ -141,7 +141,8 @@ struct SessionFeedView: View {
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {
-                            if !session.earlierTurns.isEmpty {
+                            // An open request needs the room more.
+                            if !session.earlierTurns.isEmpty, session.pendingQuestions.isEmpty {
                                 EarlierTurnsRowView(turns: session.earlierTurns)
                                     .padding(.bottom, 4 * panelScale)
                             }
@@ -156,8 +157,9 @@ struct SessionFeedView: View {
                                 // Scrolled down to a strip too thin to read, it goes entirely; the last whole line keeps it.
                                 .visualEffect { [panelScale, onCard = cardPage != nil] content, proxy in
                                     let frame = proxy.frame(in: .scrollView)
-                                    // On a card a one-line message that hasn't been scrolled stays, however short it is.
-                                    let visible: CGFloat = onCard && frame.minY >= 0 ? 1 : (frame.maxY / panelScale - 32) / 8
+                                    // On a card a one-line message that hasn't been scrolled stays, unless a request leaves it only a strip.
+                                    let room = (proxy.bounds(of: .scrollView)?.height ?? .infinity) / panelScale
+                                    let visible: CGFloat = onCard && frame.minY >= 0 ? (room < 24 ? 0 : 1) : (frame.maxY / panelScale - 32) / 8
                                     return content.opacity(Double(min(max(visible, 0), 1)))
                                 }
                                 .padding(.bottom, 8 * panelScale)

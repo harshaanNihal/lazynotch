@@ -157,11 +157,30 @@ final class VoiceStore {
         self.environment = environment
     }
 
+    /// Pictures only: the band in one of its states. Nothing listens and nothing is sent.
+    func showSample(_ name: String?) {
+        let agentKey = ProviderSessionKey(provider: .claude, rawSessionId: "sample")
+        switch name {
+        case "typing":
+            heard = "Move the meeting to Friday"
+            state = .listening(text: heard, level: 0.5, startedAt: environment.now().addingTimeInterval(-4))
+        case "agent":
+            agent = VoiceAgent(key: agentKey, name: "web-app", isFinished: true, target: .appOnly, processId: nil, processStartedAt: nil)
+            heard = "Run the tests again"
+            state = .sending(text: heard, until: nil)
+        case "answer":
+            question = VoiceQuestion(key: agentKey, requestId: "sample", name: "web-app", question: "Which form should stay?", options: [])
+            heard = "The new one"
+            state = .sending(text: heard, until: nil)
+        default: break
+        }
+    }
+
     // MARK: - Switch
 
     /// Runs at launch too, so it never prompts.
     func start() {
-        guard !CaptureMode.isOn else { return }
+        guard !CaptureMode.isOn else { return showSample(ProcessInfo.processInfo.environment["NOTCHDECK_VOICE"]) }
         if monitor == nil {
             monitor = VoiceKeyMonitor(
                 isCommandOn: environment.talkIsOn, isControlOn: environment.control.isOn,

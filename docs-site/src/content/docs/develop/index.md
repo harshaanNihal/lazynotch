@@ -169,7 +169,7 @@ Capture mode is available in Debug builds only. With `NOTCHDECK_CAPTURE=1` the a
 
 </details>
 
-Other `NOTCHDECK_*` variables pin a state for a capture, for example `NOTCHDECK_THEME=<pack id>` and `NOTCHDECK_OPEN=fleet|day|media|rewrite` (Debug builds add routes such as `usage`, `clips` and `settings-*`). `NOTCHDECK_THEME` is read only in Debug builds.
+Other `NOTCHDECK_*` variables pin a state for a capture, for example `NOTCHDECK_THEME=<pack id>` and `NOTCHDECK_OPEN=fleet|day|media|rewrite` (Debug builds add routes such as `usage`, `clips` and `settings-*`). `NOTCHDECK_VOICE=typing|agent|answer` shows the voice band, and `NOTCHDECK_PHONE=key|code` shows a step of connecting a bot. `NOTCHDECK_THEME` is read only in Debug builds.
 
 ## Localization {#localization}
 
