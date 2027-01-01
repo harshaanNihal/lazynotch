@@ -6,6 +6,16 @@ next: false
 
 The changes you can see, newest first.
 
+## 0.36.0 {#v0-36-0}
+
+- [Answer OpenCode and Copilot CLI from the notch](/lazynotch/docs/guides/opencode-gemini-copilot.html). OpenCode takes permissions and questions, Copilot CLI takes yes or no, and Gemini CLI shows when it waits. All three are off until you switch them on.
+- A question that was open when lazyNotch restarted comes back. Claude Code is then answered in the terminal, and OpenCode asks again in the notch.
+- **N earlier messages** in a conversation opens your last five messages and their replies.
+- **Usage** shows every limit with its bar and pace at every size, a model’s own week included.
+- Earlier screenshots show when they were taken, and the Settings menu shows the state of your connections.
+- The panel’s buttons stay clear of the notch on a display set to More Space.
+- The [5-minute start](/lazynotch/docs/start.html) says more clearly what you need, how to open the panel and how to remove lazyNotch.
+
 ## 0.35.0 {#v0-35-0}
 
 - **One look everywhere.** Every page uses your theme’s cards. Choose the panel’s size: Normal, Expanded or Large.
